@@ -1,0 +1,83 @@
+import { Link, useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+
+import { ApiError } from "@/api/client";
+import { useAuth } from "@/auth/AuthContext";
+import { Button } from "@/components/Button";
+import { Screen } from "@/components/Screen";
+import { TextField } from "@/components/TextField";
+import { palette, spacing, typography } from "@/theme/tokens";
+
+export default function LoginScreen(): JSX.Element {
+  const router = useRouter();
+  const { login } = useAuth();
+  const { reason } = useLocalSearchParams<{ reason?: string }>();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(
+    reason === "expired" ? "Your session expired. Please log in again." : null,
+  );
+
+  async function handleSubmit(): Promise<void> {
+    if (!email || !password) {
+      setError("Email and password are required.");
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      await login(email.trim(), password);
+      router.replace("/(tabs)/browse");
+    } catch (err) {
+      const message =
+        err instanceof ApiError ? err.message : "Could not sign you in. Try again.";
+      setError(message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <Screen scroll>
+      <View style={styles.header}>
+        <Text style={styles.title}>Welcome back</Text>
+        <Text style={styles.subtitle}>Sign in to book or manage your rides.</Text>
+      </View>
+
+      <TextField
+        label="Email"
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        keyboardType="email-address"
+        autoComplete="email"
+        textContentType="emailAddress"
+        placeholder="you@example.com"
+      />
+      <TextField
+        label="Password"
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoComplete="password"
+        textContentType="password"
+        placeholder="••••••••"
+        error={error}
+      />
+
+      <Button label="Sign in" onPress={handleSubmit} loading={submitting} />
+
+      <Link href="/(auth)/signup" asChild>
+        <Button label="Create an account" variant="ghost" />
+      </Link>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { gap: spacing.xs, paddingTop: spacing.md },
+  title: { ...typography.h1, color: palette.text },
+  subtitle: { ...typography.body, color: palette.textMuted },
+});

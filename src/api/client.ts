@@ -1,0 +1,178 @@
+import Constants from "expo-constants";
+
+import { clearTokens, getAccessToken, getRefreshToken, setTokens } from "@/auth/storage";
+
+/**
+ * Resolve the API base URL with the standard Expo precedence:
+ *   1. EXPO_PUBLIC_API_BASE_URL env var (build-time inlined)
+ *   2. expoConfig.extra.apiBaseUrl (from app.json)
+ *   3. localhost fallback for dev
+ */
+function resolveApiBaseUrl(): string {
+  const envUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
+  if (envUrl) return envUrl;
+  const extra =
+    (Constants.expoConfig?.extra as { apiBaseUrl?: string } | undefined)?.apiBaseUrl;
+  return extra ?? "http://127.0.0.1:8000";
+}
+
+export const API_BASE_URL = resolveApiBaseUrl();
+
+/** Endpoints where a 401 must NOT trigger refresh — would loop or be wrong. */
+const NO_REFRESH_PATHS = new Set([
+  "/api/token/",
+  "/api/token/refresh/",
+  "/api/auth/login/",
+  "/api/auth/register/",
+]);
+
+export class ApiError extends Error {
+  public readonly status: number;
+  public readonly details: unknown;
+  constructor(status: number, message: string, details?: unknown) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.details = details;
+  }
+}
+
+interface RequestOptions {
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  body?: unknown;
+  headers?: Record<string, string>;
+  /** Skip Authorization header (e.g. login/register). */
+  noAuth?: boolean;
+  /** Form data uploads (multipart). */
+  formData?: FormData;
+}
+
+/**
+ * Listener that the AuthContext registers to react to a refresh failure
+ * (expired session). Used to drop user state + bounce to login.
+ */
+let onSessionExpired: (() => void) | null = null;
+export function setSessionExpiredHandler(handler: (() => void) | null): void {
+  onSessionExpired = handler;
+}
+
+/** Single-flight refresh so concurrent 401s don't all hit /api/token/refresh/. */
+let inflightRefresh: Promise<boolean> | null = null;
+
+async function refreshAccessToken(): Promise<boolean> {
+  if (inflightRefresh) return inflightRefresh;
+  inflightRefresh = (async (): Promise<boolean> => {
+    const refresh = await getRefreshToken();
+    if (!refresh) return false;
+    try {
+      const r = await fetch(`${API_BASE_URL}/api/token/refresh/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh }),
+      });
+      if (!r.ok) return false;
+      const data = (await r.json()) as { access?: string; refresh?: string };
+      if (!data.access) return false;
+      // SimpleJWT returns a new access token; refresh rotation depends on settings.
+      await setTokens(data.access, data.refresh ?? refresh);
+      return true;
+    } catch {
+      return false;
+    }
+  })();
+  try {
+    return await inflightRefresh;
+  } finally {
+    inflightRefresh = null;
+  }
+}
+
+async function buildHeaders(options: RequestOptions): Promise<Record<string, string>> {
+  const headers: Record<string, string> = { ...(options.headers ?? {}) };
+  if (!options.formData) {
+    headers["Content-Type"] ??= "application/json";
+  }
+  headers["Accept"] = "application/json";
+  if (!options.noAuth) {
+    const token = await getAccessToken();
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: RequestOptions = {},
+  isRetry = false,
+): Promise<T> {
+  const url = `${API_BASE_URL}${path}`;
+  const headers = await buildHeaders(options);
+
+  const init: RequestInit = {
+    method: options.method ?? "GET",
+    headers,
+  };
+  if (options.formData) {
+    init.body = options.formData as unknown as BodyInit;
+  } else if (options.body !== undefined) {
+    init.body = JSON.stringify(options.body);
+  }
+
+  const response = await fetch(url, init);
+
+  // Auto-refresh on 401, except for auth endpoints themselves.
+  if (
+    response.status === 401 &&
+    !isRetry &&
+    !options.noAuth &&
+    !NO_REFRESH_PATHS.has(path)
+  ) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      return apiRequest<T>(path, options, true);
+    }
+    // Refresh failed — wipe tokens and tell the auth layer to drop the user.
+    await clearTokens();
+    if (onSessionExpired) onSessionExpired();
+  }
+
+  const contentType = response.headers.get("content-type") ?? "";
+  const isJson = contentType.includes("application/json");
+  const payload = isJson ? await response.json() : await response.text();
+
+  if (!response.ok) {
+    const message =
+      (typeof payload === "object" &&
+        payload !== null &&
+        ((payload as { detail?: string }).detail ?? (payload as { message?: string }).message)) ||
+      (typeof payload === "string" && payload) ||
+      "Request failed.";
+    throw new ApiError(response.status, message as string, payload);
+  }
+
+  return payload as T;
+}
+
+export function apiGet<T>(path: string, options?: Omit<RequestOptions, "method" | "body">): Promise<T> {
+  return apiRequest<T>(path, { ...options, method: "GET" });
+}
+
+export function apiPost<T>(
+  path: string,
+  body?: unknown,
+  options?: Omit<RequestOptions, "method" | "body">,
+): Promise<T> {
+  return apiRequest<T>(path, { ...options, method: "POST", body });
+}
+
+export function apiPatch<T>(
+  path: string,
+  body?: unknown,
+  options?: Omit<RequestOptions, "method" | "body">,
+): Promise<T> {
+  return apiRequest<T>(path, { ...options, method: "PATCH", body });
+}
+
+export function apiDelete<T>(path: string, options?: Omit<RequestOptions, "method" | "body">): Promise<T> {
+  return apiRequest<T>(path, { ...options, method: "DELETE" });
+}
