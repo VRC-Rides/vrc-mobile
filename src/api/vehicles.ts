@@ -1,4 +1,4 @@
-import { apiGet } from "@/api/client";
+import { apiGet, apiPost } from "@/api/client";
 import type { AvailableSlot, Vehicle } from "@/types/api";
 
 interface Paginated<T> {
@@ -47,4 +47,19 @@ export async function getAvailableSlots(
   return apiGet<AvailableSlot[]>(
     `/api/vehicles/${id}/available_slots/${qs ? `?${qs}` : ""}`,
   );
+}
+
+export interface CreateVehiclePayload {
+  organization: number;
+  name: string;
+  category: string;
+  city: string;
+  state: string;
+  registration_number: string;
+  capacity: number;
+  is_active: boolean;
+}
+
+export async function createVehicle(payload: CreateVehiclePayload): Promise<Vehicle> {
+  return apiPost<Vehicle>("/api/vehicles/", payload);
 }

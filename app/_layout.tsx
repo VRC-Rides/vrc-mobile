@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider } from "@/auth/AuthContext";
+import { initAnalytics } from "@/lib/analytics";
 import { initSentry } from "@/lib/sentry";
 import { palette } from "@/theme/tokens";
 
@@ -35,8 +36,9 @@ export default function RootLayout(): JSX.Element {
   const stripeKey = resolveStripeKey();
 
   useEffect(() => {
-    // Fire-and-forget; no-op when EXPO_PUBLIC_SENTRY_DSN is unset.
+    // Fire-and-forget; both no-op when their respective DSN/key is unset.
     void initSentry();
+    void initAnalytics();
     SplashScreen.hideAsync().catch(() => undefined);
   }, []);
 
@@ -72,6 +74,11 @@ export default function RootLayout(): JSX.Element {
               <Stack.Screen name="booking/confirm" options={{ title: "Confirm booking" }} />
               <Stack.Screen name="booking/payment" options={{ title: "Payment" }} />
               <Stack.Screen name="booking/[id]" options={{ title: "Booking" }} />
+              <Stack.Screen name="host/kyc" options={{ title: "Identity verification" }} />
+              <Stack.Screen name="host/payouts" options={{ title: "Payouts" }} />
+              <Stack.Screen name="host/vehicles" options={{ title: "My vehicles" }} />
+              <Stack.Screen name="host/vehicle-new" options={{ title: "Add vehicle" }} />
+              <Stack.Screen name="admin/kyc" options={{ title: "Host approvals" }} />
             </Stack>
           </AuthProvider>
         </StripeProvider>

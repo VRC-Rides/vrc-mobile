@@ -1,8 +1,8 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { createBooking } from "@/api/bookings";
+import { createBooking, getQuote, type BookingQuote } from "@/api/bookings";
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
@@ -23,11 +23,29 @@ export default function ConfirmBookingScreen(): JSX.Element {
   }>();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [quote, setQuote] = useState<BookingQuote | null>(null);
 
   const vehicleId = Number(params.vehicleId);
   const packageId = Number(params.packageId);
   const start = params.start ?? "";
   const end = params.end ?? "";
+
+  useEffect(() => {
+    if (!packageId || !start || !end) return;
+    void (async () => {
+      try {
+        setQuote(
+          await getQuote({
+            packageId,
+            startAt: `${start}T00:00:00Z`,
+            endAt: `${end}T23:59:59Z`,
+          }),
+        );
+      } catch {
+        setQuote(null);
+      }
+    })();
+  }, [packageId, start, end]);
 
   async function handleConfirm(): Promise<void> {
     if (!vehicleId || !packageId || !start || !end) {
@@ -68,9 +86,31 @@ export default function ConfirmBookingScreen(): JSX.Element {
         <Row label="Vehicle" value={`#${vehicleId}`} />
       </View>
 
-      <Text style={styles.note}>
-        Final total will be calculated by our system once you confirm. The next step is payment.
-      </Text>
+      {quote ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Price</Text>
+          <Row
+            label={`${quote.currency} ${quote.base_price} × ${quote.days} day${quote.days === 1 ? "" : "s"}`}
+            value={`${quote.currency} ${quote.subtotal}`}
+          />
+          {Number(quote.service_fee) > 0 ? (
+            <Row label="Service fee" value={`${quote.currency} ${quote.service_fee}`} />
+          ) : null}
+          {Number(quote.deposit) > 0 ? (
+            <Row label="Refundable deposit" value={`${quote.currency} ${quote.deposit}`} />
+          ) : null}
+          <View style={styles.totalRow}>
+            <Text style={styles.totalLabel}>Total</Text>
+            <Text style={styles.totalValue}>
+              {quote.currency} {quote.total}
+            </Text>
+          </View>
+        </View>
+      ) : (
+        <Text style={styles.note}>
+          Final total is calculated by our system at checkout. The next step is payment.
+        </Text>
+      )}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
@@ -101,6 +141,16 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", justifyContent: "space-between" },
   rowLabel: { ...typography.body, color: palette.textMuted },
   rowValue: { ...typography.body, color: palette.text, fontWeight: "600" },
+  cardTitle: { ...typography.h3, color: palette.text },
+  totalRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: palette.border,
+    paddingTop: spacing.sm,
+  },
+  totalLabel: { ...typography.body, color: palette.text, fontWeight: "700" },
+  totalValue: { ...typography.body, color: palette.text, fontWeight: "700" },
   note: { ...typography.small, color: palette.textMuted },
   error: { ...typography.body, color: palette.danger },
 });
