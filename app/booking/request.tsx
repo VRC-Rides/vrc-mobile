@@ -6,9 +6,9 @@ import { listPackages } from "@/api/bookings";
 import { ApiError } from "@/api/client";
 import { getAvailableSlots, getVehicle } from "@/api/vehicles";
 import { Button } from "@/components/Button";
+import { DateField } from "@/components/DateField";
 import { ErrorState } from "@/components/ErrorState";
 import { Screen } from "@/components/Screen";
-import { TextField } from "@/components/TextField";
 import { palette, radius, spacing, typography } from "@/theme/tokens";
 import type { AvailableSlot, Package, Vehicle } from "@/types/api";
 
@@ -131,19 +131,17 @@ export default function RequestBookingScreen(): JSX.Element {
       />
 
       <Text style={styles.sectionLabel}>Dates</Text>
-      <TextField
-        label="Start (YYYY-MM-DD)"
+      <DateField
+        label="Start date"
         value={startDate}
-        onChangeText={setStartDate}
-        placeholder="2026-06-01"
-        autoCapitalize="none"
+        onChange={setStartDate}
+        minimumDate={new Date()}
       />
-      <TextField
-        label="End (YYYY-MM-DD)"
+      <DateField
+        label="End date"
         value={endDate}
-        onChangeText={setEndDate}
-        placeholder="2026-06-04"
-        autoCapitalize="none"
+        onChange={setEndDate}
+        minimumDate={startDate ? new Date(startDate + "T00:00:00") : new Date()}
         error={dateError}
       />
 

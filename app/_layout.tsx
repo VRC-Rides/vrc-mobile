@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider } from "@/auth/AuthContext";
+import { initSentry } from "@/lib/sentry";
 import { palette } from "@/theme/tokens";
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -34,6 +35,8 @@ export default function RootLayout(): JSX.Element {
   const stripeKey = resolveStripeKey();
 
   useEffect(() => {
+    // Fire-and-forget; no-op when EXPO_PUBLIC_SENTRY_DSN is unset.
+    void initSentry();
     SplashScreen.hideAsync().catch(() => undefined);
   }, []);
 
