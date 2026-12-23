@@ -8,9 +8,7 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "_assets_note": "Replace defaults with branded icon/splash/adaptiveIcon/favicon (1024x1024 PNG for icon) before app-store submission. See assets/README.md.",
-    "assetBundlePatterns": [
-      "**/*"
-    ],
+    "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.vrcrides.app"
@@ -39,7 +37,8 @@
         {
           "photosPermission": "VRC Rides uses your photos for trip check-in and check-out records."
         }
-      ]
+      ],
+      "@sentry/react-native"
     ],
     "experiments": {
       "typedRoutes": true
