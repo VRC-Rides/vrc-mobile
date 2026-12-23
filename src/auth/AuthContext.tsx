@@ -70,17 +70,18 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
     return () => setSessionExpiredHandler(null);
   }, []);
 
-  // Route guard: redirect to /login if the user lands on a protected route
-  // without a session, and bounce them back to home after login.
+  // Route guard: browsing cars is public; trips, buying/selling, messages,
+  // account and checkout need a session.
   useEffect(() => {
     if (loading) return;
-    const inAuthGroup = segments[0] === "(auth)";
-    const inProtectedRoute =
-      segments[0] === "(tabs)" || segments[0] === "booking";
+    const [first, second] = segments as string[];
+    const inAuthGroup = first === "(auth)";
+    const privateTab = first === "(tabs)" && ["trips", "market", "inbox", "account"].includes(second ?? "");
+    const inProtectedRoute = privateTab || first === "booking" || first === "messages";
     if (!user && inProtectedRoute) {
       router.replace("/(auth)/login");
     } else if (user && inAuthGroup) {
-      router.replace("/(tabs)/browse");
+      router.replace("/(tabs)/explore");
     }
   }, [user, loading, segments, router]);
 

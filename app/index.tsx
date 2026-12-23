@@ -1,43 +1,46 @@
-import { Link } from "expo-router";
+import { useRouter } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
+import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
-import { useAuth } from "@/auth/AuthContext";
 import { palette, spacing, typography } from "@/theme/tokens";
 
 export default function LandingScreen(): JSX.Element {
+  const router = useRouter();
   const { user, loading } = useAuth();
 
   return (
     <Screen scroll>
       <View style={styles.hero}>
-        <Text style={styles.kicker}>VINTAGE · RETRO · CLASSIC</Text>
-        <Text style={styles.title}>Drive something with a story.</Text>
+        <Text style={styles.kicker}>VINTAGE · CLASSIC · RETRO</Text>
+        <Text style={styles.title} accessibilityRole="header">
+          Rent, buy or sell a car with a story.
+        </Text>
         <Text style={styles.subtitle}>
-          Book unique vintage, retro and classic rides from verified hosts. Search by city,
-          choose your dates, and drive.
+          Collector cars from owners across the USA and Canada. One account to rent, list your own
+          car, sell it or make an offer.
         </Text>
       </View>
 
       <View style={styles.actions}>
-        <Link href="/(tabs)/browse" asChild>
-          <Button label="Browse vehicles" />
-        </Link>
+        <Button
+          label="Rent a car"
+          onPress={() => router.push({ pathname: "/(tabs)/explore", params: { mode: "rent" } })}
+        />
+        <Button
+          label="Buy a car"
+          variant="secondary"
+          onPress={() => router.push({ pathname: "/(tabs)/explore", params: { mode: "buy" } })}
+        />
         {!loading && !user ? (
           <>
-            <Link href="/(auth)/login" asChild>
-              <Button label="Log in" variant="secondary" />
-            </Link>
-            <Link href="/(auth)/signup" asChild>
-              <Button label="Create an account" variant="ghost" />
-            </Link>
+            <Button label="Log in" variant="ghost" onPress={() => router.push("/(auth)/login")} />
+            <Button label="Create an account" variant="ghost" onPress={() => router.push("/(auth)/signup")} />
           </>
         ) : null}
         {!loading && user ? (
-          <Link href="/(tabs)/bookings" asChild>
-            <Button label="My bookings" variant="secondary" />
-          </Link>
+          <Button label="My trips" variant="ghost" onPress={() => router.push("/(tabs)/trips")} />
         ) : null}
       </View>
     </Screen>
@@ -46,12 +49,7 @@ export default function LandingScreen(): JSX.Element {
 
 const styles = StyleSheet.create({
   hero: { gap: spacing.sm, paddingTop: spacing.lg },
-  kicker: {
-    ...typography.small,
-    color: palette.accent,
-    fontWeight: "700",
-    letterSpacing: 2,
-  },
+  kicker: { ...typography.small, color: palette.accent, fontWeight: "700", letterSpacing: 2 },
   title: { ...typography.h1, color: palette.text },
   subtitle: { ...typography.body, color: palette.textMuted },
   actions: { gap: spacing.sm, paddingTop: spacing.lg },

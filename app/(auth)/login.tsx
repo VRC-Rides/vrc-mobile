@@ -29,7 +29,7 @@ export default function LoginScreen(): JSX.Element {
     setError(null);
     try {
       await login(email.trim(), password);
-      router.replace("/(tabs)/browse");
+      router.replace("/(tabs)/explore");
     } catch (err) {
       const message =
         err instanceof ApiError ? err.message : "Could not sign you in. Try again.";

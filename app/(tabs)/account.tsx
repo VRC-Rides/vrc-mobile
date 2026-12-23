@@ -2,78 +2,22 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { cars, identity, type OwnerVehicle, type ReviewRecord } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
+import { Badge, Card, Line, Title, ui } from "@/components/UI";
+import { useLoad } from "@/hooks/useLoad";
+import { money } from "@/lib/format";
+import { openWeb } from "@/lib/links";
 import { palette, radius, spacing, typography } from "@/theme/tokens";
-
-export default function AccountTab(): JSX.Element {
-  const { user, logout } = useAuth();
-  const router = useRouter();
-  const [signingOut, setSigningOut] = useState(false);
-
-  async function handleSignOut(): Promise<void> {
-    setSigningOut(true);
-    await logout();
-    router.replace("/");
-  }
-
-  return (
-    <Screen scroll>
-      <Text style={styles.title}>Account</Text>
-
-      {user ? (
-        <View style={styles.card}>
-          <Row label="Email" value={user.email} />
-          <Row label="Role" value={user.role} />
-          <Row label="Country" value={user.country} />
-          {user.organizations.length > 0 ? (
-            <Row
-              label="Organizations"
-              value={user.organizations.map((o) => o.organization_name).join(", ")}
-            />
-          ) : null}
-        </View>
-      ) : (
-        <Text style={styles.muted}>You&rsquo;re browsing as a guest.</Text>
-      )}
-
-      {user && (user.role === "host_staff" || user.role === "admin") ? (
-        <View style={styles.linkGroup}>
-          <Text style={styles.groupLabel}>Host tools</Text>
-          <NavRow label="My vehicles" onPress={() => router.push("/host/vehicles")} />
-          <NavRow label="Identity verification (KYC)" onPress={() => router.push("/host/kyc")} />
-          <NavRow label="Payouts" onPress={() => router.push("/host/payouts")} />
-        </View>
-      ) : null}
-
-      {user && user.role === "admin" ? (
-        <View style={styles.linkGroup}>
-          <Text style={styles.groupLabel}>Admin tools</Text>
-          <NavRow label="Host approvals (KYC)" onPress={() => router.push("/admin/kyc")} />
-        </View>
-      ) : null}
-
-      {user ? (
-        <Button
-          label="Sign out"
-          onPress={handleSignOut}
-          variant="danger"
-          loading={signingOut}
-        />
-      ) : (
-        <Button label="Sign in" onPress={() => router.push("/(auth)/login")} />
-      )}
-    </Screen>
-  );
-}
 
 function NavRow({ label, onPress }: { label: string; onPress: () => void }): JSX.Element {
   return (
     <Pressable
-      accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.navRow, pressed && styles.navRowPressed]}
+      accessibilityRole="link"
+      style={({ pressed }) => [styles.navRow, pressed ? styles.navRowPressed : null]}
     >
       <Text style={styles.navRowText}>{label}</Text>
       <Text style={styles.navRowChevron}>›</Text>
@@ -81,29 +25,98 @@ function NavRow({ label, onPress }: { label: string; onPress: () => void }): JSX
   );
 }
 
-function Row({ label, value }: { label: string; value: string }): JSX.Element {
+function statusOf(r: ReviewRecord | null | undefined): string {
+  return r ? r.status : "not_started";
+}
+
+/** Profile, identity status, my cars, and links to the web for longer forms. */
+export default function AccountTab(): JSX.Element {
+  const { user, logout } = useAuth();
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+  const { data } = useLoad<{ licence: ReviewRecord | null; owner: ReviewRecord | null; myCars: OwnerVehicle[] }>(
+    async () => {
+      const [licence, owner, myCars] = await Promise.all([
+        identity.myLicence(),
+        identity.myVerification(),
+        cars.mine().catch(() => [] as OwnerVehicle[]),
+      ]);
+      return { licence, owner, myCars };
+    },
+    [user?.id],
+  );
+
+  if (!user) return <Screen><Text style={ui.muted}>You&rsquo;re browsing as a guest.</Text></Screen>;
+
   return (
-    <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={styles.rowValue}>{value}</Text>
-    </View>
+    <Screen scroll>
+      <Title>Account</Title>
+      <Card>
+        <Line label="Name" value={`${user.first_name} ${user.last_name}`.trim() || "—"} />
+        <Line label="Email" value={user.email} />
+        <Line label="Country" value={user.country === "CA" ? "Canada" : "United States"} />
+      </Card>
+
+      <Card>
+        <Text style={ui.h3}>Identity</Text>
+        <View style={styles.between}>
+          <Text style={ui.body}>Driver&apos;s licence (to rent)</Text>
+          <Badge status={statusOf(data?.licence)} label={data?.licence ? undefined : "Not added"} />
+        </View>
+        <View style={styles.between}>
+          <Text style={ui.body}>Owner verification (to list)</Text>
+          <Badge status={statusOf(data?.owner)} label={data?.owner ? undefined : "Not started"} />
+        </View>
+        {data?.licence?.rejection_reason || data?.owner?.rejection_reason ? (
+          <Text style={ui.muted}>{data?.licence?.rejection_reason || data?.owner?.rejection_reason}</Text>
+        ) : null}
+        <Button label="Upload documents on the web" variant="secondary" onPress={() => openWeb("/dashboard/identity")} />
+      </Card>
+
+      <Card>
+        <Text style={ui.h3}>My cars</Text>
+        {data?.myCars.length ? (
+          data.myCars.map((c) => (
+            <View key={c.id} style={styles.between}>
+              <Text style={[ui.body, styles.flex]}>
+                {c.year} {c.make} {c.model}
+                {c.daily_rate ? ` · ${money(c.daily_rate, c.currency)}/day` : ""}
+              </Text>
+              <Badge status={c.is_listed ? "active" : "draft"} label={c.is_listed ? "Listed" : "Not listed"} />
+            </View>
+          ))
+        ) : (
+          <Text style={ui.muted}>List your car at your own price. You choose instant book or requests.</Text>
+        )}
+        <Button label="List my car" onPress={() => openWeb("/dashboard/my-cars/new")} />
+      </Card>
+
+      <View style={styles.linkGroup}>
+        <NavRow label="Trips" onPress={() => router.push("/(tabs)/trips")} />
+        <NavRow label="Buy & sell" onPress={() => router.push("/(tabs)/market")} />
+        <NavRow label="Payouts (Stripe)" onPress={() => openWeb("/dashboard/payouts")} />
+        <NavRow label="Help" onPress={() => openWeb("/help")} />
+        <NavRow label="Terms" onPress={() => openWeb("/terms")} />
+        <NavRow label="Privacy" onPress={() => openWeb("/privacy")} />
+      </View>
+
+      <Button
+        label="Sign out"
+        variant="secondary"
+        loading={signingOut}
+        onPress={async () => {
+          setSigningOut(true);
+          await logout();
+          router.replace("/");
+        }}
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { ...typography.h1, color: palette.text },
-  card: {
-    backgroundColor: palette.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: palette.border,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  row: { flexDirection: "row", justifyContent: "space-between" },
-  rowLabel: { ...typography.body, color: palette.textMuted },
-  rowValue: { ...typography.body, color: palette.text, fontWeight: "600" },
-  muted: { ...typography.body, color: palette.textMuted },
+  between: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm },
+  flex: { flex: 1 },
   linkGroup: {
     backgroundColor: palette.surface,
     borderRadius: radius.md,
@@ -111,22 +124,12 @@ const styles = StyleSheet.create({
     borderColor: palette.border,
     overflow: "hidden",
   },
-  groupLabel: {
-    ...typography.small,
-    color: palette.textMuted,
-    fontWeight: "700",
-    textTransform: "uppercase",
-    letterSpacing: 1,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xs,
-  },
   navRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
+    minHeight: 52,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: palette.border,
   },

@@ -1,0 +1,58 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { errorMessage } from "@/api/vrc";
+
+/** Load data on mount (and when deps change); exposes reload for pull-to-refresh and retry. */
+export function useLoad<T>(
+  loader: () => Promise<T>,
+  deps: unknown[] = [],
+): { data: T | null; loading: boolean; error: string | null; reload: () => Promise<void> } {
+  const [data, setData] = useState<T | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const loaderRef = useRef(loader);
+  loaderRef.current = loader;
+
+  const reload = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setData(await loaderRef.current());
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+
+  return { data, loading, error, reload };
+}
+
+/** Run a mutation with busy and error state. */
+export function useAction(): {
+  busy: boolean;
+  error: string | null;
+  setError: (e: string | null) => void;
+  run: <T>(fn: () => Promise<T>) => Promise<T | undefined>;
+} {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = useCallback(async <T,>(fn: () => Promise<T>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      return await fn();
+    } catch (err) {
+      setError(errorMessage(err));
+      return undefined;
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+  return { busy, error, setError, run };
+}

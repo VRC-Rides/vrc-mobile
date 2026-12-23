@@ -4,39 +4,42 @@ Native iOS + Android app for VRC Rides, built with **Expo SDK 52**, **React Nati
 
 ## What it covers
 
-- **Auth** — login, signup (customer), persistent session in iOS Keychain / Android EncryptedSharedPreferences via `expo-secure-store`. Auto-refresh on 401 with single-flight de-dup.
-- **Discovery** — public vehicle list (filterable by city), vehicle detail with image gallery.
-- **Booking flow** — request (package + dates with suggested available slots) → confirm (server creates the Booking with atomic conflict check) → payment.
-- **Payments** — Stripe **Payment Sheet** (Apple Pay / Google Pay / card) for US flows. Razorpay regions surface a fallback with a clear handoff (full native Razorpay SDK requires a bare workflow build).
-- **Customer dashboard** — bookings list, booking detail, account profile + sign-out.
+One account rents, lists, sells and buys (USA and Canada; prices in USD or CAD from the car's country).
+
+- **Explore** (public): Rent / Buy switch with city, era, country and max-price filters.
+- **Car page**: photos, owner, rules, cancellation policy, dates in the car's time zone, live price
+  breakdown, instant book or request to book.
+- **Checkout**: Stripe Payment Sheet; the server confirms the booking.
+- **Trips**: Renting and My cars. Owners accept or decline requests; both sides see the trip page with
+  cancel preview (exact refund first), check-in/out with photos, reviews and messages.
+- **Buy & sell**: offers made, offers received with accept / counter / decline, contact details after
+  acceptance; my sale listings. Sales are introductions only: no payment in the app.
+- **Messages** about a booking or a car for sale.
+- **Account**: licence and owner-verification status, my cars, links to the web for longer forms.
+
+Longer forms open the web app (`EXPO_PUBLIC_WEB_BASE_URL`): the guided "List my car" flow, sale-listing
+editing, document uploads for identity, and Stripe payouts setup.
 
 ## Architecture
 
 ```
-app/                           # expo-router pages
-├── _layout.tsx               # StripeProvider + AuthProvider + Stack root
+app/
+├── _layout.tsx               # StripeProvider + AuthProvider + Stack
 ├── index.tsx                 # landing
-├── (auth)/login | signup     # modal auth screens
-├── (tabs)/browse | bookings | account
-├── vehicle/[id]              # vehicle detail
-├── booking/request           # step 1: pick package + dates
-├── booking/confirm           # step 2: create booking server-side
-├── booking/payment           # step 3: Stripe Payment Sheet
-└── booking/[id]              # booking detail (post-payment)
-
+├── (auth)/login | signup     # one signup, US or Canada
+├── (tabs)/explore | trips | market | inbox | account
+├── vehicle/[id]              # car to rent + booking
+├── listing/[id]              # car for sale + offer
+├── booking/payment           # Stripe Payment Sheet
+├── booking/[id]              # trip page (renter and owner)
+└── messages/[id]             # conversation
 src/
-├── api/
-│   ├── client.ts             # fetch wrapper, JWT header, refresh + ApiError
-│   ├── auth.ts               # /api/token/, /api/auth/me/, /api/auth/register/
-│   ├── vehicles.ts           # list, get, available_slots
-│   ├── bookings.ts           # create, list, get, list packages
-│   └── payments.ts           # create payment + idempotency key
-├── auth/
-│   ├── AuthContext.tsx       # provider + route guard
-│   └── storage.ts            # SecureStore tokens (web falls back to memory)
-├── components/               # Button, TextField, Screen, VehicleCard, ErrorState
-├── theme/tokens.ts           # palette/spacing/radius/typography (matches web)
-└── types/api.ts              # backend DTOs
+├── api/client.ts             # fetch wrapper, JWT header, refresh, ApiError
+├── api/vrc.ts                # typed API (mobile subset of vrc-web/src/lib/vrc.ts)
+├── auth/                     # AuthContext (route guard), SecureStore tokens
+├── components/               # UI kit, cards, price lines, trip panels
+├── hooks/useLoad.ts          # load / action state
+└── lib/format.ts             # money (US$ / CA$), local dates, status labels
 ```
 
 ## Auth model
@@ -112,48 +115,31 @@ The first run takes a while; subsequent runs are fast. After that, `npm run star
 
 ## End-to-end test flow
 
-Backend: `make seed-demo` in `vrc-backend` creates demo accounts.
+Backend: `python manage.py seed_demo_data` in `vrc-backend` creates demo accounts and two 1977 cars
+(see that README for the logins).
 
-1. Sign in as `customer@vrcrides.com / Customer@123` (or create a new account).
-2. Go to **Browse** → tap a vehicle → **Request booking**.
-3. Pick a package + dates (or tap a suggested slot) → **Continue to confirm**.
-4. Confirm — backend creates the Booking with the atomic conflict check and server-authoritative total.
-5. Payment screen opens → tap **Pay now** → Stripe Payment Sheet appears.
-6. Use Stripe test card `4242 4242 4242 4242`, any future date, any CVC, any postal code.
-7. After success, you land on the booking detail. The booking moves to **confirmed** once Stripe's `payment_intent.succeeded` webhook reaches the backend.
-
-> If the backend is on a different machine, configure the Stripe webhook to point at your tunnel (e.g. `stripe listen --forward-to localhost:8000/api/webhooks/stripe/`).
+1. Create an account (or log in), open **Explore**, pick a car, choose dates and book.
+2. On checkout, pay with Stripe test card `4242 4242 4242 4242`, any future date, any CVC.
+3. The trip page shows **Confirmed** once the backend has the payment (webhook or status check).
+4. Switch Explore to **Buy**, open a car for sale and send an offer; answer it from the seller account
+   under **Buy & sell**.
 
 ## TypeScript
 
-Strict mode is on with `noUncheckedIndexedAccess`. Run:
+Strict mode is on with `noUncheckedIndexedAccess`. Checks (also run in CI):
 
 ```bash
 npm run typecheck
+npm run lint
+npm run export   # bundles Android and iOS into dist/
 ```
 
-## What's intentionally missing (next-up)
+## Not in the app yet
 
-- **Host flows** — vehicle CRUD + image upload (`expo-image-picker`) + KYC submit.
-- **Admin flows** — KYC approval, booking management.
-- **Razorpay native SDK** — currently a fallback screen; needs `react-native-razorpay` and a bare-workflow custom dev client.
-- **Push notifications** — `expo-notifications`. Backend would need an endpoint to register the Expo push token per device.
-- **Deep links** for resuming bookings after payment redirects.
-- **Maps** — `react-native-maps` for vehicle locations.
-- **Sentry** — `sentry-expo` for crash reporting.
-- **i18n / currency formatting** — currently hard-coded USD/INR labels.
+- Push notifications (`expo-notifications` plus a backend endpoint for device tokens).
+- Crash reporting: add `@sentry/react-native` (`src/lib/sentry.ts` is the hook point).
+- Native forms for listing a car, sale listings, identity uploads and payouts (these open the web).
+- Maps for car locations.
 
-Wire each as the product needs them.
-
-## Repository
-
-Local: created under `c:/Users/srini/OneDrive/Documents/VRC Rides/vrc-mobile`. Git is initialized but there's no remote yet. To push:
-
-```bash
-git add .
-git commit -m "feat: initial scaffold"
-git remote add origin https://github.com/VRC-Rides/vrc-mobile.git
-git push -u origin main
-```
-
-(The GitHub repo `VRC-Rides/vrc-mobile` needs to exist first; create it from the GitHub UI or `gh repo create VRC-Rides/vrc-mobile --public`.)
+`package.json` pins `@react-navigation/*` to the SDK 52 line with `overrides`, and lists `query-string`
+directly because `expo-router` 4 uses it without declaring it.

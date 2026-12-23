@@ -1,100 +1,138 @@
-import { useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { RefreshControl, ScrollView, StyleSheet, Text } from "react-native";
 
-import { getBooking } from "@/api/bookings";
-import { ApiError } from "@/api/client";
+import { bookings, inbox, type Booking, type Requirements } from "@/api/vrc";
+import { Button } from "@/components/Button";
 import { ErrorState } from "@/components/ErrorState";
-import { Screen } from "@/components/Screen";
-import { palette, radius, spacing, typography } from "@/theme/tokens";
-import type { Booking } from "@/types/api";
+import { PriceLines } from "@/components/PriceLines";
+import { TextField } from "@/components/TextField";
+import { CancelPanel, ChecksPanel, ReviewPanel } from "@/components/TripActions";
+import { Badge, Card, ErrorText, Line, Loading, Notice, Title, ui } from "@/components/UI";
+import { useAction, useLoad } from "@/hooks/useLoad";
+import { localDate, money } from "@/lib/format";
+import { openWeb } from "@/lib/links";
+import { palette, spacing } from "@/theme/tokens";
 
-export default function BookingDetailScreen(): JSX.Element {
+/** One trip page for both sides: the renter and the car's owner. */
+export default function BookingScreen(): JSX.Element {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [booking, setBooking] = useState<Booking | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchBooking = useCallback(async () => {
-    if (!id) return;
-    setError(null);
-    try {
-      const b = await getBooking(id);
-      setBooking(b);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Booking not found.");
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
-
-  useEffect(() => {
-    void fetchBooking();
-  }, [fetchBooking]);
-
-  if (loading) {
-    return (
-      <Screen>
-        <View style={styles.center}>
-          <ActivityIndicator color={palette.primary} />
-        </View>
-      </Screen>
-    );
-  }
-
-  if (error || !booking) {
-    return (
-      <Screen>
-        <ErrorState message={error ?? "Booking not found."} onRetry={fetchBooking} />
-      </Screen>
-    );
-  }
-
-  return (
-    <Screen scroll>
-      <Text style={styles.title}>Booking #{booking.id}</Text>
-      <Text style={styles.status}>Status: {booking.status}</Text>
-
-      <View style={styles.card}>
-        <Row label="Vehicle" value={`#${booking.vehicle}`} />
-        <Row label="Package" value={`#${booking.package}`} />
-        <Row label="Start" value={booking.start_at.replace("T", " ").slice(0, 16)} />
-        <Row label="End" value={booking.end_at.replace("T", " ").slice(0, 16)} />
-        <Row label="City" value={booking.city ?? "—"} />
-        <Row label="Total" value={`$${booking.total_amount}`} />
-      </View>
-
-      <Text style={styles.note}>
-        If you just paid, status may take a few seconds to update — payments are confirmed via
-        gateway webhooks. Pull to refresh, or check again shortly.
-      </Text>
-    </Screen>
+  const router = useRouter();
+  const { data: b, loading, error, reload } = useLoad<Booking>(() => bookings.get(id), [id]);
+  const { data: req } = useLoad<Requirements | null>(
+    async () => (b?.can_pay ? bookings.requirements(b.id) : null),
+    [b?.id, b?.can_pay],
   );
-}
+  const [declineReason, setDeclineReason] = useState("");
+  const action = useAction();
 
-function Row({ label, value }: { label: string; value: string }): JSX.Element {
+  if (loading && !b) return <Loading />;
+  if (error || !b) return <ErrorState message={error ?? "Booking not found."} onRetry={reload} />;
+
+  const owner = b.viewer_role === "owner";
+  const blockers = req?.blockers ?? [];
+
   return (
-    <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={styles.rowValue}>{value}</Text>
-    </View>
+    <ScrollView
+      style={styles.page}
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
+    >
+      <Title>{b.vehicle_name}</Title>
+      <Badge status={b.status} />
+      <Card>
+        <Line label="Pickup" value={localDate(b.start_at, b.timezone, true)} />
+        <Line label="Return" value={localDate(b.end_at, b.timezone, true)} />
+        <Line label={owner ? "Renter" : "City"} value={owner ? b.renter_name : b.city} />
+        {b.expires_at && ["requested", "awaiting_payment"].includes(b.status) ? (
+          <Text style={ui.muted}>
+            {b.status === "requested" ? "Owner must answer by " : "Pay by "}
+            {localDate(b.expires_at, b.timezone, true)}
+          </Text>
+        ) : null}
+        {b.renter_message ? <Text style={ui.body}>“{b.renter_message}”</Text> : null}
+      </Card>
+
+      <Card>
+        <PriceLines
+          q={{
+            currency: b.currency,
+            days: b.days,
+            subtotal: b.subtotal,
+            addon_amount: b.addon_amount,
+            service_fee: b.service_fee,
+            tax: b.tax_amount,
+            total: b.total_amount,
+            deposit: b.deposit_amount,
+          }}
+        />
+        {owner && b.owner_payout_amount ? (
+          <Line label="Your payout (after commission)" value={money(b.owner_payout_amount, b.currency)} strong />
+        ) : null}
+        {Number(b.refund_amount) > 0 ? <Line label="Refunded" value={money(b.refund_amount, b.currency)} /> : null}
+      </Card>
+
+      {b.pickup && (b.pickup.address_line || b.pickup.pickup_instructions) ? (
+        <Card>
+          <Text style={ui.h3}>Pickup</Text>
+          <Text style={ui.body}>
+            {b.pickup.address_line} {b.pickup.postal_code}
+          </Text>
+          {b.pickup.pickup_instructions ? <Text style={ui.muted}>{b.pickup.pickup_instructions}</Text> : null}
+        </Card>
+      ) : null}
+
+      {b.can_pay ? (
+        <Card>
+          {blockers.length ? (
+            <>
+              <Notice tone="warning">Before paying: {blockers.join(" ")}</Notice>
+              <Button label="Add licence or insurance on the web" variant="secondary" onPress={() => openWeb(`/dashboard/bookings/${b.id}`)} />
+            </>
+          ) : null}
+          <Button
+            label={`Pay ${money(b.total_amount, b.currency)}`}
+            disabled={blockers.length > 0}
+            onPress={() => router.push({ pathname: "/booking/payment", params: { bookingId: String(b.id) } })}
+          />
+        </Card>
+      ) : null}
+
+      {owner && b.status === "requested" ? (
+        <Card>
+          <Text style={ui.h3}>Booking request</Text>
+          <ErrorText message={action.error} />
+          <Button
+            label="Accept"
+            loading={action.busy}
+            onPress={async () => (await action.run(() => bookings.accept(b.id))) && reload()}
+          />
+          <TextField label="Reason for declining (optional)" value={declineReason} onChangeText={setDeclineReason} />
+          <Button
+            label="Decline"
+            variant="secondary"
+            onPress={async () => (await action.run(() => bookings.decline(b.id, declineReason.trim()))) && reload()}
+          />
+        </Card>
+      ) : null}
+
+      <ChecksPanel b={b} onDone={reload} />
+      <ReviewPanel b={b} />
+      <CancelPanel b={b} onDone={reload} />
+
+      <Button
+        label={owner ? "Message the renter" : "Message the owner"}
+        variant="ghost"
+        onPress={async () => {
+          const c = await action.run(() => inbox.start({ booking: b.id }));
+          if (c) router.push({ pathname: "/messages/[id]", params: { id: String(c.id) } });
+        }}
+      />
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  title: { ...typography.h1, color: palette.text },
-  status: { ...typography.body, color: palette.accent, fontWeight: "700" },
-  card: {
-    backgroundColor: palette.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: palette.border,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  row: { flexDirection: "row", justifyContent: "space-between" },
-  rowLabel: { ...typography.body, color: palette.textMuted },
-  rowValue: { ...typography.body, color: palette.text, fontWeight: "600" },
-  note: { ...typography.small, color: palette.textMuted },
+  page: { backgroundColor: palette.bg },
+  content: { padding: spacing.md, gap: spacing.md },
 });
