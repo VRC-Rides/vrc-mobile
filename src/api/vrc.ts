@@ -1,0 +1,360 @@
+/**
+ * Typed client for the VRC Rides API (marketplace v1), the mobile subset of
+ * vrc-web/src/lib/vrc.ts. Keep the two in step when the API changes.
+ */
+import { API_BASE_URL, ApiError, apiDelete, apiGet, apiPost, apiRequest } from "@/api/client";
+import type { Country } from "@/types/api";
+
+export type Paged<T> = { results: T[]; count?: number; next?: string | null } | T[];
+
+export function rows<T>(data: Paged<T> | null | undefined): T[] {
+  if (!data) return [];
+  return Array.isArray(data) ? data : data.results;
+}
+
+function qs(params: Record<string, string | number | undefined | null>): string {
+  const parts = Object.entries(params)
+    .filter(([, v]) => v !== undefined && v !== null && v !== "")
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`);
+  return parts.length ? `?${parts.join("&")}` : "";
+}
+
+/* ---------- Cars (rent) ---------- */
+export interface VehicleImage {
+  id: number;
+  url?: string;
+  image?: string;
+  position: number;
+}
+export interface OwnerSummary {
+  name: string;
+  organization_name: string;
+  member_since: string | null;
+  approved: boolean;
+  rating: number | null;
+  review_count: number;
+}
+export interface Addon {
+  id: number;
+  name: string;
+  base_price: string;
+  description?: string;
+}
+export type CancellationPolicy = "flexible" | "strict";
+export interface Vehicle {
+  id: number;
+  name: string;
+  year: number;
+  make: string;
+  model: string;
+  trim: string;
+  era: string;
+  description: string;
+  mileage: number | null;
+  distance_unit: "mi" | "km";
+  transmission: string;
+  seats: number;
+  country: Country;
+  state: string;
+  city: string;
+  timezone: string;
+  min_renter_age: number;
+  daily_distance_limit: number | null;
+  drive_mode: "self_drive" | "chauffeur_only";
+  currency: string;
+  daily_rate: string | null;
+  weekend_rate: string | null;
+  min_days: number;
+  security_deposit: string;
+  cancellation_policy: CancellationPolicy;
+  instant_book: boolean;
+  images: VehicleImage[];
+  owner: OwnerSummary | null;
+  addons: Addon[];
+  for_sale_listing_id: number | null;
+}
+export interface OwnerVehicle extends Vehicle {
+  is_listed: boolean;
+  checklist: { code: string; label: string; done: boolean }[];
+}
+export interface Quote {
+  currency: string;
+  days: number;
+  daily_rate: string;
+  weekend_rate: string | null;
+  weekday_days: number;
+  weekend_days: number;
+  subtotal: string;
+  addon_amount: string;
+  service_fee: string;
+  tax: string;
+  tax_percent: string;
+  total: string;
+  deposit: string;
+  cancellation_policy: CancellationPolicy;
+  instant_book: boolean;
+  min_days: number;
+  timezone: string;
+}
+export type SearchParams = Record<string, string | undefined>;
+
+export const cars = {
+  search: (p: SearchParams) => apiGet<Paged<Vehicle>>(`/api/vehicles/${qs(p)}`),
+  get: (id: number | string) => apiGet<Vehicle>(`/api/vehicles/${id}/`),
+  mine: () => apiGet<OwnerVehicle[]>("/api/vehicles/mine/"),
+  quote: (p: { vehicle: number | string; start_date: string; end_date: string }) =>
+    apiGet<Quote>(`/api/bookings/quote/${qs(p)}`),
+};
+
+/* ---------- Bookings ---------- */
+export type BookingStatus =
+  | "requested"
+  | "awaiting_payment"
+  | "confirmed"
+  | "in_progress"
+  | "completed"
+  | "cancelled"
+  | "expired"
+  | "declined"
+  | "created";
+export interface Booking {
+  id: number;
+  vehicle: number;
+  vehicle_name: string;
+  vehicle_image: string | null;
+  city: string;
+  renter_name: string;
+  start_at: string;
+  end_at: string;
+  status: BookingStatus;
+  timezone: string;
+  currency: string;
+  days: number;
+  subtotal: string;
+  addon_amount: string;
+  service_fee: string;
+  tax_amount: string;
+  total_amount: string;
+  deposit_amount: string;
+  owner_payout_amount?: string;
+  cancellation_policy: CancellationPolicy;
+  instant_book: boolean;
+  expires_at: string | null;
+  cancelled_by: string;
+  refund_amount: string;
+  renter_message: string;
+  viewer_role: "renter" | "owner" | "admin" | null;
+  pickup: { address_line?: string; postal_code?: string; pickup_instructions?: string } | null;
+  can_pay: boolean;
+}
+export interface CancelPreview {
+  refund_percent: string;
+  refund_amount: string;
+  paid_amount: string;
+  currency: string;
+  rule: string;
+}
+export interface Requirements {
+  blockers: string[];
+}
+export interface TripCheck {
+  id: number;
+  kind: "check_in" | "check_out";
+  party: "renter" | "owner";
+  odometer: number;
+  fuel_level: number;
+  notes: string;
+  created_at: string;
+}
+export interface Review {
+  id: number;
+  direction: "renter_to_owner" | "owner_to_renter";
+  rating: number;
+  comment: string;
+  author_name: string;
+}
+
+export const bookings = {
+  list: (p: { as?: "renter" | "owner"; when?: string } = {}) =>
+    apiGet<Paged<Booking>>(`/api/bookings/${qs(p)}`),
+  get: (id: number | string) => apiGet<Booking>(`/api/bookings/${id}/`),
+  create: (body: { vehicle: number; start_date: string; end_date: string; message?: string }) =>
+    apiPost<Booking>("/api/bookings/", body),
+  accept: (id: number) => apiPost<Booking>(`/api/bookings/${id}/accept/`),
+  decline: (id: number, reason?: string) =>
+    apiPost<Booking>(`/api/bookings/${id}/decline/`, { reason }),
+  cancelPreview: (id: number) => apiGet<CancelPreview>(`/api/bookings/${id}/cancel_preview/`),
+  cancel: (id: number, reason: string) =>
+    apiPost<{ ok: boolean; refund_amount: string }>(`/api/bookings/${id}/cancel/`, { reason }),
+  requirements: (id: number) => apiGet<Requirements>(`/api/bookings/${id}/requirements/`),
+  checks: (id: number) => apiGet<TripCheck[]>(`/api/bookings/${id}/checks/`),
+  addCheck: (id: number, fd: FormData) =>
+    apiRequest<TripCheck>(`/api/bookings/${id}/checks/`, { method: "POST", formData: fd }),
+  reviews: (id: number) => apiGet<Review[]>(`/api/bookings/${id}/reviews/`),
+  review: (id: number, rating: number, comment: string) =>
+    apiPost<Review>(`/api/bookings/${id}/reviews/`, { rating, comment }),
+};
+
+/* ---------- Payments ---------- */
+export interface Payment {
+  id: number;
+  booking: number;
+  amount: string;
+  currency: string;
+  status: string;
+  provider_data?: { client_secret?: string; publishable_key?: string; status?: string } | null;
+}
+export const payments = {
+  create: (booking: number, idempotencyKey: string) =>
+    apiPost<Payment>(
+      "/api/payments/",
+      { booking_id: booking },
+      { headers: { "Idempotency-Key": idempotencyKey } },
+    ),
+};
+
+/* ---------- Identity ---------- */
+export type ReviewStatus = "pending" | "approved" | "rejected";
+export interface ReviewRecord {
+  status: ReviewStatus;
+  rejection_reason: string;
+}
+/** Returns null when nothing was submitted yet (the API answers 404). */
+async function orNull<T>(p: Promise<T>): Promise<T | null> {
+  try {
+    return await p;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
+}
+export const identity = {
+  myVerification: () => orNull(apiGet<ReviewRecord>("/api/kyc/me/")),
+  myLicence: () => orNull(apiGet<ReviewRecord>("/api/licenses/me/")),
+};
+
+/* ---------- Buy & sell ---------- */
+export type ListingStatus = "draft" | "active" | "under_offer" | "sold" | "withdrawn";
+export interface SaleListing {
+  id: number;
+  title: string;
+  year: number;
+  make: string;
+  model: string;
+  era: string;
+  description: string;
+  mileage: number | null;
+  distance_unit: "mi" | "km";
+  transmission: string;
+  country: Country;
+  state: string;
+  city: string;
+  asking_price: string;
+  currency: string;
+  negotiable: boolean;
+  vin_masked: string;
+  title_status: string;
+  condition_report: string;
+  service_history: string;
+  status: ListingStatus;
+  images: { id: number; url: string; position: number }[];
+  seller: { first_name: string; verified: boolean; rating: number | null; review_count: number };
+  is_seller: boolean;
+}
+export interface OwnerSaleListing extends SaleListing {
+  open_offer_count: number;
+}
+export interface Contact {
+  name: string;
+  email: string;
+  phone: string;
+}
+export interface Offer {
+  id: number;
+  listing: number;
+  listing_title: string;
+  listing_status: ListingStatus;
+  made_by: "buyer" | "seller";
+  amount: string;
+  currency: string;
+  message: string;
+  status: string;
+  expires_at: string;
+  viewer_party: "buyer" | "seller" | null;
+  can_respond: boolean;
+  contacts: { buyer: Contact; seller: Contact } | null;
+  buyer_name: string;
+}
+export const market = {
+  search: (p: SearchParams) => apiGet<Paged<SaleListing>>(`/api/sale-listings/${qs(p)}`),
+  get: (id: number | string) => apiGet<SaleListing>(`/api/sale-listings/${id}/`),
+  mine: () => apiGet<OwnerSaleListing[]>("/api/sale-listings/mine/"),
+  makeOffer: (id: number, amount: string, message: string) =>
+    apiPost<Offer>(`/api/sale-listings/${id}/offers/`, { amount, message }),
+  myOffers: (as: "buyer" | "seller") => apiGet<Paged<Offer>>(`/api/offers/${qs({ as })}`),
+  respond: (id: number, name: "accept" | "decline" | "withdraw") =>
+    apiPost<Offer>(`/api/offers/${id}/${name}/`),
+  counter: (id: number, amount: string, message: string) =>
+    apiPost<Offer>(`/api/offers/${id}/counter/`, { amount, message }),
+};
+
+/* ---------- Favorites ---------- */
+export interface Favorite {
+  id: number;
+  vehicle: number | null;
+  sale_listing: number | null;
+}
+export const saved = {
+  favorites: () => apiGet<Paged<Favorite>>("/api/favorites/"),
+  add: (body: { vehicle?: number; sale_listing?: number }) =>
+    apiPost<Favorite>("/api/favorites/", body),
+  remove: (id: number) => apiDelete(`/api/favorites/${id}/`),
+};
+
+/* ---------- Messages ---------- */
+export interface Conversation {
+  id: number;
+  subject: { type: "booking" | "sale_listing"; id: number; title: string };
+  other_party: { id: number; first_name: string } | null;
+  unread_count: number;
+  last_message: string;
+  last_message_at: string | null;
+  blocked: boolean;
+}
+export interface Message {
+  id: number;
+  body: string;
+  created_at: string;
+  is_mine: boolean;
+  sender_name: string;
+}
+export const inbox = {
+  list: () => apiGet<Paged<Conversation>>("/api/conversations/"),
+  get: (id: number | string) => apiGet<Conversation>(`/api/conversations/${id}/`),
+  start: (body: { booking?: number; sale_listing?: number; body?: string }) =>
+    apiPost<Conversation>("/api/conversations/", body),
+  messages: (id: number | string) => apiGet<Message[]>(`/api/conversations/${id}/messages/`),
+  send: (id: number | string, body: string) =>
+    apiPost<Message>(`/api/conversations/${id}/messages/`, { body }),
+};
+
+/** Absolute URL for an image path the API returns (absolute or relative). */
+export function mediaUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  return path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
+}
+
+export function errorMessage(err: unknown, fallback = "Something went wrong. Please try again."): string {
+  const e = err as { message?: string; details?: unknown } | null;
+  const details = e?.details as Record<string, unknown> | unknown[] | null | undefined;
+  if (Array.isArray(details) && typeof details[0] === "string") return details[0];
+  if (details && typeof details === "object") {
+    const d = details as Record<string, unknown>;
+    if (typeof d.detail === "string") return d.detail;
+    for (const value of Object.values(d)) {
+      if (Array.isArray(value) && typeof value[0] === "string") return value[0];
+      if (typeof value === "string") return value;
+    }
+  }
+  return e?.message && e.message !== "Request failed." ? e.message : fallback;
+}

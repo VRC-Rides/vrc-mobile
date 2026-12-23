@@ -1,28 +1,38 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
-import { ApiError } from "@/api/client";
+import { errorMessage } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
+import { ErrorText, Segmented } from "@/components/UI";
+import { openWeb } from "@/lib/links";
 import { palette, spacing, typography } from "@/theme/tokens";
+import type { Country } from "@/types/api";
 
+/** One signup for everything: renting, listing your car, selling and buying. */
 export default function SignupScreen(): JSX.Element {
   const router = useRouter();
   const { register } = useAuth();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [country, setCountry] = useState("US");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [country, setCountry] = useState<Country>("US");
+  const [accept, setAccept] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(): Promise<void> {
-    if (!email || !password) {
-      setError("Email and password are required.");
+    if (!firstName.trim() || !lastName.trim() || !email.trim() || password.length < 8) {
+      setError("Enter your name, email and a password of at least 8 characters.");
+      return;
+    }
+    if (!accept) {
+      setError("Please accept the Terms and Privacy Policy.");
       return;
     }
     setSubmitting(true);
@@ -31,16 +41,15 @@ export default function SignupScreen(): JSX.Element {
       await register({
         email: email.trim(),
         password,
-        role: "customer",
-        country: country.trim().toUpperCase() || "US",
-        first_name: firstName.trim() || undefined,
-        last_name: lastName.trim() || undefined,
+        country,
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        phone_number: phone.trim() || undefined,
+        accept_terms: true,
       });
-      router.replace("/(tabs)/browse");
+      router.replace("/(tabs)/explore");
     } catch (err) {
-      const message =
-        err instanceof ApiError ? err.message : "Could not create your account.";
-      setError(message);
+      setError(errorMessage(err, "Could not create your account."));
     } finally {
       setSubmitting(false);
     }
@@ -49,19 +58,20 @@ export default function SignupScreen(): JSX.Element {
   return (
     <Screen scroll>
       <View style={styles.header}>
-        <Text style={styles.title}>Create your account</Text>
-        <Text style={styles.subtitle}>It takes about a minute.</Text>
+        <Text style={styles.title} accessibilityRole="header">
+          Create your account
+        </Text>
+        <Text style={styles.subtitle}>One account to rent, list your car, sell and buy.</Text>
       </View>
 
       <View style={styles.row}>
         <View style={styles.col}>
-          <TextField label="First name" value={firstName} onChangeText={setFirstName} />
+          <TextField label="First name" value={firstName} onChangeText={setFirstName} autoComplete="given-name" />
         </View>
         <View style={styles.col}>
-          <TextField label="Last name" value={lastName} onChangeText={setLastName} />
+          <TextField label="Last name" value={lastName} onChangeText={setLastName} autoComplete="family-name" />
         </View>
       </View>
-
       <TextField
         label="Email"
         value={email}
@@ -72,6 +82,13 @@ export default function SignupScreen(): JSX.Element {
         textContentType="emailAddress"
       />
       <TextField
+        label="Mobile phone (optional)"
+        value={phone}
+        onChangeText={setPhone}
+        keyboardType="phone-pad"
+        autoComplete="tel"
+      />
+      <TextField
         label="Password"
         value={password}
         onChangeText={setPassword}
@@ -79,17 +96,36 @@ export default function SignupScreen(): JSX.Element {
         textContentType="newPassword"
         helper="At least 8 characters."
       />
-      <TextField
-        label="Country code"
+      <Text style={styles.label}>Country</Text>
+      <Segmented<Country>
+        options={[
+          { value: "US", label: "United States" },
+          { value: "CA", label: "Canada" },
+        ]}
         value={country}
-        onChangeText={setCountry}
-        autoCapitalize="characters"
-        maxLength={2}
-        helper="ISO 2-letter, e.g. US or IN."
-        error={error}
+        onChange={setCountry}
       />
 
+      <View style={styles.terms}>
+        <Switch value={accept} onValueChange={setAccept} accessibilityLabel="I accept the Terms and Privacy Policy" />
+        <Text style={styles.small}>
+          I accept the{" "}
+          <Text style={styles.link} onPress={() => openWeb("/terms")} accessibilityRole="link">
+            Terms
+          </Text>{" "}
+          and{" "}
+          <Text style={styles.link} onPress={() => openWeb("/privacy")} accessibilityRole="link">
+            Privacy Policy
+          </Text>
+          .
+        </Text>
+      </View>
+
+      <ErrorText message={error} />
       <Button label="Create account" onPress={handleSubmit} loading={submitting} />
+      <Pressable onPress={() => router.replace("/(auth)/login")} accessibilityRole="link">
+        <Text style={[styles.small, styles.center]}>Already have an account? Log in</Text>
+      </Pressable>
     </Screen>
   );
 }
@@ -100,4 +136,9 @@ const styles = StyleSheet.create({
   subtitle: { ...typography.body, color: palette.textMuted },
   row: { flexDirection: "row", gap: spacing.sm },
   col: { flex: 1 },
+  label: { ...typography.small, color: palette.text, fontWeight: "600" },
+  terms: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  small: { ...typography.small, color: palette.text, flexShrink: 1 },
+  link: { color: palette.primary, textDecorationLine: "underline" },
+  center: { textAlign: "center", padding: spacing.sm },
 });

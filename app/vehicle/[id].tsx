@@ -1,140 +1,162 @@
-import { Link, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { ApiError } from "@/api/client";
-import { getVehicle } from "@/api/vehicles";
+import { bookings, cars, errorMessage, mediaUrl, type Quote, type Vehicle } from "@/api/vrc";
+import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
+import { DateField } from "@/components/DateField";
 import { ErrorState } from "@/components/ErrorState";
+import { PriceLines } from "@/components/PriceLines";
 import { Screen } from "@/components/Screen";
-import { palette, radius, spacing, typography } from "@/theme/tokens";
-import type { Vehicle } from "@/types/api";
+import { TextField } from "@/components/TextField";
+import { Card, ErrorText, Line, Loading, Notice, Title, ui } from "@/components/UI";
+import { useAction, useLoad } from "@/hooks/useLoad";
+import { ERA_LABEL, POLICY_TEXT, addDays, isoDay, money } from "@/lib/format";
+import { radius, spacing } from "@/theme/tokens";
 
-export default function VehicleDetailScreen(): JSX.Element {
+export default function VehicleScreen(): JSX.Element {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [vehicle, setVehicle] = useState<Vehicle | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const { user } = useAuth();
+  const { data: car, loading, error, reload } = useLoad<Vehicle>(() => cars.get(id), [id]);
+
+  const today = isoDay(new Date());
+  const [start, setStart] = useState(addDays(today, 7));
+  const [end, setEnd] = useState(addDays(today, 9));
+  const [message, setMessage] = useState("");
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
+  const action = useAction();
 
   useEffect(() => {
-    if (!id) return;
-    void (async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const v = await getVehicle(id);
-        setVehicle(v);
-      } catch (err) {
-        setError(err instanceof ApiError ? err.message : "Vehicle not found.");
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [id]);
+    if (!car || end <= start) {
+      setQuote(null);
+      return;
+    }
+    let alive = true;
+    setQuoteError(null);
+    cars
+      .quote({ vehicle: car.id, start_date: start, end_date: end })
+      .then((q) => alive && setQuote(q))
+      .catch((err) => {
+        if (!alive) return;
+        setQuote(null);
+        setQuoteError(errorMessage(err));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [car, start, end]);
 
-  if (loading) {
-    return (
-      <Screen>
-        <View style={styles.center}>
-          <ActivityIndicator color={palette.primary} />
-        </View>
-      </Screen>
+  async function book(): Promise<void> {
+    if (!car) return;
+    if (!user) {
+      router.push("/(auth)/login");
+      return;
+    }
+    const booking = await action.run(() =>
+      bookings.create({ vehicle: car.id, start_date: start, end_date: end, message: message.trim() || undefined }),
     );
+    if (!booking) return;
+    if (booking.can_pay) {
+      router.replace({ pathname: "/booking/payment", params: { bookingId: String(booking.id) } });
+    } else {
+      router.replace({ pathname: "/booking/[id]", params: { id: String(booking.id) } });
+    }
   }
 
-  if (error || !vehicle) {
-    return (
-      <Screen>
-        <ErrorState message={error ?? "Vehicle not found."} />
-      </Screen>
-    );
-  }
+  if (loading && !car) return <Loading />;
+  if (error || !car) return <ErrorState message={error ?? "Car not found."} onRetry={reload} />;
 
-  const firstImage = vehicle.images?.[0]?.url;
-  const subtitle = [vehicle.city, vehicle.state].filter(Boolean).join(", ");
-
+  const title = `${car.year} ${car.make} ${car.model}`.trim() || car.name;
   return (
-    <Screen padded={false} scroll>
-      {firstImage ? (
-        <Image source={{ uri: firstImage }} style={styles.hero} resizeMode="cover" />
-      ) : (
-        <View style={[styles.hero, styles.heroPlaceholder]}>
-          <Text style={styles.placeholderText}>{vehicle.category}</Text>
-        </View>
-      )}
+    <Screen scroll>
+      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={styles.gallery}>
+        {car.images.length ? (
+          car.images.map((img, i) => (
+            <Image
+              key={img.id}
+              source={{ uri: mediaUrl(img.url ?? img.image) ?? undefined }}
+              style={styles.photo}
+              accessibilityLabel={`${title}, photo ${i + 1} of ${car.images.length}`}
+            />
+          ))
+        ) : (
+          <View style={[styles.photo, styles.noPhoto]}>
+            <Text style={ui.muted}>No photos yet</Text>
+          </View>
+        )}
+      </ScrollView>
 
-      <View style={styles.body}>
-        <Text style={styles.kicker}>{vehicle.category}</Text>
-        <Text style={styles.title}>{vehicle.name}</Text>
-        <Text style={styles.subtitle}>{subtitle || "Location coming soon"}</Text>
+      <Title>{title}</Title>
+      <Text style={ui.muted}>
+        {car.city}, {car.state} · {ERA_LABEL[car.era] ?? car.era}
+      </Text>
+      {car.description ? <Text style={ui.body}>{car.description}</Text> : null}
 
-        <View style={styles.metaRow}>
-          <MetaPill label="Capacity" value={`${vehicle.capacity} seats`} />
-          <MetaPill label="Status" value={vehicle.is_active ? "Available" : "Inactive"} />
-        </View>
-
-        {vehicle.images && vehicle.images.length > 1 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.gallery}>
-            {vehicle.images.map((img) => (
-              <Image
-                key={img.id}
-                source={{ uri: img.url }}
-                style={styles.thumb}
-                resizeMode="cover"
-              />
-            ))}
-          </ScrollView>
+      <Card>
+        <Line label="Daily rate" value={car.daily_rate ? money(car.daily_rate, car.currency) : "—"} />
+        {car.weekend_rate ? <Line label="Weekend days" value={money(car.weekend_rate, car.currency)} /> : null}
+        <Line label="Minimum days" value={String(car.min_days)} />
+        {car.mileage != null ? <Line label="Odometer" value={`${car.mileage.toLocaleString()} ${car.distance_unit}`} /> : null}
+        {car.daily_distance_limit ? (
+          <Line label="Included per day" value={`${car.daily_distance_limit} ${car.distance_unit}`} />
         ) : null}
+        <Line label="Driver" value={car.drive_mode === "chauffeur_only" ? "With the owner's driver" : "Self drive"} />
+        <Line label="Minimum renter age" value={String(car.min_renter_age)} />
+        <Line label="Seats" value={String(car.seats)} />
+        <Text style={ui.muted}>{POLICY_TEXT[car.cancellation_policy]}</Text>
+      </Card>
 
-        <Link
-          href={{ pathname: "/booking/request", params: { vehicleId: String(vehicle.id) } }}
-          asChild
-        >
-          <Button label="Request booking" />
-        </Link>
-      </View>
+      {car.owner ? (
+        <Card>
+          <Text style={ui.h3}>Owner: {car.owner.name}</Text>
+          <Text style={ui.muted}>
+            {car.owner.approved ? "Verified owner" : "Verification pending"}
+            {car.owner.rating ? ` · ${car.owner.rating.toFixed(1)} ★ (${car.owner.review_count})` : ""}
+          </Text>
+        </Card>
+      ) : null}
+
+      {car.for_sale_listing_id ? (
+        <Button
+          label="This car is also for sale"
+          variant="ghost"
+          onPress={() => router.push({ pathname: "/listing/[id]", params: { id: String(car.for_sale_listing_id) } })}
+        />
+      ) : null}
+
+      <Card>
+        <Text style={ui.h3}>Book this car</Text>
+        <Text style={ui.muted}>Dates are in the car&apos;s local time ({car.timezone}).</Text>
+        <DateField label="Pickup" value={start} onChange={(v) => {
+          setStart(v);
+          if (end <= v) setEnd(addDays(v, Math.max(car.min_days, 1)));
+        }} minimumDate={new Date()} />
+        <DateField label="Return" value={end} onChange={setEnd} minimumDate={new Date(`${addDays(start, 1)}T00:00:00`)} />
+        {quote ? <PriceLines q={quote} /> : null}
+        <ErrorText message={quoteError} />
+        {!car.instant_book ? (
+          <>
+            <Notice>The owner reviews requests within 24 hours. You pay only after they accept.</Notice>
+            <TextField label="Message to the owner (optional)" value={message} onChangeText={setMessage} multiline />
+          </>
+        ) : null}
+        <ErrorText message={action.error} />
+        <Button
+          label={!user ? "Log in to book" : car.instant_book ? "Book now" : "Request to book"}
+          onPress={book}
+          loading={action.busy}
+          disabled={!!user && !quote}
+        />
+      </Card>
     </Screen>
   );
 }
 
-function MetaPill({ label, value }: { label: string; value: string }): JSX.Element {
-  return (
-    <View style={styles.pill}>
-      <Text style={styles.pillLabel}>{label}</Text>
-      <Text style={styles.pillValue}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  hero: { width: "100%", aspectRatio: 16 / 10 },
-  heroPlaceholder: {
-    backgroundColor: palette.headerBg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  placeholderText: { color: palette.accent, ...typography.h2 },
-  body: { padding: spacing.md, gap: spacing.md },
-  kicker: {
-    ...typography.small,
-    color: palette.accent,
-    fontWeight: "700",
-    letterSpacing: 2,
-  },
-  title: { ...typography.h1, color: palette.text },
-  subtitle: { ...typography.body, color: palette.textMuted },
-  metaRow: { flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" },
-  pill: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-    backgroundColor: palette.surface,
-    borderWidth: 1,
-    borderColor: palette.border,
-  },
-  pillLabel: { ...typography.small, color: palette.textMuted },
-  pillValue: { ...typography.body, color: palette.text, fontWeight: "600" },
-  gallery: { marginTop: spacing.sm },
-  thumb: { width: 120, height: 80, borderRadius: radius.md, marginRight: spacing.sm },
+  gallery: { marginHorizontal: -spacing.md },
+  photo: { width: 360, aspectRatio: 16 / 10, backgroundColor: "#EEE9DF", borderRadius: radius.sm },
+  noPhoto: { alignItems: "center", justifyContent: "center", marginHorizontal: spacing.md, width: 320 },
 });

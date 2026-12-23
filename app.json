@@ -8,7 +8,9 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "_assets_note": "Replace defaults with branded icon/splash/adaptiveIcon/favicon (1024x1024 PNG for icon) before app-store submission. See assets/README.md.",
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.vrcrides.app"
@@ -31,6 +33,12 @@
           "merchantIdentifier": "merchant.com.vrcrides.app",
           "enableGooglePay": true
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "VRC Rides uses your photos for trip check-in and check-out records."
+        }
       ]
     ],
     "experiments": {
@@ -39,7 +47,8 @@
     "extra": {
       "apiBaseUrl": "http://127.0.0.1:8000",
       "stripePublishableKey": "",
-      "stripeMerchantIdentifier": "merchant.com.vrcrides.app"
+      "stripeMerchantIdentifier": "merchant.com.vrcrides.app",
+      "webBaseUrl": "http://127.0.0.1:3000"
     }
   }
 }

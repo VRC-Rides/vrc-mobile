@@ -1,183 +1,120 @@
 import { useStripe } from "@stripe/stripe-react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { StyleSheet, Text } from "react-native";
 
-import { ApiError } from "@/api/client";
-import { createPaymentForBooking } from "@/api/payments";
+import { bookings, errorMessage, payments, type Booking } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { ErrorState } from "@/components/ErrorState";
+import { PriceLines } from "@/components/PriceLines";
 import { Screen } from "@/components/Screen";
-import { palette, radius, spacing, typography } from "@/theme/tokens";
-import type { Payment, PaymentProviderData } from "@/types/api";
+import { Card, ErrorText, Loading, Notice, Title, ui } from "@/components/UI";
+import { localDate, POLICY_TEXT } from "@/lib/format";
+import { spacing } from "@/theme/tokens";
 
 /**
- * Step 3 of the booking flow: present the Stripe Payment Sheet (or, for
- * Razorpay regions, surface a fallback note). Card data is collected by Stripe
- * itself — never touches our backend. The booking is confirmed only after the
- * payment_intent.succeeded webhook fires server-side.
+ * Checkout with the Stripe Payment Sheet. Card details go straight to Stripe.
+ * The booking is confirmed by the server (webhook or status check), never by the app.
  */
-function buildIdempotencyKey(bookingId: string): string {
-  // Stable per-booking key for the lifetime of this screen mount, so retries
-  // dedup correctly on the backend (which scopes by booking + customer).
-  return `pay-${bookingId}`;
-}
-
 export default function PaymentScreen(): JSX.Element {
   const router = useRouter();
   const { bookingId } = useLocalSearchParams<{ bookingId?: string }>();
   const { initPaymentSheet, presentPaymentSheet } = useStripe();
-
-  const [payment, setPayment] = useState<Payment | null>(null);
-  const [sheetReady, setSheetReady] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [booking, setBooking] = useState<Booking | null>(null);
+  const [ready, setReady] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const idempotencyKey = useMemo(
-    () => (bookingId ? buildIdempotencyKey(bookingId) : ""),
-    [bookingId],
-  );
+  const [fatal, setFatal] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!bookingId || !idempotencyKey) {
-      setError("Missing booking id.");
-      setLoading(false);
+    if (!bookingId) {
+      setFatal("No booking selected.");
       return;
     }
+    let alive = true;
     void (async () => {
       try {
-        const p = await createPaymentForBooking(Number(bookingId), idempotencyKey);
-        setPayment(p);
-        if (p.provider_data?.gateway === "stripe") {
-          await setupStripeSheet(p.provider_data);
-        }
+        const b = await bookings.get(bookingId);
+        if (!alive) return;
+        setBooking(b);
+        if (!b.can_pay) return;
+        const p = await payments.create(b.id, `pay-${b.id}`);
+        const secret = p.provider_data?.client_secret;
+        if (!secret) throw new Error("Payment could not be started. Please try again.");
+        const { error: initError } = await initPaymentSheet({
+          merchantDisplayName: "VRC Rides",
+          paymentIntentClientSecret: secret,
+          allowsDelayedPaymentMethods: false,
+          returnURL: "vrcrides://booking/payment",
+        });
+        if (initError) throw new Error(initError.message);
+        if (alive) setReady(true);
       } catch (err) {
-        setError(err instanceof ApiError ? err.message : "Could not start payment.");
-      } finally {
-        setLoading(false);
+        if (alive) setError(errorMessage(err, "Could not start payment."));
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookingId, idempotencyKey]);
+    return () => {
+      alive = false;
+    };
+  }, [bookingId, initPaymentSheet]);
 
-  async function setupStripeSheet(data: PaymentProviderData): Promise<void> {
-    if (!data.client_secret) {
-      throw new Error("Stripe client_secret missing from server response.");
-    }
-    const { error: initError } = await initPaymentSheet({
-      merchantDisplayName: "VRC Rides",
-      paymentIntentClientSecret: data.client_secret,
-      // applePay/googlePay are auto-included when configured via the Expo plugin.
-      allowsDelayedPaymentMethods: false,
-    });
-    if (initError) {
-      setError(initError.message);
-      return;
-    }
-    setSheetReady(true);
-  }
-
-  async function handlePay(): Promise<void> {
-    if (!sheetReady) return;
-    setSubmitting(true);
+  async function pay(): Promise<void> {
+    if (!booking) return;
+    setPaying(true);
     setError(null);
     const { error: sheetError } = await presentPaymentSheet();
-    setSubmitting(false);
+    setPaying(false);
     if (sheetError) {
-      if (sheetError.code === "Canceled") {
-        setError("Payment was cancelled. You can retry whenever you're ready.");
-      } else {
-        setError(sheetError.message);
-      }
+      setError(sheetError.code === "Canceled" ? "Payment cancelled. You can try again." : sheetError.message);
       return;
     }
-    // Stripe reports success on the client; the booking is moved to CONFIRMED
-    // server-side only after payment_intent.succeeded webhook delivery.
-    router.replace({ pathname: "/booking/[id]", params: { id: String(bookingId) } });
+    // Wait briefly for the server to confirm, then show the trip.
+    setConfirming(true);
+    for (let i = 0; i < 10; i += 1) {
+      const b = await bookings.get(booking.id).catch(() => null);
+      if (b && b.status !== "awaiting_payment" && b.status !== "created") break;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    router.replace({ pathname: "/booking/[id]", params: { id: String(booking.id) } });
   }
 
-  if (loading) {
-    return (
-      <Screen>
-        <View style={styles.center}>
-          <ActivityIndicator color={palette.primary} />
-          <Text style={styles.loadingLabel}>Preparing secure payment…</Text>
-        </View>
-      </Screen>
-    );
-  }
-
-  if (error && !payment) {
-    return (
-      <Screen>
-        <ErrorState message={error} onRetry={() => router.back()} />
-      </Screen>
-    );
-  }
+  if (fatal) return <ErrorState message={fatal} onRetry={() => router.back()} />;
+  if (!booking) return error ? <ErrorState message={error} onRetry={() => router.back()} /> : <Loading label="Preparing secure payment…" />;
+  if (confirming) return <Loading label="Confirming your booking…" />;
 
   return (
     <Screen scroll>
-      <Text style={styles.title}>Payment</Text>
-      <View style={styles.card}>
-        <Text style={styles.rowLabel}>Booking</Text>
-        <Text style={styles.rowValue}>#{bookingId}</Text>
-        <Text style={styles.rowLabel}>Amount</Text>
-        <Text style={styles.rowValue}>
-          {payment?.currency ?? "USD"} {payment?.amount ?? "—"}
-        </Text>
-        <Text style={styles.rowLabel}>Provider</Text>
-        <Text style={styles.rowValue}>
-          {payment?.provider_data?.gateway?.toUpperCase() ?? payment?.gateway?.toUpperCase() ?? "—"}
-        </Text>
-      </View>
-
-      {payment?.provider_data?.gateway === "razorpay" ? (
-        <View style={styles.fallback}>
-          <Text style={styles.fallbackTitle}>Razorpay payment</Text>
-          <Text style={styles.fallbackBody}>
-            Razorpay Checkout is best served via the official native SDK in a bare workflow.
-            For now, complete this booking from the web app at the matching URL — the same
-            account works on both surfaces.
-          </Text>
-        </View>
-      ) : (
-        <Button
-          label="Pay now"
-          onPress={handlePay}
-          disabled={!sheetReady}
-          loading={submitting}
+      <Title>Checkout</Title>
+      <Text style={ui.muted}>
+        {booking.vehicle_name} · {localDate(booking.start_at, booking.timezone)} – {localDate(booking.end_at, booking.timezone)}
+      </Text>
+      <Card>
+        <PriceLines
+          q={{
+            currency: booking.currency,
+            days: booking.days,
+            subtotal: booking.subtotal,
+            addon_amount: booking.addon_amount,
+            service_fee: booking.service_fee,
+            tax: booking.tax_amount,
+            total: booking.total_amount,
+            deposit: booking.deposit_amount,
+          }}
         />
+        <Text style={ui.muted}>{POLICY_TEXT[booking.cancellation_policy]}</Text>
+      </Card>
+      {!booking.can_pay ? (
+        <Notice>This booking doesn&apos;t need payment right now.</Notice>
+      ) : (
+        <>
+          <ErrorText message={error} />
+          <Button label="Pay securely" onPress={pay} disabled={!ready} loading={paying || (!ready && !error)} />
+        </>
       )}
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <Text style={[ui.muted, styles.note]}>Payments are processed by Stripe. VRC Rides never sees your card number.</Text>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm },
-  loadingLabel: { ...typography.body, color: palette.textMuted },
-  title: { ...typography.h1, color: palette.text },
-  card: {
-    backgroundColor: palette.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: palette.border,
-    padding: spacing.md,
-    gap: spacing.xs,
-  },
-  rowLabel: { ...typography.small, color: palette.textMuted, marginTop: spacing.xs },
-  rowValue: { ...typography.body, color: palette.text, fontWeight: "600" },
-  fallback: {
-    backgroundColor: palette.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: palette.border,
-    padding: spacing.md,
-    gap: spacing.xs,
-  },
-  fallbackTitle: { ...typography.h3, color: palette.text },
-  fallbackBody: { ...typography.body, color: palette.textMuted },
-  error: { ...typography.body, color: palette.danger },
-});
+const styles = StyleSheet.create({ note: { marginTop: spacing.sm } });

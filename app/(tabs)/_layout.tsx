@@ -1,11 +1,13 @@
 import { Tabs } from "expo-router";
+import { Text } from "react-native";
 
 import { palette } from "@/theme/tokens";
 
-/**
- * Bottom tab bar for the authenticated app. Icons are emoji glyphs to keep the
- * scaffold dep-free; swap in `@expo/vector-icons` later for a polished UI.
- */
+function TabIcon({ glyph, color }: { glyph: string; color: string }): JSX.Element {
+  return <Text style={{ fontSize: 20, color }}>{glyph}</Text>;
+}
+
+/** Explore is public; the other tabs ask for a login (see AuthContext). */
 export default function TabsLayout(): JSX.Element {
   return (
     <Tabs
@@ -18,32 +20,25 @@ export default function TabsLayout(): JSX.Element {
       }}
     >
       <Tabs.Screen
-        name="browse"
-        options={{
-          title: "Browse",
-          tabBarIcon: ({ color }) => <TabIcon color={color} glyph="🚗" />,
-        }}
+        name="explore"
+        options={{ title: "Explore", tabBarIcon: ({ color }) => <TabIcon color={color} glyph="🚗" /> }}
       />
       <Tabs.Screen
-        name="bookings"
-        options={{
-          title: "Bookings",
-          tabBarIcon: ({ color }) => <TabIcon color={color} glyph="📅" />,
-        }}
+        name="trips"
+        options={{ title: "Trips", tabBarIcon: ({ color }) => <TabIcon color={color} glyph="📅" /> }}
+      />
+      <Tabs.Screen
+        name="market"
+        options={{ title: "Buy & sell", tabBarIcon: ({ color }) => <TabIcon color={color} glyph="🏷️" /> }}
+      />
+      <Tabs.Screen
+        name="inbox"
+        options={{ title: "Messages", tabBarIcon: ({ color }) => <TabIcon color={color} glyph="💬" /> }}
       />
       <Tabs.Screen
         name="account"
-        options={{
-          title: "Account",
-          tabBarIcon: ({ color }) => <TabIcon color={color} glyph="👤" />,
-        }}
+        options={{ title: "Account", tabBarIcon: ({ color }) => <TabIcon color={color} glyph="👤" /> }}
       />
     </Tabs>
   );
-}
-
-import { Text } from "react-native";
-
-function TabIcon({ glyph, color }: { glyph: string; color: string }): JSX.Element {
-  return <Text style={{ fontSize: 20, color }}>{glyph}</Text>;
 }
