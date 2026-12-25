@@ -94,6 +94,9 @@ export default function MarketScreen(): JSX.Element {
         <>
           <Text style={ui.h3}>My listings</Text>
           {data.listings.length ? (
+            <Button label="Sell another car" variant="ghost" onPress={() => router.push("/sell/new")} />
+          ) : null}
+          {data.listings.length ? (
             data.listings.map((l) => (
               <Card key={l.id}>
                 <View style={styles.between}>
