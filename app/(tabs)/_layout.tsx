@@ -3,6 +3,7 @@ import { Tabs } from "expo-router";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BrandHeader } from "@/components/BrandHeader";
 import { fonts, palette } from "@/theme/tokens";
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -20,10 +21,7 @@ export default function TabsLayout(): JSX.Element {
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: palette.headerBg },
-        headerTintColor: palette.headerFg,
-        headerTitleStyle: { fontFamily: fonts.semibold },
-        headerShadowVisible: false,
+        header: ({ options }) => <BrandHeader title={typeof options.title === "string" ? options.title : undefined} />,
         tabBarActiveTintColor: palette.primary,
         tabBarInactiveTintColor: palette.textMuted,
         // Tiny chrome: the label stays at a fixed size so the bar never outgrows its height.

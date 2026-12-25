@@ -93,12 +93,12 @@ export default function VehicleScreen(): JSX.Element {
 
       <Title>{title}</Title>
       <Text style={ui.muted}>
-        {car.city}, {car.state} · {ERA_LABEL[car.era] ?? car.era}
+        {car.city}, {car.state}. {ERA_LABEL[car.era] ?? car.era}.
       </Text>
       {car.description ? <Text style={ui.body}>{car.description}</Text> : null}
 
       <Card>
-        <Line label="Daily rate" value={car.daily_rate ? money(car.daily_rate, car.currency) : "—"} />
+        <Line label="Daily rate" value={car.daily_rate ? money(car.daily_rate, car.currency) : "On request"} />
         {car.weekend_rate ? <Line label="Weekend days" value={money(car.weekend_rate, car.currency)} /> : null}
         <Line label="Minimum days" value={String(car.min_days)} />
         {car.mileage != null ? <Line label="Odometer" value={`${car.mileage.toLocaleString()} ${car.distance_unit}`} /> : null}
@@ -108,7 +108,6 @@ export default function VehicleScreen(): JSX.Element {
         <Line label="Driver" value={car.drive_mode === "chauffeur_only" ? "With the owner's driver" : "Self drive"} />
         <Line label="Minimum renter age" value={String(car.min_renter_age)} />
         <Line label="Seats" value={String(car.seats)} />
-        <Text style={ui.muted}>{POLICY_TEXT[car.cancellation_policy]}</Text>
       </Card>
 
       {car.owner ? (
@@ -116,7 +115,7 @@ export default function VehicleScreen(): JSX.Element {
           <Text style={ui.h3}>Owner: {car.owner.name}</Text>
           <Text style={ui.muted}>
             {car.owner.approved ? "Verified owner" : "Verification pending"}
-            {car.owner.rating ? ` · ${car.owner.rating.toFixed(1)} ★ (${car.owner.review_count})` : ""}
+            {car.owner.rating ? `, ${car.owner.rating.toFixed(1)} from ${car.owner.review_count} reviews` : ""}
           </Text>
         </Card>
       ) : null}
@@ -129,9 +128,9 @@ export default function VehicleScreen(): JSX.Element {
         />
       ) : null}
 
-      <Card>
+      <Card booking>
         <Text style={ui.h3}>Book this car</Text>
-        <Text style={ui.muted}>Dates are in the car&apos;s local time ({car.timezone}).</Text>
+        <Text style={ui.body}>Dates are in the car&apos;s local time ({car.timezone}).</Text>
         <DateField label="Pickup" value={start} onChange={(v) => {
           setStart(v);
           if (end <= v) setEnd(addDays(v, Math.max(car.min_days, 1)));
@@ -152,6 +151,7 @@ export default function VehicleScreen(): JSX.Element {
           loading={action.busy}
           disabled={!!user && !quote}
         />
+        <Text style={ui.body}>{POLICY_TEXT[car.cancellation_policy]}</Text>
       </Card>
     </Screen>
   );
@@ -159,6 +159,6 @@ export default function VehicleScreen(): JSX.Element {
 
 const styles = StyleSheet.create({
   gallery: { marginHorizontal: -spacing.md },
-  photo: { aspectRatio: 4 / 3, backgroundColor: palette.surfaceAlt, borderRadius: radius.lg, marginRight: spacing.sm },
+  photo: { aspectRatio: 4 / 3, backgroundColor: palette.surfaceAlt, borderRadius: radius.sm, marginRight: spacing.sm },
   noPhoto: { alignItems: "center", justifyContent: "center" },
 });

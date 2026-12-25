@@ -1,28 +1,33 @@
 /**
- * Look A design tokens. Mirrors vrc-web/src/app/globals.css so the brand reads
- * the same across surfaces. White, near-black and neutral grey; oxblood for
- * main actions; gold only for tiny details. No cream.
+ * Design tokens. Mirror the website (vrc-web globals.css): white, near-black,
+ * neutral light grey, oxblood, tiny touches of gold. No cream, no gradients.
  */
 export const palette = {
   bg: "#FFFFFF",
   surface: "#FFFFFF",
-  surfaceAlt: "#F2F3F4",
-  text: "#15161A",
-  textMuted: "#484B51",
-  border: "#DCDDE0",
-  primary: "#801E23",
-  primaryPressed: "#6A161C",
+  surfaceAlt: "#F3F3F4",
+  text: "#1B1715",
+  textMuted: "#5D5551",
+  border: "#D9D3CD",
+  /** Oxblood panels (hero, welcome, booking card top edge). */
+  panel: "#5A1217",
+  panelText: "#FFFFFF",
+  panelMuted: "#F3E4DF",
+  /** Oxblood buttons. */
+  primary: "#7D1A20",
+  primaryPressed: "#5A1217",
   primaryFg: "#FFFFFF",
-  /** Gold: tiny details only (a badge dot), never fills or text. */
-  accent: "#B78B34",
-  danger: "#B22424",
+  /** Gold: tiny details only (a thin rule), never fills or text. */
+  accent: "#D9B36C",
+  danger: "#A32020",
   dangerBg: "#F8E5E5",
   success: "#2F6B4F",
   successBg: "#E3F0E9",
-  warning: "#A3620F",
+  warning: "#8A5410",
   warningBg: "#F8EBD6",
   headerBg: "#FFFFFF",
-  headerFg: "#15161A",
+  headerFg: "#1B1715",
+  footerBg: "#1B1715",
 } as const;
 
 export const spacing = {
@@ -34,26 +39,28 @@ export const spacing = {
   xxl: 48,
 } as const;
 
+/** Nearly square corners. */
 export const radius = {
-  sm: 6,
-  md: 10,
-  lg: 14,
-  xl: 24,
-  pill: 999,
+  sm: 2,
+  md: 3,
+  lg: 3,
+  xl: 3,
+  pill: 3,
 } as const;
 
-/** Archivo, normal width. Loaded in app/_layout.tsx. */
+/** Archivo for text, Besley (medium) for headings. Loaded in app/_layout.tsx. */
 export const fonts = {
   regular: "Archivo_400Regular",
   medium: "Archivo_500Medium",
   semibold: "Archivo_600SemiBold",
   bold: "Archivo_700Bold",
+  heading: "Besley_500Medium",
 } as const;
 
 export const typography = {
-  h1: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 36 },
-  h2: { fontFamily: fonts.semibold, fontSize: 22, lineHeight: 30 },
-  h3: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 25 },
+  h1: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.4 },
+  h2: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
+  h3: { fontFamily: fonts.heading, fontSize: 18, lineHeight: 24, letterSpacing: -0.2 },
   body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24 },
   bodyStrong: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 24 },
   small: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
@@ -61,20 +68,9 @@ export const typography = {
   /** Minimum size, for tiny chips and captions only. */
   caption: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18 },
   price: {
-    fontFamily: fonts.bold,
+    fontFamily: fonts.semibold,
     fontSize: 16,
     lineHeight: 24,
     fontVariant: ["tabular-nums"] as "tabular-nums"[],
-  },
-} as const;
-
-/** One soft shadow for cards. */
-export const shadow = {
-  card: {
-    shadowColor: "#15161A",
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
   },
 } as const;

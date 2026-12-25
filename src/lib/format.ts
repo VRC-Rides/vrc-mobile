@@ -76,8 +76,8 @@ export const BOOKING_STATUS: Record<
 
 export const ERA_LABEL: Record<string, string> = {
   vintage: "Vintage (before 1946)",
-  classic: "Classic (1946–1979)",
-  retro: "Retro (1980–2000)",
+  classic: "Classic (1946 to 1979)",
+  retro: "Retro (1980 to 2000)",
   modern: "Modern",
 };
 

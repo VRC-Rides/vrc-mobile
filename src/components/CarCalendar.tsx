@@ -51,7 +51,7 @@ export function CarCalendar({ carId }: { carId: number }): JSX.Element {
         <Card key={b.id}>
           <Text style={ui.body}>
             {b.start_date} to {b.end_date}
-            {b.reason ? ` · ${b.reason}` : ""}
+            {b.reason ? `, ${b.reason}` : ""}
           </Text>
           <Button
             label="Unblock"

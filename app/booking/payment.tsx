@@ -87,7 +87,7 @@ export default function PaymentScreen(): JSX.Element {
     <Screen scroll>
       <Title>Checkout</Title>
       <Text style={ui.muted}>
-        {booking.vehicle_name} · {localDate(booking.start_at, booking.timezone)} – {localDate(booking.end_at, booking.timezone)}
+        {booking.vehicle_name}, {localDate(booking.start_at, booking.timezone)} to {localDate(booking.end_at, booking.timezone)}
       </Text>
       <Card>
         <PriceLines

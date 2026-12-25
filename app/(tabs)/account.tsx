@@ -56,7 +56,7 @@ export default function AccountTab(): JSX.Element {
     <Screen scroll>
       <VerifyBanner />
       <Card>
-        <Line label="Name" value={`${user.first_name} ${user.last_name}`.trim() || "—"} />
+        <Line label="Name" value={`${user.first_name} ${user.last_name}`.trim() || "Not given"} />
         <Line label="Email" value={user.email} />
         <Line label="Country" value={user.country === "CA" ? "Canada" : "United States"} />
       </Card>
@@ -90,7 +90,7 @@ export default function AccountTab(): JSX.Element {
             >
               <Text style={[ui.body, styles.flex]}>
                 {c.year} {c.make} {c.model}
-                {c.daily_rate ? ` · ${money(c.daily_rate, c.currency)}/day` : ""}
+                {c.daily_rate ? `, ${money(c.daily_rate, c.currency)} a day` : ""}
               </Text>
               <Badge status={c.is_listed ? "active" : "draft"} label={c.is_listed ? "Listed" : "Not listed"} />
             </Pressable>

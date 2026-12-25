@@ -18,7 +18,7 @@ export function TestBanner(): JSX.Element | null {
   if (env === "production") return null;
   return (
     <View pointerEvents="none" style={[styles.bar, { top: insets.top }]} accessibilityRole="alert">
-      <Text style={styles.text} maxFontSizeMultiplier={1.2}>TEST · {env}</Text>
+      <Text style={styles.text} maxFontSizeMultiplier={1.2}>TEST {env}</Text>
     </View>
   );
 }
@@ -31,7 +31,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.surfaceAlt,
     borderWidth: 1,
     borderColor: palette.border,
-    borderRadius: 4,
+    borderRadius: 2,
     paddingHorizontal: 6,
     paddingVertical: 1,
   },

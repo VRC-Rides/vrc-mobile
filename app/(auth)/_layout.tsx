@@ -8,7 +8,7 @@ export default function AuthLayout(): JSX.Element {
       screenOptions={{
         headerStyle: { backgroundColor: palette.headerBg },
         headerTintColor: palette.headerFg,
-        headerTitleStyle: { fontFamily: fonts.semibold },
+        headerTitleStyle: { fontFamily: fonts.heading },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: palette.bg },
       }}

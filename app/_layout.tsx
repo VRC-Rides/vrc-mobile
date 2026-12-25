@@ -7,6 +7,7 @@ import {
   Archivo_700Bold,
   useFonts,
 } from "@expo-google-fonts/archivo";
+import { Besley_500Medium } from "@expo-google-fonts/besley";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -51,6 +52,7 @@ export default function RootLayout(): JSX.Element {
     Archivo_500Medium,
     Archivo_600SemiBold,
     Archivo_700Bold,
+    Besley_500Medium,
   });
   const ready = fontsLoaded || !!fontError;
 
@@ -81,7 +83,7 @@ export default function RootLayout(): JSX.Element {
               screenOptions={{
                 headerStyle: { backgroundColor: palette.headerBg },
                 headerTintColor: palette.headerFg,
-                headerTitleStyle: { fontFamily: fonts.semibold },
+                headerTitleStyle: { fontFamily: fonts.heading },
                 headerShadowVisible: false,
                 headerBackTitleStyle: { fontFamily: fonts.regular },
                 contentStyle: { backgroundColor: palette.bg },

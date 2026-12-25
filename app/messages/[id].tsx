@@ -44,7 +44,7 @@ export default function ThreadScreen(): JSX.Element {
           <View style={[styles.bubble, m.is_mine ? styles.mine : styles.theirs]}>
             <Text style={m.is_mine ? styles.mineText : styles.text}>{m.body}</Text>
             <Text style={[styles.time, m.is_mine ? styles.mineText : null]}>
-              {m.is_mine ? "You" : m.sender_name} · {localDate(m.created_at, undefined, true)}
+              {m.is_mine ? "You" : m.sender_name}, {localDate(m.created_at, undefined, true)}
             </Text>
           </View>
         )}
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   subject: { ...typography.h3, color: palette.text },
   messages: { gap: spacing.sm, paddingVertical: spacing.sm },
-  bubble: { maxWidth: "85%", borderRadius: radius.lg, padding: spacing.sm, gap: 2 },
+  bubble: { maxWidth: "85%", borderRadius: radius.md, padding: spacing.sm, gap: 2 },
   mine: { alignSelf: "flex-end", backgroundColor: palette.primary },
   theirs: { alignSelf: "flex-start", backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border },
   text: { ...typography.body, color: palette.text },

@@ -42,7 +42,7 @@ export async function registerForPush(): Promise<string | null> {
       await Notifications.setNotificationChannelAsync("default", {
         name: "VRC Rides",
         importance: Notifications.AndroidImportance.DEFAULT,
-        lightColor: "#801E23",
+        lightColor: "#7D1A20",
       });
     }
     if (!Device.isDevice) {

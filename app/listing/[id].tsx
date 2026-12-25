@@ -67,7 +67,7 @@ export default function ListingScreen(): JSX.Element {
       </ScrollView>
       <Title>{listing.title}</Title>
       <Text style={ui.muted}>
-        {listing.city}, {listing.state} · {ERA_LABEL[listing.era] ?? listing.era}
+        {listing.city}, {listing.state}. {ERA_LABEL[listing.era] ?? listing.era}
       </Text>
       <View style={ui.row}>
         <Text style={ui.h3}>{money(listing.asking_price, listing.currency)}</Text>
@@ -86,11 +86,11 @@ export default function ListingScreen(): JSX.Element {
         {listing.transmission ? (
           <Line label="Transmission" value={listing.transmission.charAt(0).toUpperCase() + listing.transmission.slice(1)} />
         ) : null}
-        <Line label="Title" value={TITLE_LABEL[listing.title_status] ?? (listing.title_status.replace(/_/g, " ") || "—")} />
-        <Line label="VIN" value={listing.vin_masked || "—"} />
+        <Line label="Title" value={TITLE_LABEL[listing.title_status] ?? (listing.title_status.replace(/_/g, " ") || "Not given")} />
+        <Line label="VIN" value={listing.vin_masked || "Not given"} />
         <Line
           label="Seller"
-          value={`${listing.seller.first_name}${listing.seller.verified ? " · verified" : ""}`}
+          value={`${listing.seller.first_name}${listing.seller.verified ? ", verified" : ""}`}
         />
       </Card>
       {listing.condition_report ? (
@@ -139,5 +139,5 @@ export default function ListingScreen(): JSX.Element {
 
 const styles = StyleSheet.create({
   gallery: { marginHorizontal: -spacing.md },
-  photo: { aspectRatio: 4 / 3, backgroundColor: palette.surfaceAlt, borderRadius: radius.lg, marginRight: spacing.sm },
+  photo: { aspectRatio: 4 / 3, backgroundColor: palette.surfaceAlt, borderRadius: radius.sm, marginRight: spacing.sm },
 });

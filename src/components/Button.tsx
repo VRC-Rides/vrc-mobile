@@ -12,7 +12,7 @@ import {
 
 import { palette, radius, spacing, typography } from "@/theme/tokens";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "light" | "outlineLight";
 
 interface ButtonProps {
   label: string;
@@ -36,6 +36,9 @@ const variantStyles: Record<
   secondary: { bg: palette.surface, fg: palette.text, border: palette.text },
   ghost: { bg: "transparent", fg: palette.primary },
   danger: { bg: palette.danger, fg: palette.primaryFg },
+  // On the oxblood panel.
+  light: { bg: palette.surface, fg: palette.panel },
+  outlineLight: { bg: "transparent", fg: palette.panelText, border: palette.panelText },
 };
 
 export const Button = forwardRef<View, ButtonProps>(function Button(
@@ -83,11 +86,11 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm + 2,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     alignItems: "center",
     justifyContent: "center",
   },
-  bordered: { borderWidth: 1.5 },
+  bordered: { borderWidth: 1 },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.5 },
   label: { ...typography.bodyStrong },

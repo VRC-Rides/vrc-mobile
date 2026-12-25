@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { BOOKING_STATUS } from "@/lib/format";
-import { fonts, palette, radius, shadow, spacing, typography } from "@/theme/tokens";
+import { fonts, palette, radius, spacing, typography } from "@/theme/tokens";
 
 export function Loading({ label = "Loading…" }: { label?: string }): JSX.Element {
   return (
@@ -49,8 +49,14 @@ export function Notice({ children, tone = "default" }: { children: ReactNode; to
   );
 }
 
-export function Card({ children }: { children: ReactNode }): JSX.Element {
-  return <View style={styles.card}>{children}</View>;
+/** Flat card with a thin line. `booking` adds the thick oxblood top edge. */
+export function Card({ children, booking = false }: { children: ReactNode; booking?: boolean }): JSX.Element {
+  return (
+    <View style={[styles.card, booking ? styles.cardBooking : null]}>
+      {booking ? <View style={styles.cardEdge} /> : null}
+      {children}
+    </View>
+  );
 }
 
 export function Title({ children }: { children: ReactNode }): JSX.Element {
@@ -93,9 +99,6 @@ export function Segmented<T extends string>({
           >
             <Text
               style={[styles.segmentText, selected ? styles.segmentTextOn : null]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
             >
               {o.label}
             </Text>
@@ -114,7 +117,7 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
       accessibilityState={{ selected }}
       style={[styles.chip, selected ? styles.chipOn : null]}
     >
-      <Text style={[styles.small, selected ? styles.segmentTextOn : null]}>{label}</Text>
+      <Text style={[styles.small, selected ? styles.chipTextOn : null]}>{label}</Text>
     </Pressable>
   );
 }
@@ -147,30 +150,26 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: palette.surface,
     borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: palette.border,
     padding: spacing.md,
     gap: spacing.sm,
-    ...shadow.card,
   },
+  cardBooking: { paddingTop: spacing.md + 4, overflow: "hidden" },
+  cardEdge: { position: "absolute", top: 0, left: 0, right: 0, height: 5, backgroundColor: palette.panel },
   emptyCard: { alignItems: "center" },
-  badge: { alignSelf: "flex-start", borderRadius: radius.pill, paddingHorizontal: spacing.sm + 2, paddingVertical: 2 },
+  badge: { alignSelf: "flex-start", borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: 2 },
   badgeText: { ...typography.caption, fontFamily: fonts.semibold, includeFontPadding: false, textAlignVertical: "center" },
   notice: { borderRadius: radius.md, padding: spacing.md },
   // Wraps at large text sizes: the value drops under its label instead of squeezing it.
-  line: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", columnGap: spacing.sm },
-  lineLabel: { flexShrink: 1 },
+  line: { flexDirection: "row", alignItems: "flex-start", columnGap: spacing.md },
+  lineLabel: { flexShrink: 0, maxWidth: "62%" },
   lineValue: { flexShrink: 1, marginLeft: "auto", textAlign: "right" },
-  segmented: {
-    flexDirection: "row",
-    backgroundColor: palette.surfaceAlt,
-    borderRadius: radius.pill,
-    padding: 4,
-  },
-  segment: { flex: 1, minHeight: 40, paddingHorizontal: spacing.xs, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
-  segmentOn: { backgroundColor: palette.primary },
-  segmentText: { ...typography.bodyStrong, color: palette.text },
-  segmentTextOn: { color: palette.primaryFg },
+  segmented: { flexDirection: "row", gap: spacing.lg, borderBottomWidth: 1, borderBottomColor: palette.border },
+  segment: { minHeight: 44, justifyContent: "center", marginBottom: -1, borderBottomWidth: 3, borderBottomColor: "transparent" },
+  segmentOn: { borderBottomColor: palette.primary },
+  segmentText: { ...typography.bodyStrong, fontFamily: fonts.medium, color: palette.textMuted },
+  segmentTextOn: { color: palette.text, fontFamily: fonts.bold },
   chip: {
     minHeight: 40,
     justifyContent: "center",
@@ -181,5 +180,6 @@ const styles = StyleSheet.create({
     backgroundColor: palette.surface,
   },
   chipOn: { backgroundColor: palette.primary, borderColor: palette.primary },
+  chipTextOn: { color: palette.primaryFg },
   error: { ...typography.small, color: palette.danger },
 });

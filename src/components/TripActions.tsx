@@ -8,7 +8,7 @@ import { TextField } from "@/components/TextField";
 import { Card, ErrorText, Line, Notice, ui } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { money } from "@/lib/format";
-import { palette, spacing, typography } from "@/theme/tokens";
+import { palette, radius, spacing, typography } from "@/theme/tokens";
 
 /** Cancel with the exact refund shown first (policy, timing, who cancels). */
 export function CancelPanel({ b, onDone }: { b: Booking; onDone: () => void }): JSX.Element | null {
@@ -172,7 +172,7 @@ export function ReviewPanel({ b }: { b: Booking }): JSX.Element | null {
       <Text style={ui.h3}>Reviews</Text>
       {reviews?.map((r) => (
         <Text key={r.id} style={ui.body}>
-          {"★".repeat(r.rating)} {r.author_name}: {r.comment}
+          {r.author_name}, {r.rating} of 5: {r.comment}
         </Text>
       ))}
       {!mine ? (
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
     minWidth: 52,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 999,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: palette.border,
     paddingHorizontal: spacing.sm,

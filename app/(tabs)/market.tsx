@@ -104,7 +104,7 @@ export default function MarketScreen(): JSX.Element {
                   <Badge status={l.status} />
                 </View>
                 <Text style={ui.muted}>
-                  {money(l.asking_price, l.currency)} · {l.open_offer_count} open offer{l.open_offer_count === 1 ? "" : "s"}
+                  {money(l.asking_price, l.currency)}, {l.open_offer_count} open offer{l.open_offer_count === 1 ? "" : "s"}
                 </Text>
                 <Button label="Edit listing" variant="ghost" onPress={() => router.push({ pathname: "/sell/[id]", params: { id: String(l.id) } })} />
               </Card>

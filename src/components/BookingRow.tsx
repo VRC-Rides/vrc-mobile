@@ -6,7 +6,7 @@ import { localDate, money } from "@/lib/format";
 import { palette, radius, spacing, typography } from "@/theme/tokens";
 
 export function BookingRow({ b, onPress }: { b: Booking; onPress: () => void }): JSX.Element {
-  const dates = `${localDate(b.start_at, b.timezone)} – ${localDate(b.end_at, b.timezone)}`;
+  const dates = `${localDate(b.start_at, b.timezone)} to ${localDate(b.end_at, b.timezone)}`;
   return (
     <Pressable
       onPress={onPress}
