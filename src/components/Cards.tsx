@@ -3,7 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { mediaUrl, type SaleListing, type Vehicle } from "@/api/vrc";
 import { Badge } from "@/components/UI";
 import { ERA_LABEL, money } from "@/lib/format";
-import { palette, radius, spacing, typography } from "@/theme/tokens";
+import { palette, radius, shadow, spacing, typography } from "@/theme/tokens";
 
 function Photo({ uri, label }: { uri: string | null; label: string }): JSX.Element {
   return uri ? (
@@ -57,17 +57,18 @@ export function ListingCard({ listing, onPress }: { listing: SaleListing; onPres
 const styles = StyleSheet.create({
   card: {
     backgroundColor: palette.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: palette.border,
     overflow: "hidden",
+    ...shadow.card,
   },
-  photo: { width: "100%", aspectRatio: 16 / 10, backgroundColor: "#EEE9DF" },
+  photo: { width: "100%", aspectRatio: 4 / 3, backgroundColor: palette.surfaceAlt },
   placeholder: { alignItems: "center", justifyContent: "center" },
   placeholderText: { ...typography.small, color: palette.textMuted },
   body: { padding: spacing.md, gap: 2 },
   title: { ...typography.h3, color: palette.text },
   meta: { ...typography.small, color: palette.textMuted },
-  price: { ...typography.body, color: palette.text, fontWeight: "700" },
+  price: { ...typography.price, color: palette.text },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
 });

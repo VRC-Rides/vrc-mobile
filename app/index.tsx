@@ -49,7 +49,9 @@ export default function LandingScreen(): JSX.Element {
 
 const styles = StyleSheet.create({
   hero: { gap: spacing.sm, paddingTop: spacing.lg },
-  kicker: { ...typography.small, color: palette.accent, fontWeight: "700", letterSpacing: 2 },
+  kicker: { ...typography.smallStrong, color: palette.textMuted, letterSpacing: 1.5 },
+  kickerRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: palette.accent },
   title: { ...typography.h1, color: palette.text },
   subtitle: { ...typography.body, color: palette.textMuted },
   actions: { gap: spacing.sm, paddingTop: spacing.lg },

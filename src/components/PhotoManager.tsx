@@ -5,7 +5,7 @@ import { errorMessage, mediaUrl } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { ErrorText, ui } from "@/components/UI";
 import { appendFile, pickPhoto } from "@/lib/upload";
-import { palette, radius, spacing } from "@/theme/tokens";
+import { palette, radius, spacing, typography } from "@/theme/tokens";
 
 interface Photo {
   id: number;
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   thumbWrap: { width: "31%", gap: 2 },
   thumb: { width: "100%", aspectRatio: 1, borderRadius: radius.md, backgroundColor: palette.border },
-  remove: { fontSize: 12, color: palette.danger, textAlign: "center" },
+  remove: { ...typography.small, color: palette.danger, textAlign: "center" },
   row: { flexDirection: "row", gap: spacing.sm },
   flex: { flex: 1 },
 });

@@ -1,21 +1,28 @@
 /**
- * Vintage palette mirroring the web app's tokens so the brand reads the same
- * across surfaces. Keep these in sync with vrc-web/src/app/globals.css.
+ * Look A design tokens. Mirrors vrc-web/src/app/globals.css so the brand reads
+ * the same across surfaces. White, near-black and neutral grey; oxblood for
+ * main actions; gold only for tiny details. No cream.
  */
 export const palette = {
-  bg: "#FAF7F1",
+  bg: "#FFFFFF",
   surface: "#FFFFFF",
-  text: "#1A1A1A",
-  textMuted: "#5A5A5A",
-  border: "#E5E0D6",
-  primary: "#7A1F1F",
+  surfaceAlt: "#F2F3F4",
+  text: "#15161A",
+  textMuted: "#484B51",
+  border: "#DCDDE0",
+  primary: "#801E23",
+  primaryPressed: "#6A161C",
   primaryFg: "#FFFFFF",
-  accent: "#C9A24B",
-  danger: "#A1241F",
-  success: "#1F6F47",
-  // Header / hero background
-  headerBg: "#0F0F0F",
-  headerFg: "#FFFFFF",
+  /** Gold: tiny details only (a badge dot), never fills or text. */
+  accent: "#B78B34",
+  danger: "#B22424",
+  dangerBg: "#F8E5E5",
+  success: "#2F6B4F",
+  successBg: "#E3F0E9",
+  warning: "#A3620F",
+  warningBg: "#F8EBD6",
+  headerBg: "#FFFFFF",
+  headerFg: "#15161A",
 } as const;
 
 export const spacing = {
@@ -30,15 +37,44 @@ export const spacing = {
 export const radius = {
   sm: 6,
   md: 10,
-  lg: 16,
+  lg: 14,
   xl: 24,
   pill: 999,
 } as const;
 
+/** Archivo, normal width. Loaded in app/_layout.tsx. */
+export const fonts = {
+  regular: "Archivo_400Regular",
+  medium: "Archivo_500Medium",
+  semibold: "Archivo_600SemiBold",
+  bold: "Archivo_700Bold",
+} as const;
+
 export const typography = {
-  h1: { fontSize: 28, fontWeight: "700" as const, lineHeight: 34 },
-  h2: { fontSize: 22, fontWeight: "700" as const, lineHeight: 28 },
-  h3: { fontSize: 18, fontWeight: "600" as const, lineHeight: 24 },
-  body: { fontSize: 16, fontWeight: "400" as const, lineHeight: 22 },
-  small: { fontSize: 13, fontWeight: "400" as const, lineHeight: 18 },
+  h1: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 36 },
+  h2: { fontFamily: fonts.semibold, fontSize: 22, lineHeight: 30 },
+  h3: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 25 },
+  body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24 },
+  bodyStrong: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 24 },
+  small: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
+  smallStrong: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20 },
+  /** Minimum size, for tiny chips and captions only. */
+  caption: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18 },
+  price: {
+    fontFamily: fonts.bold,
+    fontSize: 16,
+    lineHeight: 24,
+    fontVariant: ["tabular-nums"] as "tabular-nums"[],
+  },
+} as const;
+
+/** One soft shadow for cards. */
+export const shadow = {
+  card: {
+    shadowColor: "#15161A",
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
 } as const;

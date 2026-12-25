@@ -1,9 +1,17 @@
 import { StripeProvider } from "@stripe/stripe-react-native";
 import Constants from "expo-constants";
+import {
+  Archivo_400Regular,
+  Archivo_500Medium,
+  Archivo_600SemiBold,
+  Archivo_700Bold,
+  useFonts,
+} from "@expo-google-fonts/archivo";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { Text, TextInput } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -12,9 +20,17 @@ import { AppEffects } from "@/components/AppEffects";
 import { TestBanner } from "@/components/TestBanner";
 import { initAnalytics } from "@/lib/analytics";
 import { initSentry } from "@/lib/sentry";
-import { palette } from "@/theme/tokens";
+import { fonts, palette } from "@/theme/tokens";
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+/** Archivo everywhere, including text that sets no style of its own. */
+function applyDefaultFont(): void {
+  for (const C of [Text, TextInput] as unknown as { defaultProps?: { style?: unknown } }[]) {
+    C.defaultProps = { ...(C.defaultProps ?? {}), style: { fontFamily: fonts.regular, color: palette.text } };
+  }
+}
+applyDefaultFont();
 
 function resolveStripeKey(): string {
   const env = process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY;
@@ -36,12 +52,24 @@ function resolveMerchantId(): string {
 
 export default function RootLayout(): JSX.Element {
   const stripeKey = resolveStripeKey();
+  const [fontsLoaded, fontError] = useFonts({
+    Archivo_400Regular,
+    Archivo_500Medium,
+    Archivo_600SemiBold,
+    Archivo_700Bold,
+  });
+  const ready = fontsLoaded || !!fontError;
 
   useEffect(() => {
     void initSentry();
     void initAnalytics();
-    SplashScreen.hideAsync().catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready]);
+
+  if (!ready) return <></>;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -59,6 +87,9 @@ export default function RootLayout(): JSX.Element {
               screenOptions={{
                 headerStyle: { backgroundColor: palette.headerBg },
                 headerTintColor: palette.headerFg,
+                headerTitleStyle: { fontFamily: fonts.semibold },
+                headerShadowVisible: false,
+                headerBackTitleStyle: { fontFamily: fonts.regular },
                 contentStyle: { backgroundColor: palette.bg },
               }}
             >

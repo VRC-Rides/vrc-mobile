@@ -24,12 +24,16 @@ interface ButtonProps {
   accessibilityLabel?: string;
 }
 
+function pressedBg(variant: Variant, pressed: boolean, bg: string): string {
+  return variant === "primary" && pressed ? palette.primaryPressed : bg;
+}
+
 const variantStyles: Record<
   Variant,
   { bg: string; fg: string; border?: string }
 > = {
   primary: { bg: palette.primary, fg: palette.primaryFg },
-  secondary: { bg: palette.surface, fg: palette.text, border: palette.border },
+  secondary: { bg: palette.surface, fg: palette.text, border: palette.text },
   ghost: { bg: "transparent", fg: palette.primary },
   danger: { bg: palette.danger, fg: palette.primaryFg },
 };
@@ -58,9 +62,9 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       style={({ pressed }) => [
         styles.base,
-        { backgroundColor: v.bg, borderColor: v.border ?? "transparent" },
+        { backgroundColor: pressedBg(variant, pressed, v.bg), borderColor: v.border ?? "transparent" },
         v.border ? styles.bordered : null,
-        pressed && !isDisabled ? styles.pressed : null,
+        pressed && !isDisabled && variant !== "primary" ? styles.pressed : null,
         isDisabled ? styles.disabled : null,
         style,
       ]}
@@ -83,8 +87,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  bordered: { borderWidth: StyleSheet.hairlineWidth + 0.5 },
+  bordered: { borderWidth: 1.5 },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.5 },
-  label: { ...typography.body, fontWeight: "600" },
+  label: { ...typography.bodyStrong },
 });

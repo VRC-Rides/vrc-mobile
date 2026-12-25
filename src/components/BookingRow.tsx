@@ -41,5 +41,5 @@ const styles = StyleSheet.create({
   right: { alignItems: "flex-end", gap: spacing.xs },
   title: { ...typography.h3, color: palette.text },
   meta: { ...typography.small, color: palette.textMuted },
-  amount: { ...typography.body, color: palette.text, fontWeight: "600" },
+  amount: { ...typography.bodyStrong, color: palette.text },
 });

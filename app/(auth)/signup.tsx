@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
   subtitle: { ...typography.body, color: palette.textMuted },
   row: { flexDirection: "row", gap: spacing.sm },
   col: { flex: 1 },
-  label: { ...typography.small, color: palette.text, fontWeight: "600" },
+  label: { ...typography.smallStrong, color: palette.text },
   terms: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   small: { ...typography.small, color: palette.text, flexShrink: 1 },
   link: { color: palette.primary, textDecorationLine: "underline" },

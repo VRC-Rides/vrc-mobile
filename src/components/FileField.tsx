@@ -50,7 +50,7 @@ export function FileField({ label, file, onChange, allowDocument = true, helper 
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xs },
-  label: { ...typography.small, color: palette.text, fontWeight: "600" },
+  label: { ...typography.smallStrong, color: palette.text },
   value: { ...typography.body, color: palette.textMuted },
   row: { flexDirection: "row", gap: spacing.sm },
   flex: { flex: 1 },

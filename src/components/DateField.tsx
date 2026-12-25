@@ -142,7 +142,7 @@ export function DateField({
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xs },
-  label: { ...typography.small, color: palette.text, fontWeight: "600" },
+  label: { ...typography.smallStrong, color: palette.text },
   button: {
     minHeight: 48,
     borderWidth: 1,
@@ -167,5 +167,5 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
   },
   doneButton: { alignSelf: "flex-end", padding: spacing.sm },
-  doneText: { ...typography.body, color: palette.primary, fontWeight: "700" },
+  doneText: { ...typography.bodyStrong, color: palette.primary },
 });

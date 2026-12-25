@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 
 import { bookings, cars, errorMessage, mediaUrl, type Quote, type Vehicle } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
@@ -13,9 +13,11 @@ import { TextField } from "@/components/TextField";
 import { Card, ErrorText, Line, Loading, Notice, Title, ui } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { ERA_LABEL, POLICY_TEXT, addDays, isoDay, money } from "@/lib/format";
-import { radius, spacing } from "@/theme/tokens";
+import { palette, radius, spacing } from "@/theme/tokens";
 
 export default function VehicleScreen(): JSX.Element {
+  const { width: winWidth } = useWindowDimensions();
+  const photoW = Math.min(winWidth - spacing.md * 2, 640);
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();
@@ -72,18 +74,18 @@ export default function VehicleScreen(): JSX.Element {
   const title = `${car.year} ${car.make} ${car.model}`.trim() || car.name;
   return (
     <Screen scroll>
-      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={styles.gallery}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.gallery} contentContainerStyle={{ paddingHorizontal: spacing.md }} snapToInterval={photoW + spacing.sm} decelerationRate="fast">
         {car.images.length ? (
           car.images.map((img, i) => (
             <Image
               key={img.id}
               source={{ uri: mediaUrl(img.url ?? img.image) ?? undefined }}
-              style={styles.photo}
+              style={[styles.photo, { width: photoW }]}
               accessibilityLabel={`${title}, photo ${i + 1} of ${car.images.length}`}
             />
           ))
         ) : (
-          <View style={[styles.photo, styles.noPhoto]}>
+          <View style={[styles.photo, styles.noPhoto, { width: photoW }]}>
             <Text style={ui.muted}>No photos yet</Text>
           </View>
         )}
@@ -157,6 +159,6 @@ export default function VehicleScreen(): JSX.Element {
 
 const styles = StyleSheet.create({
   gallery: { marginHorizontal: -spacing.md },
-  photo: { width: 360, aspectRatio: 16 / 10, backgroundColor: "#EEE9DF", borderRadius: radius.sm },
-  noPhoto: { alignItems: "center", justifyContent: "center", marginHorizontal: spacing.md, width: 320 },
+  photo: { aspectRatio: 4 / 3, backgroundColor: palette.surfaceAlt, borderRadius: radius.lg, marginRight: spacing.sm },
+  noPhoto: { alignItems: "center", justifyContent: "center" },
 });

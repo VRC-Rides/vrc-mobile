@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { BOOKING_STATUS } from "@/lib/format";
-import { palette, radius, spacing, typography } from "@/theme/tokens";
+import { fonts, palette, radius, shadow, spacing, typography } from "@/theme/tokens";
 
 export function Loading({ label = "Loading…" }: { label?: string }): JSX.Element {
   return (
@@ -24,10 +24,10 @@ export function Empty({ title, body, action }: { title: string; body?: string; a
 }
 
 const TONES = {
-  default: { bg: "#EEE9DF", fg: palette.text },
-  success: { bg: "#DDEFE5", fg: palette.success },
-  warning: { bg: "#F6ECD2", fg: "#7A5A12" },
-  danger: { bg: "#F5DEDC", fg: palette.danger },
+  default: { bg: palette.surfaceAlt, fg: palette.text },
+  success: { bg: palette.successBg, fg: palette.success },
+  warning: { bg: palette.warningBg, fg: palette.warning },
+  danger: { bg: palette.dangerBg, fg: palette.danger },
 } as const;
 
 export function Badge({ status, label }: { status: string; label?: string }): JSX.Element {
@@ -134,34 +134,35 @@ const styles = StyleSheet.create({
   mutedText: { color: palette.textMuted },
   body: { ...typography.body, color: palette.text },
   small: { ...typography.small, color: palette.text },
-  strong: { fontWeight: "700" },
+  strong: { fontFamily: fonts.bold },
   h2: { ...typography.h2, color: palette.text },
   h3: { ...typography.h3, color: palette.text },
   card: {
     backgroundColor: palette.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: palette.border,
     padding: spacing.md,
     gap: spacing.sm,
+    ...shadow.card,
   },
   emptyCard: { alignItems: "center" },
-  badge: { alignSelf: "flex-start", borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 },
-  badgeText: { ...typography.small, fontWeight: "600" },
+  badge: { alignSelf: "flex-start", borderRadius: radius.pill, paddingHorizontal: spacing.sm + 2, paddingVertical: 2 },
+  badgeText: { ...typography.caption, fontFamily: fonts.semibold },
   notice: { borderRadius: radius.md, padding: spacing.md },
   line: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
   segmented: {
     flexDirection: "row",
-    backgroundColor: "#EEE9DF",
+    backgroundColor: palette.surfaceAlt,
     borderRadius: radius.pill,
     padding: 4,
   },
   segment: { flex: 1, minHeight: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   segmentOn: { backgroundColor: palette.primary },
-  segmentText: { ...typography.body, color: palette.text, fontWeight: "600" },
+  segmentText: { ...typography.bodyStrong, color: palette.text },
   segmentTextOn: { color: palette.primaryFg },
   chip: {
-    minHeight: 36,
+    minHeight: 40,
     justifyContent: "center",
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,

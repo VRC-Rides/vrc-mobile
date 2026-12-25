@@ -1,6 +1,6 @@
 import { Stack } from "expo-router";
 
-import { palette } from "@/theme/tokens";
+import { fonts, palette } from "@/theme/tokens";
 
 export default function AuthLayout(): JSX.Element {
   return (
@@ -8,6 +8,8 @@ export default function AuthLayout(): JSX.Element {
       screenOptions={{
         headerStyle: { backgroundColor: palette.headerBg },
         headerTintColor: palette.headerFg,
+        headerTitleStyle: { fontFamily: fonts.semibold },
+        headerShadowVisible: false,
         contentStyle: { backgroundColor: palette.bg },
       }}
     >

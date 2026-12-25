@@ -210,7 +210,7 @@ export function ReviewPanel({ b }: { b: Booking }): JSX.Element | null {
 }
 
 const styles = StyleSheet.create({
-  label: { ...typography.small, color: palette.text, fontWeight: "600" },
+  label: { ...typography.smallStrong, color: palette.text },
   fuel: {
     minHeight: 40,
     minWidth: 52,
@@ -225,5 +225,5 @@ const styles = StyleSheet.create({
   fuelText: { color: palette.text },
   fuelTextOn: { color: palette.primaryFg },
   star: { fontSize: 32, color: palette.border },
-  starOn: { color: palette.accent },
+  starOn: { color: palette.primary },
 });

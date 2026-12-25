@@ -22,7 +22,7 @@ const config: ExpoConfig = {
   splash: {
     image: "./assets/splash-icon.png",
     resizeMode: "contain",
-    backgroundColor: "#7A1F1F",
+    backgroundColor: "#801E23",
   },
   assetBundlePatterns: ["**/*"],
   ios: {
@@ -36,7 +36,7 @@ const config: ExpoConfig = {
     versionCode: 1,
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
-      backgroundColor: "#7A1F1F",
+      backgroundColor: "#801E23",
     },
     permissions: ["CAMERA", "READ_MEDIA_IMAGES", "POST_NOTIFICATIONS"],
     blockedPermissions: ["RECORD_AUDIO"],
@@ -64,7 +64,7 @@ const config: ExpoConfig = {
       "expo-notifications",
       {
         icon: "./assets/notification-icon.png",
-        color: "#7A1F1F",
+        color: "#801E23",
       },
     ],
     "@sentry/react-native",

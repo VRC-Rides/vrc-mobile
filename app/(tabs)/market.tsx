@@ -9,7 +9,7 @@ import { TextField } from "@/components/TextField";
 import { Badge, Card, Empty, ErrorText, Loading, Notice, Segmented, ui } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { localDate, money } from "@/lib/format";
-import { palette, spacing } from "@/theme/tokens";
+import { fonts, palette, spacing } from "@/theme/tokens";
 
 type Side = "buying" | "selling";
 
@@ -28,7 +28,7 @@ function OfferCard({ o, onChange }: { o: Offer; onChange: () => void }): JSX.Ele
       </View>
       <Text style={ui.body}>
         {o.made_by === "buyer" ? (o.viewer_party === "buyer" ? "Your offer" : `Offer from ${o.buyer_name}`) : "Seller's counter-offer"}:{" "}
-        <Text style={{ fontWeight: "700" }}>{money(o.amount, o.currency)}</Text>
+        <Text style={{ fontFamily: fonts.bold }}>{money(o.amount, o.currency)}</Text>
       </Text>
       {o.message ? <Text style={ui.muted}>“{o.message}”</Text> : null}
       {o.status === "pending" ? <Text style={ui.muted}>Expires {localDate(o.expires_at, undefined, true)}</Text> : null}

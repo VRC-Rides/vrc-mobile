@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 
 import { inbox, market, mediaUrl, type SaleListing } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
@@ -11,10 +11,12 @@ import { TextField } from "@/components/TextField";
 import { Badge, Card, ErrorText, Line, Loading, Notice, Title, ui } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { ERA_LABEL, money } from "@/lib/format";
-import { radius, spacing } from "@/theme/tokens";
+import { palette, radius, spacing } from "@/theme/tokens";
 
 /** Car for sale. VRC Rides only connects buyer and seller: no payment or escrow in the app. */
 export default function ListingScreen(): JSX.Element {
+  const { width: winWidth } = useWindowDimensions();
+  const photoW = Math.min(winWidth - spacing.md * 2, 640);
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();
@@ -44,12 +46,12 @@ export default function ListingScreen(): JSX.Element {
   const open = listing.status === "active";
   return (
     <Screen scroll>
-      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={styles.gallery}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.gallery} contentContainerStyle={{ paddingHorizontal: spacing.md }} snapToInterval={photoW + spacing.sm} decelerationRate="fast">
         {listing.images.map((img, i) => (
           <Image
             key={img.id}
             source={{ uri: mediaUrl(img.url) ?? undefined }}
-            style={styles.photo}
+            style={[styles.photo, { width: photoW }]}
             accessibilityLabel={`${listing.title}, photo ${i + 1} of ${listing.images.length}`}
           />
         ))}
@@ -123,5 +125,5 @@ export default function ListingScreen(): JSX.Element {
 
 const styles = StyleSheet.create({
   gallery: { marginHorizontal: -spacing.md },
-  photo: { width: 360, aspectRatio: 16 / 10, backgroundColor: "#EEE9DF", borderRadius: radius.sm },
+  photo: { aspectRatio: 4 / 3, backgroundColor: palette.surfaceAlt, borderRadius: radius.lg, marginRight: spacing.sm },
 });
