@@ -75,6 +75,7 @@ const config: ExpoConfig = {
     webBaseUrl: env.EXPO_PUBLIC_WEB_BASE_URL ?? "http://127.0.0.1:3000",
     stripePublishableKey: env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "",
     stripeMerchantIdentifier: env.EXPO_PUBLIC_STRIPE_MERCHANT_IDENTIFIER ?? "merchant.com.vrcrides.app",
+    stagingKey: env.EXPO_PUBLIC_STAGING_KEY ?? "",
     environment,
     eas: projectId ? { projectId } : {},
   },

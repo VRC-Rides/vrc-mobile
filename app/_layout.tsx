@@ -64,18 +64,7 @@ export default function RootLayout(): JSX.Element {
             >
               <Stack.Screen name="index" options={{ headerShown: false }} />
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen
-                name="(auth)/login"
-                options={{ title: "Log in", presentation: "modal" }}
-              />
-              <Stack.Screen
-                name="(auth)/signup"
-                options={{ title: "Sign up", presentation: "modal" }}
-              />
-              <Stack.Screen
-                name="(auth)/forgot-password"
-                options={{ title: "Reset password", presentation: "modal" }}
-              />
+              <Stack.Screen name="(auth)" options={{ headerShown: false, presentation: "modal" }} />
               <Stack.Screen name="settings/password" options={{ title: "Change password" }} />
               <Stack.Screen name="settings/notifications" options={{ title: "Notifications" }} />
               <Stack.Screen name="settings/delete" options={{ title: "Delete account" }} />

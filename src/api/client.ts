@@ -18,6 +18,20 @@ function resolveApiBaseUrl(): string {
 
 export const API_BASE_URL = resolveApiBaseUrl();
 
+/** Private staging only: a shared key the staging API requires on every /api/ request. Unset = no header. */
+function resolveStagingKey(): string {
+  const env = process.env.EXPO_PUBLIC_STAGING_KEY;
+  if (env) return env;
+  const extra = Constants.expoConfig?.extra as { stagingKey?: string } | undefined;
+  return extra?.stagingKey ?? "";
+}
+const STAGING_KEY = resolveStagingKey();
+
+/** Headers every API call carries (also used by token refresh). */
+function baseHeaders(): Record<string, string> {
+  return STAGING_KEY ? { "X-Staging-Key": STAGING_KEY } : {};
+}
+
 /** Endpoints where a 401 must NOT trigger refresh — would loop or be wrong. */
 const NO_REFRESH_PATHS = new Set([
   "/api/token/",
@@ -80,7 +94,7 @@ async function refreshAccessToken(): Promise<boolean> {
     try {
       const r = await fetch(`${API_BASE_URL}/api/token/refresh/`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...baseHeaders() },
         body: JSON.stringify({ refresh }),
       });
       if (!r.ok) return false;
@@ -101,7 +115,7 @@ async function refreshAccessToken(): Promise<boolean> {
 }
 
 async function buildHeaders(options: RequestOptions): Promise<Record<string, string>> {
-  const headers: Record<string, string> = { ...(options.headers ?? {}) };
+  const headers: Record<string, string> = { ...baseHeaders(), ...(options.headers ?? {}) };
   if (!options.formData) {
     headers["Content-Type"] ??= "application/json";
   }
