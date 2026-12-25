@@ -312,6 +312,7 @@ export interface SaleListing {
   year: number;
   make: string;
   model: string;
+  trim?: string;
   era: string;
   description: string;
   mileage: number | null;

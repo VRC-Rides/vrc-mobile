@@ -14,6 +14,15 @@ import { ERA_LABEL, money } from "@/lib/format";
 import { palette, radius, spacing } from "@/theme/tokens";
 
 /** Car for sale. VRC Rides only connects buyer and seller: no payment or escrow in the app. */
+const TITLE_LABEL: Record<string, string> = {
+  clean: "Clean",
+  rebuilt: "Rebuilt / restored",
+  salvage: "Salvage",
+  bonded: "Bonded",
+  none: "No title (bill of sale)",
+  other: "Other",
+};
+
 export default function ListingScreen(): JSX.Element {
   const { width: winWidth } = useWindowDimensions();
   const photoW = Math.min(winWidth - spacing.md * 2, 640);
@@ -68,11 +77,16 @@ export default function ListingScreen(): JSX.Element {
       {listing.description ? <Text style={ui.body}>{listing.description}</Text> : null}
 
       <Card>
-        {listing.mileage != null ? (
-          <Line label="Odometer" value={`${listing.mileage.toLocaleString()} ${listing.distance_unit}`} />
+        <Line label="Year" value={String(listing.year)} />
+        <Line label="Make" value={listing.make} />
+        <Line label="Model" value={[listing.model, listing.trim].filter(Boolean).join(" ")} />
+        {listing.mileage ? (
+          <Line label="Mileage" value={`${listing.mileage.toLocaleString()} ${listing.distance_unit}`} />
         ) : null}
-        <Line label="Transmission" value={listing.transmission || "—"} />
-        <Line label="Title" value={listing.title_status.replace(/_/g, " ") || "—"} />
+        {listing.transmission ? (
+          <Line label="Transmission" value={listing.transmission.charAt(0).toUpperCase() + listing.transmission.slice(1)} />
+        ) : null}
+        <Line label="Title" value={TITLE_LABEL[listing.title_status] ?? (listing.title_status.replace(/_/g, " ") || "—")} />
         <Line label="VIN" value={listing.vin_masked || "—"} />
         <Line
           label="Seller"
