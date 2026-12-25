@@ -1,0 +1,85 @@
+import type { ExpoConfig } from "expo/config";
+
+/**
+ * Dynamic Expo config. Environment-specific values come from EXPO_PUBLIC_* variables
+ * (set per profile in eas.json, or in .env for local work); nothing secret belongs here.
+ */
+const env = process.env;
+const environment = env.EXPO_PUBLIC_ENVIRONMENT ?? "development";
+const suffix = environment === "production" ? "" : environment === "staging" ? " (Staging)" : " (Dev)";
+const idSuffix = environment === "production" ? "" : `.${environment}`;
+const projectId = env.EXPO_PUBLIC_EAS_PROJECT_ID ?? "";
+
+const config: ExpoConfig = {
+  name: `VRC Rides${suffix}`,
+  slug: "vrc-rides",
+  scheme: "vrcrides",
+  version: "0.1.0",
+  orientation: "portrait",
+  userInterfaceStyle: "automatic",
+  newArchEnabled: true,
+  icon: "./assets/icon.png",
+  splash: {
+    image: "./assets/splash-icon.png",
+    resizeMode: "contain",
+    backgroundColor: "#7A1F1F",
+  },
+  assetBundlePatterns: ["**/*"],
+  ios: {
+    supportsTablet: true,
+    bundleIdentifier: `com.vrcrides.app${idSuffix}`,
+    buildNumber: "1",
+    infoPlist: { ITSAppUsesNonExemptEncryption: false },
+  },
+  android: {
+    package: `com.vrcrides.app${idSuffix}`,
+    versionCode: 1,
+    adaptiveIcon: {
+      foregroundImage: "./assets/adaptive-icon.png",
+      backgroundColor: "#7A1F1F",
+    },
+    permissions: ["CAMERA", "READ_MEDIA_IMAGES", "POST_NOTIFICATIONS"],
+    blockedPermissions: ["RECORD_AUDIO"],
+  },
+  web: { bundler: "metro", favicon: "./assets/favicon.png" },
+  plugins: [
+    "expo-router",
+    "expo-secure-store",
+    "expo-document-picker",
+    [
+      "@stripe/stripe-react-native",
+      { merchantIdentifier: "merchant.com.vrcrides.app", enableGooglePay: true },
+    ],
+    [
+      "expo-image-picker",
+      {
+        photosPermission:
+          "VRC Rides uses your photos for car listings, documents, and trip check-in and check-out records.",
+        cameraPermission:
+          "VRC Rides uses the camera to photograph your car, your documents and trip check-in and check-out records.",
+        microphonePermission: false,
+      },
+    ],
+    [
+      "expo-notifications",
+      {
+        icon: "./assets/notification-icon.png",
+        color: "#7A1F1F",
+      },
+    ],
+    "@sentry/react-native",
+  ],
+  experiments: { typedRoutes: true },
+  extra: {
+    apiBaseUrl: env.EXPO_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000",
+    webBaseUrl: env.EXPO_PUBLIC_WEB_BASE_URL ?? "http://127.0.0.1:3000",
+    stripePublishableKey: env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "",
+    stripeMerchantIdentifier: env.EXPO_PUBLIC_STRIPE_MERCHANT_IDENTIFIER ?? "merchant.com.vrcrides.app",
+    environment,
+    eas: projectId ? { projectId } : {},
+  },
+  updates: projectId ? { url: `https://u.expo.dev/${projectId}` } : undefined,
+  runtimeVersion: { policy: "appVersion" },
+};
+
+export default config;

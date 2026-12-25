@@ -5,7 +5,7 @@ import { clearTokens, getAccessToken, getRefreshToken, setTokens } from "@/auth/
 /**
  * Resolve the API base URL with the standard Expo precedence:
  *   1. EXPO_PUBLIC_API_BASE_URL env var (build-time inlined)
- *   2. expoConfig.extra.apiBaseUrl (from app.json)
+ *   2. expoConfig.extra.apiBaseUrl (from app.config.ts)
  *   3. localhost fallback for dev
  */
 function resolveApiBaseUrl(): string {
