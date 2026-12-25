@@ -2,7 +2,7 @@
  * Typed client for the VRC Rides API (marketplace v1), the mobile subset of
  * vrc-web/src/lib/vrc.ts. Keep the two in step when the API changes.
  */
-import { API_BASE_URL, ApiError, apiDelete, apiGet, apiPost, apiRequest } from "@/api/client";
+import { API_BASE_URL, ApiError, apiDelete, apiGet, apiPatch, apiPost, apiRequest } from "@/api/client";
 import type { Country } from "@/types/api";
 
 export type Paged<T> = { results: T[]; count?: number; next?: string | null } | T[];
@@ -75,6 +75,13 @@ export interface Vehicle {
 }
 export interface OwnerVehicle extends Vehicle {
   is_listed: boolean;
+  is_active?: boolean;
+  fuel?: string;
+  condition?: string;
+  registration_number?: string;
+  address_line?: string;
+  postal_code?: string;
+  pickup_instructions?: string;
   checklist: { code: string; label: string; done: boolean }[];
 }
 export interface Quote {
@@ -98,10 +105,40 @@ export interface Quote {
 }
 export type SearchParams = Record<string, string | undefined>;
 
+export interface BlockedDate {
+  id: number;
+  start_date: string;
+  end_date: string;
+  reason: string;
+}
+/** Fields the owner can send when creating or editing a car. */
+export type CarPayload = Partial<
+  Pick<
+    OwnerVehicle,
+    | "year" | "make" | "model" | "trim" | "description" | "transmission" | "fuel" | "condition"
+    | "mileage" | "country" | "state" | "city" | "postal_code" | "address_line" | "pickup_instructions"
+    | "registration_number" | "daily_rate" | "weekend_rate" | "min_days" | "security_deposit"
+    | "cancellation_policy" | "instant_book" | "drive_mode" | "min_renter_age"
+    | "daily_distance_limit" | "is_active" | "distance_unit"
+  > & { capacity: number }
+>;
+
 export const cars = {
   search: (p: SearchParams) => apiGet<Paged<Vehicle>>(`/api/vehicles/${qs(p)}`),
   get: (id: number | string) => apiGet<Vehicle>(`/api/vehicles/${id}/`),
   mine: () => apiGet<OwnerVehicle[]>("/api/vehicles/mine/"),
+  mineOne: (id: number | string) => apiGet<OwnerVehicle>(`/api/vehicles/${id}/`),
+  create: (body: CarPayload) => apiPost<OwnerVehicle>("/api/vehicles/", body),
+  update: (id: number, body: CarPayload) => apiPatch<OwnerVehicle>(`/api/vehicles/${id}/`, body),
+  regions: () => apiGet<Record<Country, { code: string; name: string }[]>>("/api/meta/regions/"),
+  addImage: (id: number, fd: FormData) =>
+    apiRequest<VehicleImage>(`/api/vehicles/${id}/add_image/`, { method: "POST", formData: fd }),
+  removeImage: (id: number, imageId: number) => apiPost(`/api/vehicles/${id}/images/${imageId}/remove/`),
+  blockedDates: (id: number) => apiGet<BlockedDate[]>(`/api/vehicles/${id}/blocked_dates/`),
+  addBlockedDate: (id: number, body: { start_date: string; end_date: string; reason?: string }) =>
+    apiPost(`/api/vehicles/${id}/blocked_dates/`, body),
+  removeBlockedDate: (id: number, blockId: number) =>
+    apiPost(`/api/vehicles/${id}/blocked_dates/${blockId}/remove/`),
   quote: (p: { vehicle: number | string; start_date: string; end_date: string }) =>
     apiGet<Quote>(`/api/bookings/quote/${qs(p)}`),
 };
@@ -188,6 +225,8 @@ export const bookings = {
     apiPost<{ ok: boolean; refund_amount: string }>(`/api/bookings/${id}/cancel/`, { reason }),
   requirements: (id: number) => apiGet<Requirements>(`/api/bookings/${id}/requirements/`),
   checks: (id: number) => apiGet<TripCheck[]>(`/api/bookings/${id}/checks/`),
+  uploadInsurance: (id: number, fd: FormData) =>
+    apiRequest<unknown>(`/api/bookings/${id}/insurance/`, { method: "POST", formData: fd }),
   addCheck: (id: number, fd: FormData) =>
     apiRequest<TripCheck>(`/api/bookings/${id}/checks/`, { method: "POST", formData: fd }),
   reviews: (id: number) => apiGet<Review[]>(`/api/bookings/${id}/reviews/`),
@@ -228,9 +267,33 @@ async function orNull<T>(p: Promise<T>): Promise<T | null> {
     throw err;
   }
 }
+const upload = <T,>(path: string, fd: FormData) => apiRequest<T>(path, { method: "POST", formData: fd });
+
 export const identity = {
   myVerification: () => orNull(apiGet<ReviewRecord>("/api/kyc/me/")),
   myLicence: () => orNull(apiGet<ReviewRecord>("/api/licenses/me/")),
+  submitVerification: (fd: FormData) => upload<ReviewRecord>("/api/kyc/", fd),
+  resubmitVerification: (fd: FormData) => upload<ReviewRecord>("/api/kyc/resubmit/", fd),
+  submitLicence: (fd: FormData) => upload<ReviewRecord>("/api/licenses/", fd),
+  resubmitLicence: (fd: FormData) => upload<ReviewRecord>("/api/licenses/resubmit/", fd),
+};
+
+/* ---------- Insurance ---------- */
+export interface InsurancePolicy {
+  id: number;
+  vehicle: number | null;
+  policy_number: string;
+  provider_name: string;
+  coverage_amount: string;
+  active_from: string;
+  active_to: string;
+  status: "pending" | "verified" | "rejected";
+  rejection_reason: string;
+  has_document: boolean;
+}
+export const insurance = {
+  policies: () => apiGet<Paged<InsurancePolicy>>("/api/policies/"),
+  addPolicy: (fd: FormData) => upload<InsurancePolicy>("/api/policies/", fd),
 };
 
 /* ---------- Buy & sell ---------- */
@@ -263,7 +326,17 @@ export interface SaleListing {
 }
 export interface OwnerSaleListing extends SaleListing {
   open_offer_count: number;
+  vin?: string;
+  trim?: string;
+  publish_issues?: string[];
 }
+export type SalePayload = Partial<
+  Pick<
+    OwnerSaleListing,
+    | "year" | "make" | "model" | "asking_price" | "negotiable" | "title_status" | "country" | "state"
+    | "city" | "mileage" | "transmission" | "vin" | "description" | "condition_report" | "service_history"
+  >
+>;
 export interface Contact {
   name: string;
   email: string;
@@ -289,6 +362,15 @@ export const market = {
   search: (p: SearchParams) => apiGet<Paged<SaleListing>>(`/api/sale-listings/${qs(p)}`),
   get: (id: number | string) => apiGet<SaleListing>(`/api/sale-listings/${id}/`),
   mine: () => apiGet<OwnerSaleListing[]>("/api/sale-listings/mine/"),
+  create: (body: SalePayload) => apiPost<OwnerSaleListing>("/api/sale-listings/", body),
+  update: (id: number, body: SalePayload) => apiPatch<OwnerSaleListing>(`/api/sale-listings/${id}/`, body),
+  action: (id: number, name: "publish" | "withdraw" | "reopen" | "mark_sold") =>
+    apiPost<OwnerSaleListing>(`/api/sale-listings/${id}/${name}/`),
+  addImage: (id: number, fd: FormData) => upload(`/api/sale-listings/${id}/add_image/`, fd),
+  removeImage: (id: number, imageId: number) => apiPost(`/api/sale-listings/${id}/images/${imageId}/remove/`),
+  documents: (id: number) =>
+    apiGet<{ id: number; kind: string; label: string; created_at: string }[]>(`/api/sale-listings/${id}/documents/`),
+  addDocument: (id: number, fd: FormData) => upload(`/api/sale-listings/${id}/documents/`, fd),
   makeOffer: (id: number, amount: string, message: string) =>
     apiPost<Offer>(`/api/sale-listings/${id}/offers/`, { amount, message }),
   myOffers: (as: "buyer" | "seller") => apiGet<Paged<Offer>>(`/api/offers/${qs({ as })}`),

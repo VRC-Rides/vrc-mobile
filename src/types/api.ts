@@ -21,4 +21,8 @@ export interface UserMe {
   is_owner: boolean;
   country: Country;
   organizations: OrganizationMembership[];
+  /** False until the emailed link is used. Gated actions return 403 email_not_verified. */
+  email_verified?: boolean;
+  /** Accounts from before verification existed keep access until this date. */
+  email_verification_deadline?: string | null;
 }

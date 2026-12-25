@@ -1,13 +1,15 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { cars, identity, type OwnerVehicle, type ReviewRecord } from "@/api/vrc";
+import { cars, errorMessage, identity, type OwnerVehicle, type ReviewRecord } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
-import { Badge, Card, Line, Title, ui } from "@/components/UI";
+import { VerifyBanner } from "@/components/VerifyBanner";
+import { Badge, Card, ErrorText, Line, Title, ui } from "@/components/UI";
 import { useLoad } from "@/hooks/useLoad";
+import { downloadMyData } from "@/lib/exportData";
 import { money } from "@/lib/format";
 import { openWeb } from "@/lib/links";
 import { palette, radius, spacing, typography } from "@/theme/tokens";
@@ -32,6 +34,8 @@ function statusOf(r: ReviewRecord | null | undefined): string {
 /** Profile, identity status, my cars, and links to the web for longer forms. */
 export default function AccountTab(): JSX.Element {
   const { user, logout } = useAuth();
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
   const { data } = useLoad<{ licence: ReviewRecord | null; owner: ReviewRecord | null; myCars: OwnerVehicle[] }>(
@@ -51,6 +55,7 @@ export default function AccountTab(): JSX.Element {
   return (
     <Screen scroll>
       <Title>Account</Title>
+      <VerifyBanner />
       <Card>
         <Line label="Name" value={`${user.first_name} ${user.last_name}`.trim() || "—"} />
         <Line label="Email" value={user.email} />
@@ -70,35 +75,65 @@ export default function AccountTab(): JSX.Element {
         {data?.licence?.rejection_reason || data?.owner?.rejection_reason ? (
           <Text style={ui.muted}>{data?.licence?.rejection_reason || data?.owner?.rejection_reason}</Text>
         ) : null}
-        <Button label="Upload documents on the web" variant="secondary" onPress={() => openWeb("/dashboard/identity")} />
+        <Button label="Upload licence, ID or insurance" variant="secondary" onPress={() => router.push("/settings/documents")} />
       </Card>
 
       <Card>
         <Text style={ui.h3}>My cars</Text>
         {data?.myCars.length ? (
           data.myCars.map((c) => (
-            <View key={c.id} style={styles.between}>
+            <Pressable
+              key={c.id}
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${c.year} ${c.make} ${c.model}`}
+              onPress={() => router.push({ pathname: "/car/[id]", params: { id: String(c.id) } })}
+              style={styles.between}
+            >
               <Text style={[ui.body, styles.flex]}>
                 {c.year} {c.make} {c.model}
                 {c.daily_rate ? ` · ${money(c.daily_rate, c.currency)}/day` : ""}
               </Text>
               <Badge status={c.is_listed ? "active" : "draft"} label={c.is_listed ? "Listed" : "Not listed"} />
-            </View>
+            </Pressable>
           ))
         ) : (
           <Text style={ui.muted}>List your car at your own price. You choose instant book or requests.</Text>
         )}
-        <Button label="List my car" onPress={() => openWeb("/dashboard/my-cars/new")} />
+        <Button label="List my car" onPress={() => router.push("/car/new")} />
       </Card>
 
       <View style={styles.linkGroup}>
         <NavRow label="Trips" onPress={() => router.push("/(tabs)/trips")} />
         <NavRow label="Buy & sell" onPress={() => router.push("/(tabs)/market")} />
+        <NavRow label="Notifications" onPress={() => router.push("/settings/notifications")} />
+        <NavRow label="Change password" onPress={() => router.push("/settings/password")} />
         <NavRow label="Payouts (Stripe)" onPress={() => openWeb("/dashboard/payouts")} />
         <NavRow label="Help" onPress={() => openWeb("/help")} />
         <NavRow label="Terms" onPress={() => openWeb("/terms")} />
         <NavRow label="Privacy" onPress={() => openWeb("/privacy")} />
       </View>
+
+      <Card>
+        <Text style={ui.h3}>Your data</Text>
+        <Button
+          label="Download my data"
+          variant="secondary"
+          loading={exporting}
+          onPress={async () => {
+            setExporting(true);
+            setExportError(null);
+            try {
+              if ((await downloadMyData()) === "saved") Alert.alert("Saved", "Your data file was saved in the app.");
+            } catch (err) {
+              setExportError(errorMessage(err));
+            } finally {
+              setExporting(false);
+            }
+          }}
+        />
+        <ErrorText message={exportError} />
+        <Button label="Delete my account" variant="ghost" onPress={() => router.push("/settings/delete")} />
+      </Card>
 
       <Button
         label="Sign out"

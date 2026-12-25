@@ -7,6 +7,7 @@ import { Button } from "@/components/Button";
 import { CarCard, ListingCard } from "@/components/Cards";
 import { ErrorState } from "@/components/ErrorState";
 import { TextField } from "@/components/TextField";
+import { VerifyBanner } from "@/components/VerifyBanner";
 import { Chip, Empty, Loading, Segmented } from "@/components/UI";
 import { useLoad } from "@/hooks/useLoad";
 import { palette, spacing } from "@/theme/tokens";
@@ -48,6 +49,7 @@ export default function ExploreScreen(): JSX.Element {
 
   const header = (
     <View style={styles.header}>
+      <VerifyBanner />
       <Segmented<Mode>
         options={[
           { value: "rent", label: "Rent" },

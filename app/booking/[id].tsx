@@ -4,6 +4,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text } from "react-native";
 
 import { bookings, inbox, type Booking, type Requirements } from "@/api/vrc";
 import { Button } from "@/components/Button";
+import { InsuranceProofForm } from "@/components/InsuranceProofForm";
 import { ErrorState } from "@/components/ErrorState";
 import { PriceLines } from "@/components/PriceLines";
 import { TextField } from "@/components/TextField";
@@ -11,7 +12,6 @@ import { CancelPanel, ChecksPanel, ReviewPanel } from "@/components/TripActions"
 import { Badge, Card, ErrorText, Line, Loading, Notice, Title, ui } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { localDate, money } from "@/lib/format";
-import { openWeb } from "@/lib/links";
 import { palette, spacing } from "@/theme/tokens";
 
 /** One trip page for both sides: the renter and the car's owner. */
@@ -87,7 +87,8 @@ export default function BookingScreen(): JSX.Element {
           {blockers.length ? (
             <>
               <Notice tone="warning">Before paying: {blockers.join(" ")}</Notice>
-              <Button label="Add licence or insurance on the web" variant="secondary" onPress={() => openWeb(`/dashboard/bookings/${b.id}`)} />
+              <Button label="Add my driver licence" variant="secondary" onPress={() => router.push("/settings/documents")} />
+              <InsuranceProofForm bookingId={b.id} onDone={reload} />
             </>
           ) : null}
           <Button

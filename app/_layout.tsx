@@ -8,6 +8,8 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider } from "@/auth/AuthContext";
+import { AppEffects } from "@/components/AppEffects";
+import { TestBanner } from "@/components/TestBanner";
 import { initAnalytics } from "@/lib/analytics";
 import { initSentry } from "@/lib/sentry";
 import { palette } from "@/theme/tokens";
@@ -51,6 +53,8 @@ export default function RootLayout(): JSX.Element {
         >
           <AuthProvider>
             <StatusBar style="auto" />
+            <AppEffects />
+            <TestBanner />
             <Stack
               screenOptions={{
                 headerStyle: { backgroundColor: palette.headerBg },
@@ -68,6 +72,18 @@ export default function RootLayout(): JSX.Element {
                 name="(auth)/signup"
                 options={{ title: "Sign up", presentation: "modal" }}
               />
+              <Stack.Screen
+                name="(auth)/forgot-password"
+                options={{ title: "Reset password", presentation: "modal" }}
+              />
+              <Stack.Screen name="settings/password" options={{ title: "Change password" }} />
+              <Stack.Screen name="settings/notifications" options={{ title: "Notifications" }} />
+              <Stack.Screen name="settings/delete" options={{ title: "Delete account" }} />
+              <Stack.Screen name="settings/documents" options={{ title: "Licence & insurance" }} />
+              <Stack.Screen name="car/new" options={{ title: "List my car" }} />
+              <Stack.Screen name="car/[id]" options={{ title: "Edit car" }} />
+              <Stack.Screen name="sell/new" options={{ title: "Sell a car" }} />
+              <Stack.Screen name="sell/[id]" options={{ title: "Edit sale listing" }} />
               <Stack.Screen name="vehicle/[id]" options={{ title: "Car" }} />
               <Stack.Screen name="listing/[id]" options={{ title: "For sale" }} />
               <Stack.Screen name="booking/payment" options={{ title: "Checkout" }} />

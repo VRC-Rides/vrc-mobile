@@ -19,6 +19,7 @@ import {
 } from "@/api/auth";
 import { setSessionExpiredHandler } from "@/api/client";
 import { getAccessToken } from "@/auth/storage";
+import { unregisterPush } from "@/lib/push";
 import type { UserMe } from "@/types/api";
 
 interface AuthContextValue {
@@ -77,7 +78,8 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
     const [first, second] = segments as string[];
     const inAuthGroup = first === "(auth)";
     const privateTab = first === "(tabs)" && ["trips", "market", "inbox", "account"].includes(second ?? "");
-    const inProtectedRoute = privateTab || first === "booking" || first === "messages";
+    const inProtectedRoute =
+      privateTab || ["booking", "messages", "settings", "car", "sell"].includes(first ?? "");
     if (!user && inProtectedRoute) {
       router.replace("/(auth)/login");
     } else if (user && inAuthGroup) {
@@ -111,6 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
   }, []);
 
   const logout = useCallback(async () => {
+    await unregisterPush(); // needs the session, so before the tokens go
     await logoutRequest();
     setUser(null);
   }, []);

@@ -29,12 +29,25 @@ const NO_REFRESH_PATHS = new Set([
 export class ApiError extends Error {
   public readonly status: number;
   public readonly details: unknown;
+  /** Machine-readable error code from the API (e.g. "email_not_verified"). */
+  public readonly code: string | null;
   constructor(status: number, message: string, details?: unknown) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.details = details;
+    const code = (details as { code?: unknown } | null | undefined)?.code;
+    this.code = typeof code === "string" ? code : null;
   }
+}
+
+/**
+ * Shared handler for 403 `email_not_verified`: the app shows a "Verify your email"
+ * message with a resend button (registered once by the root layout).
+ */
+let onEmailNotVerified: ((message: string) => void) | null = null;
+export function setEmailNotVerifiedHandler(handler: ((message: string) => void) | null): void {
+  onEmailNotVerified = handler;
 }
 
 interface RequestOptions {
@@ -147,7 +160,11 @@ export async function apiRequest<T>(
         ((payload as { detail?: string }).detail ?? (payload as { message?: string }).message)) ||
       (typeof payload === "string" && payload) ||
       "Request failed.";
-    throw new ApiError(response.status, message as string, payload);
+    const error = new ApiError(response.status, message as string, payload);
+    if (response.status === 403 && error.code === "email_not_verified" && onEmailNotVerified) {
+      onEmailNotVerified(error.message);
+    }
+    throw error;
   }
 
   return payload as T;

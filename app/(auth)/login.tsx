@@ -69,6 +69,10 @@ export default function LoginScreen(): JSX.Element {
 
       <Button label="Sign in" onPress={handleSubmit} loading={submitting} />
 
+      <Link href="/(auth)/forgot-password" asChild>
+        <Button label="Forgot your password?" variant="ghost" />
+      </Link>
+
       <Link href="/(auth)/signup" asChild>
         <Button label="Create an account" variant="ghost" />
       </Link>
