@@ -10,6 +10,10 @@ export default function AuthLayout(): JSX.Element {
         headerTintColor: palette.headerFg,
         contentStyle: { backgroundColor: palette.bg },
       }}
-    />
+    >
+      <Stack.Screen name="login" options={{ title: "Log in" }} />
+      <Stack.Screen name="signup" options={{ title: "Sign up" }} />
+      <Stack.Screen name="forgot-password" options={{ title: "Reset password" }} />
+    </Stack>
   );
 }

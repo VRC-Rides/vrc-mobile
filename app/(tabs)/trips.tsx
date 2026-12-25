@@ -8,7 +8,6 @@ import { Button } from "@/components/Button";
 import { ErrorState } from "@/components/ErrorState";
 import { Empty, Loading, Notice, Segmented } from "@/components/UI";
 import { useLoad } from "@/hooks/useLoad";
-import { openWeb } from "@/lib/links";
 import { palette, spacing } from "@/theme/tokens";
 
 type Side = "renter" | "owner";
@@ -62,7 +61,7 @@ export default function TripsScreen(): JSX.Element {
           <Empty
             title="No bookings of your cars yet"
             body="List your car with your own price. The guided listing opens on the web."
-            action={<Button label="List my car" onPress={() => openWeb("/dashboard/my-cars/new")} />}
+            action={<Button label="List my car" onPress={() => router.push("/car/new")} />}
           />
         )
       }

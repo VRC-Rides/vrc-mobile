@@ -9,7 +9,6 @@ import { TextField } from "@/components/TextField";
 import { Badge, Card, Empty, ErrorText, Loading, Notice, Segmented, ui } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { localDate, money } from "@/lib/format";
-import { openWeb } from "@/lib/links";
 import { palette, spacing } from "@/theme/tokens";
 
 type Side = "buying" | "selling";
@@ -104,14 +103,14 @@ export default function MarketScreen(): JSX.Element {
                 <Text style={ui.muted}>
                   {money(l.asking_price, l.currency)} · {l.open_offer_count} open offer{l.open_offer_count === 1 ? "" : "s"}
                 </Text>
-                <Button label="Edit on the web" variant="ghost" onPress={() => openWeb(`/dashboard/selling/${l.id}`)} />
+                <Button label="Edit listing" variant="ghost" onPress={() => router.push({ pathname: "/sell/[id]", params: { id: String(l.id) } })} />
               </Card>
             ))
           ) : (
             <Empty
               title="You're not selling a car yet"
               body="Create a sale listing with photos, title status and your asking price. No listing fee."
-              action={<Button label="Sell a car" onPress={() => openWeb("/dashboard/selling/new")} />}
+              action={<Button label="Sell a car" onPress={() => router.push("/sell/new")} />}
             />
           )}
           <Text style={ui.h3}>Offers received</Text>

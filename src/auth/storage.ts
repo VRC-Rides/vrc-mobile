@@ -31,6 +31,8 @@ async function getItem(key: string): Promise<string | null> {
   return SecureStore.getItemAsync(key);
 }
 
+export { getItem, setItem };
+
 export async function setTokens(access: string, refresh: string): Promise<void> {
   await Promise.all([setItem(ACCESS_KEY, access), setItem(REFRESH_KEY, refresh)]);
 }

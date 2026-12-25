@@ -1,8 +1,10 @@
+import { forwardRef } from "react";
 import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
+  View,
   type GestureResponderEvent,
   type StyleProp,
   type ViewStyle,
@@ -22,26 +24,33 @@ interface ButtonProps {
   accessibilityLabel?: string;
 }
 
-const variantStyles: Record<Variant, { bg: string; fg: string; border?: string }> = {
+const variantStyles: Record<
+  Variant,
+  { bg: string; fg: string; border?: string }
+> = {
   primary: { bg: palette.primary, fg: palette.primaryFg },
   secondary: { bg: palette.surface, fg: palette.text, border: palette.border },
   ghost: { bg: "transparent", fg: palette.primary },
   danger: { bg: palette.danger, fg: palette.primaryFg },
 };
 
-export function Button({
-  label,
-  onPress,
-  variant = "primary",
-  disabled = false,
-  loading = false,
-  style,
-  accessibilityLabel,
-}: ButtonProps): JSX.Element {
+export const Button = forwardRef<View, ButtonProps>(function Button(
+  {
+    label,
+    onPress,
+    variant = "primary",
+    disabled = false,
+    loading = false,
+    style,
+    accessibilityLabel,
+  },
+  ref,
+) {
   const v = variantStyles[variant];
   const isDisabled = disabled || loading;
   return (
     <Pressable
+      ref={ref}
       onPress={onPress}
       disabled={isDisabled}
       accessibilityRole="button"
@@ -63,7 +72,7 @@ export function Button({
       )}
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   base: {

@@ -1,0 +1,61 @@
+import { useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+
+import { forgotPassword } from "@/api/account";
+import { Button } from "@/components/Button";
+import { Screen } from "@/components/Screen";
+import { TextField } from "@/components/TextField";
+import { Notice } from "@/components/UI";
+import { useAction } from "@/hooks/useLoad";
+import { palette, spacing, typography } from "@/theme/tokens";
+
+/** Always the same neutral answer: it never says whether an email has an account. */
+export default function ForgotPasswordScreen(): JSX.Element {
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+  const action = useAction();
+
+  async function submit(): Promise<void> {
+    if (!email.trim()) {
+      action.setError("Enter your email address.");
+      return;
+    }
+    const ok = await action.run(() => forgotPassword(email.trim()));
+    if (ok) setSent(true);
+  }
+
+  return (
+    <Screen scroll>
+      <View style={styles.header}>
+        <Text style={styles.title}>Reset your password</Text>
+        <Text style={styles.subtitle}>
+          Enter your email and we will send a link that works once and expires in an hour.
+        </Text>
+      </View>
+      {sent ? (
+        <Notice tone="success">
+          If an account exists for that email, a reset link is on its way. Open it on this phone or on
+          the website to choose a new password.
+        </Notice>
+      ) : null}
+      <TextField
+        label="Email"
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        keyboardType="email-address"
+        autoComplete="email"
+        textContentType="emailAddress"
+        placeholder="you@example.com"
+        error={action.error}
+      />
+      <Button label={sent ? "Send again" : "Send reset link"} onPress={submit} loading={action.busy} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { gap: spacing.xs, paddingTop: spacing.md },
+  title: { ...typography.h1, color: palette.text },
+  subtitle: { ...typography.body, color: palette.textMuted },
+});

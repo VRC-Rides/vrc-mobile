@@ -5,7 +5,7 @@ import { clearTokens, getAccessToken, getRefreshToken, setTokens } from "@/auth/
 /**
  * Resolve the API base URL with the standard Expo precedence:
  *   1. EXPO_PUBLIC_API_BASE_URL env var (build-time inlined)
- *   2. expoConfig.extra.apiBaseUrl (from app.json)
+ *   2. expoConfig.extra.apiBaseUrl (from app.config.ts)
  *   3. localhost fallback for dev
  */
 function resolveApiBaseUrl(): string {
@@ -18,6 +18,20 @@ function resolveApiBaseUrl(): string {
 
 export const API_BASE_URL = resolveApiBaseUrl();
 
+/** Private staging only: a shared key the staging API requires on every /api/ request. Unset = no header. */
+function resolveStagingKey(): string {
+  const env = process.env.EXPO_PUBLIC_STAGING_KEY;
+  if (env) return env;
+  const extra = Constants.expoConfig?.extra as { stagingKey?: string } | undefined;
+  return extra?.stagingKey ?? "";
+}
+const STAGING_KEY = resolveStagingKey();
+
+/** Headers every API call carries (also used by token refresh). */
+function baseHeaders(): Record<string, string> {
+  return STAGING_KEY ? { "X-Staging-Key": STAGING_KEY } : {};
+}
+
 /** Endpoints where a 401 must NOT trigger refresh — would loop or be wrong. */
 const NO_REFRESH_PATHS = new Set([
   "/api/token/",
@@ -29,12 +43,25 @@ const NO_REFRESH_PATHS = new Set([
 export class ApiError extends Error {
   public readonly status: number;
   public readonly details: unknown;
+  /** Machine-readable error code from the API (e.g. "email_not_verified"). */
+  public readonly code: string | null;
   constructor(status: number, message: string, details?: unknown) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.details = details;
+    const code = (details as { code?: unknown } | null | undefined)?.code;
+    this.code = typeof code === "string" ? code : null;
   }
+}
+
+/**
+ * Shared handler for 403 `email_not_verified`: the app shows a "Verify your email"
+ * message with a resend button (registered once by the root layout).
+ */
+let onEmailNotVerified: ((message: string) => void) | null = null;
+export function setEmailNotVerifiedHandler(handler: ((message: string) => void) | null): void {
+  onEmailNotVerified = handler;
 }
 
 interface RequestOptions {
@@ -67,7 +94,7 @@ async function refreshAccessToken(): Promise<boolean> {
     try {
       const r = await fetch(`${API_BASE_URL}/api/token/refresh/`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...baseHeaders() },
         body: JSON.stringify({ refresh }),
       });
       if (!r.ok) return false;
@@ -88,7 +115,7 @@ async function refreshAccessToken(): Promise<boolean> {
 }
 
 async function buildHeaders(options: RequestOptions): Promise<Record<string, string>> {
-  const headers: Record<string, string> = { ...(options.headers ?? {}) };
+  const headers: Record<string, string> = { ...baseHeaders(), ...(options.headers ?? {}) };
   if (!options.formData) {
     headers["Content-Type"] ??= "application/json";
   }
@@ -147,7 +174,11 @@ export async function apiRequest<T>(
         ((payload as { detail?: string }).detail ?? (payload as { message?: string }).message)) ||
       (typeof payload === "string" && payload) ||
       "Request failed.";
-    throw new ApiError(response.status, message as string, payload);
+    const error = new ApiError(response.status, message as string, payload);
+    if (response.status === 403 && error.code === "email_not_verified" && onEmailNotVerified) {
+      onEmailNotVerified(error.message);
+    }
+    throw error;
   }
 
   return payload as T;
