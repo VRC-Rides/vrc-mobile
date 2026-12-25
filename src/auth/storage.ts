@@ -5,7 +5,7 @@ import { Platform } from "react-native";
  * Persistent secure storage for JWT tokens.
  *
  * SecureStore uses iOS Keychain / Android EncryptedSharedPreferences. It is
- * unavailable on web — for `expo start --web` we fall back to in-memory storage,
+ * unavailable on web, for `expo start --web` we fall back to in-memory storage,
  * which is fine for dev but means the session won't survive a page reload.
  */
 const ACCESS_KEY = "vrc.access_token";

@@ -32,7 +32,7 @@ function baseHeaders(): Record<string, string> {
   return STAGING_KEY ? { "X-Staging-Key": STAGING_KEY } : {};
 }
 
-/** Endpoints where a 401 must NOT trigger refresh — would loop or be wrong. */
+/** Endpoints where a 401 must NOT trigger refresh, would loop or be wrong. */
 const NO_REFRESH_PATHS = new Set([
   "/api/token/",
   "/api/token/refresh/",
@@ -158,7 +158,7 @@ export async function apiRequest<T>(
     if (refreshed) {
       return apiRequest<T>(path, options, true);
     }
-    // Refresh failed — wipe tokens and tell the auth layer to drop the user.
+    // Refresh failed, wipe tokens and tell the auth layer to drop the user.
     await clearTokens();
     if (onSessionExpired) onSessionExpired();
   }

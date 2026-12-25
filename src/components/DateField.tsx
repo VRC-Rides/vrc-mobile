@@ -68,7 +68,7 @@ export function DateField({
     }
   };
 
-  // Render path when the native module isn't installed yet — degrade
+  // Render path when the native module isn't installed yet, degrade
   // gracefully to a read-only summary so the screen still builds.
   if (!DateTimePicker) {
     return (
