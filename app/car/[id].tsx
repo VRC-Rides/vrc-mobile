@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { cars, type OwnerVehicle } from "@/api/vrc";
 import { Button } from "@/components/Button";
@@ -11,6 +11,7 @@ import { PhotoManager } from "@/components/PhotoManager";
 import { Screen } from "@/components/Screen";
 import { Card, ErrorText, Loading, Notice, Segmented, ui } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
+import { palette, spacing } from "@/theme/tokens";
 
 type Tab = "details" | "photos" | "calendar";
 
@@ -27,7 +28,7 @@ export default function EditCarScreen(): JSX.Element {
   if (loading && !car) return <Screen><Loading /></Screen>;
   if (error || !car) return <ErrorState message={error ?? undefined} onRetry={reload} />;
 
-  const open = car.checklist?.filter((c) => !c.done) ?? [];
+  const checklist = car.checklist ?? [];
 
   return (
     <Screen scroll>
@@ -37,18 +38,24 @@ export default function EditCarScreen(): JSX.Element {
       <Card>
         {car.is_listed ? (
           <Notice tone="success">Live: renters can find and book this car.</Notice>
-        ) : open.length ? (
-          <>
-            <Text style={ui.h3}>To go live</Text>
-            {open.map((c) => (
-              <Text key={c.code} style={ui.body}>
-                {"\u2022"} {c.label}
-              </Text>
-            ))}
-          </>
+        ) : checklist.length ? (
+          <Text style={ui.h3}>To go live</Text>
         ) : (
           <Notice>Not listed yet.</Notice>
         )}
+        {checklist.map((c) => (
+          <View key={c.code} style={styles.checkRow}>
+            <Text style={[styles.mark, c.done ? styles.markDone : null]} accessibilityElementsHidden>
+              {c.done ? "\u2713" : "\u25CB"}
+            </Text>
+            <Text
+              style={[ui.body, c.done ? styles.doneText : null, styles.checkText]}
+              accessibilityLabel={`${c.done ? "Done" : "To do"}: ${c.done ? c.label : (c.todo ?? c.label)}`}
+            >
+              {c.done ? c.label : (c.todo ?? c.label)}
+            </Text>
+          </View>
+        ))}
         <View>
           <Button
             label={car.is_active === false ? "Turn listing on" : "Pause listing"}
@@ -97,3 +104,11 @@ export default function EditCarScreen(): JSX.Element {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  checkRow: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" },
+  checkText: { flex: 1 },
+  mark: { width: 20, fontSize: 18, lineHeight: 24, color: palette.textMuted, textAlign: "center" },
+  markDone: { color: palette.success },
+  doneText: { color: palette.textMuted },
+});

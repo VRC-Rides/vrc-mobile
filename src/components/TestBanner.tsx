@@ -18,7 +18,7 @@ export function TestBanner(): JSX.Element | null {
   if (env === "production") return null;
   return (
     <View pointerEvents="none" style={[styles.bar, { top: insets.top }]} accessibilityRole="alert">
-      <Text style={styles.text}>TEST · {env}</Text>
+      <Text style={styles.text} maxFontSizeMultiplier={1.2}>TEST · {env}</Text>
     </View>
   );
 }

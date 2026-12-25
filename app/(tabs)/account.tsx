@@ -7,7 +7,7 @@ import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { VerifyBanner } from "@/components/VerifyBanner";
-import { Badge, Card, ErrorText, Line, Title, ui } from "@/components/UI";
+import { Badge, Card, ErrorText, Line, ui } from "@/components/UI";
 import { useLoad } from "@/hooks/useLoad";
 import { downloadMyData } from "@/lib/exportData";
 import { money } from "@/lib/format";
@@ -54,7 +54,6 @@ export default function AccountTab(): JSX.Element {
 
   return (
     <Screen scroll>
-      <Title>Account</Title>
       <VerifyBanner />
       <Card>
         <Line label="Name" value={`${user.first_name} ${user.last_name}`.trim() || "—"} />
@@ -65,11 +64,11 @@ export default function AccountTab(): JSX.Element {
       <Card>
         <Text style={ui.h3}>Identity</Text>
         <View style={styles.between}>
-          <Text style={ui.body}>Driver&apos;s licence (to rent)</Text>
+          <Text style={[ui.body, styles.flex]}>Driver&apos;s licence (to rent)</Text>
           <Badge status={statusOf(data?.licence)} label={data?.licence ? undefined : "Not added"} />
         </View>
         <View style={styles.between}>
-          <Text style={ui.body}>Owner verification (to list)</Text>
+          <Text style={[ui.body, styles.flex]}>Owner verification (to list)</Text>
           <Badge status={statusOf(data?.owner)} label={data?.owner ? undefined : "Not started"} />
         </View>
         {data?.licence?.rejection_reason || data?.owner?.rejection_reason ? (

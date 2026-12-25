@@ -11,7 +11,6 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { Text, TextInput } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -20,16 +19,11 @@ import { AppEffects } from "@/components/AppEffects";
 import { TestBanner } from "@/components/TestBanner";
 import { initAnalytics } from "@/lib/analytics";
 import { initSentry } from "@/lib/sentry";
+import { applyDefaultFont } from "@/theme/defaultFont";
 import { fonts, palette } from "@/theme/tokens";
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-/** Archivo everywhere, including text that sets no style of its own. */
-function applyDefaultFont(): void {
-  for (const C of [Text, TextInput] as unknown as { defaultProps?: { style?: unknown } }[]) {
-    C.defaultProps = { ...(C.defaultProps ?? {}), style: { fontFamily: fonts.regular, color: palette.text } };
-  }
-}
 applyDefaultFont();
 
 function resolveStripeKey(): string {

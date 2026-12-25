@@ -10,6 +10,8 @@ interface ScreenProps {
   style?: StyleProp<ViewStyle>;
   /** Apply default page padding (md). Disable for full-bleed layouts. */
   padded?: boolean;
+  /** Add the status-bar inset. Only for screens with no navigation header (the landing page). */
+  top?: boolean;
 }
 
 export function Screen({
@@ -17,12 +19,13 @@ export function Screen({
   scroll = false,
   style,
   padded = true,
+  top = false,
 }: ScreenProps): JSX.Element {
   const inner = (
     <View style={[styles.inner, padded ? styles.padded : null, style]}>{children}</View>
   );
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+    <SafeAreaView style={styles.safe} edges={top ? ["top", "left", "right"] : ["left", "right"]}>
       {scroll ? (
         <ScrollView
           contentContainerStyle={styles.scrollContent}

@@ -1,6 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
 import { fonts, palette } from "@/theme/tokens";
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -14,6 +16,7 @@ function icon(name: IconName) {
 
 /** Explore is public; the other tabs ask for a login (see AuthContext). */
 export default function TabsLayout(): JSX.Element {
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
@@ -23,9 +26,16 @@ export default function TabsLayout(): JSX.Element {
         headerShadowVisible: false,
         tabBarActiveTintColor: palette.primary,
         tabBarInactiveTintColor: palette.textMuted,
-        tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 13 },
-        tabBarAllowFontScaling: true,
-        tabBarStyle: { backgroundColor: palette.surface, borderTopColor: palette.border },
+        // Tiny chrome: the label stays at a fixed size so the bar never outgrows its height.
+        tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16 },
+        tabBarAllowFontScaling: false,
+        tabBarStyle: {
+          backgroundColor: palette.surface,
+          borderTopColor: palette.border,
+          height: 64 + insets.bottom,
+          paddingTop: 6,
+          paddingBottom: 6 + insets.bottom,
+        },
       }}
     >
       <Tabs.Screen name="explore" options={{ title: "Explore", tabBarIcon: icon("search-outline") }} />

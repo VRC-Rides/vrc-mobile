@@ -73,6 +73,14 @@ export interface Vehicle {
   addons: Addon[];
   for_sale_listing_id: number | null;
 }
+/** `label` is true when ticked; `todo` is the action shown when not done. */
+export interface ChecklistItem {
+  code: string;
+  label: string;
+  done: boolean;
+  todo?: string;
+}
+
 export interface OwnerVehicle extends Vehicle {
   is_listed: boolean;
   is_active?: boolean;
@@ -82,7 +90,7 @@ export interface OwnerVehicle extends Vehicle {
   address_line?: string;
   postal_code?: string;
   pickup_instructions?: string;
-  checklist: { code: string; label: string; done: boolean }[];
+  checklist: ChecklistItem[];
 }
 export interface Quote {
   currency: string;

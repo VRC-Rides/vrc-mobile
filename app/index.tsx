@@ -11,7 +11,7 @@ export default function LandingScreen(): JSX.Element {
   const { user, loading } = useAuth();
 
   return (
-    <Screen scroll>
+    <Screen scroll top>
       <View style={styles.hero}>
         <Text style={styles.kicker}>VINTAGE · CLASSIC · RETRO</Text>
         <Text style={styles.title} accessibilityRole="header">

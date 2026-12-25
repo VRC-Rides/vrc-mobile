@@ -64,8 +64,8 @@ export function Title({ children }: { children: ReactNode }): JSX.Element {
 export function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }): JSX.Element {
   return (
     <View style={styles.line}>
-      <Text style={[styles.body, strong ? styles.strong : styles.mutedText]}>{label}</Text>
-      <Text style={[styles.body, strong ? styles.strong : null]}>{value}</Text>
+      <Text style={[styles.body, styles.lineLabel, strong ? styles.strong : styles.mutedText]}>{label}</Text>
+      <Text style={[styles.body, styles.lineValue, strong ? styles.strong : null]}>{value}</Text>
     </View>
   );
 }
@@ -91,7 +91,14 @@ export function Segmented<T extends string>({
             accessibilityState={{ selected }}
             style={[styles.segment, selected ? styles.segmentOn : null]}
           >
-            <Text style={[styles.segmentText, selected ? styles.segmentTextOn : null]}>{o.label}</Text>
+            <Text
+              style={[styles.segmentText, selected ? styles.segmentTextOn : null]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
+              {o.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -148,16 +155,19 @@ const styles = StyleSheet.create({
   },
   emptyCard: { alignItems: "center" },
   badge: { alignSelf: "flex-start", borderRadius: radius.pill, paddingHorizontal: spacing.sm + 2, paddingVertical: 2 },
-  badgeText: { ...typography.caption, fontFamily: fonts.semibold },
+  badgeText: { ...typography.caption, fontFamily: fonts.semibold, includeFontPadding: false, textAlignVertical: "center" },
   notice: { borderRadius: radius.md, padding: spacing.md },
-  line: { flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
+  // Wraps at large text sizes: the value drops under its label instead of squeezing it.
+  line: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", columnGap: spacing.sm },
+  lineLabel: { flexShrink: 1 },
+  lineValue: { flexShrink: 1, marginLeft: "auto", textAlign: "right" },
   segmented: {
     flexDirection: "row",
     backgroundColor: palette.surfaceAlt,
     borderRadius: radius.pill,
     padding: 4,
   },
-  segment: { flex: 1, minHeight: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  segment: { flex: 1, minHeight: 40, paddingHorizontal: spacing.xs, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   segmentOn: { backgroundColor: palette.primary },
   segmentText: { ...typography.bodyStrong, color: palette.text },
   segmentTextOn: { color: palette.primaryFg },
