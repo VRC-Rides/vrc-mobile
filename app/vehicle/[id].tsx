@@ -12,7 +12,7 @@ import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { Card, ErrorText, Line, Loading, Notice, Title, ui } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { ERA_LABEL, POLICY_TEXT, addDays, isoDay, money } from "@/lib/format";
+import { POLICY_TEXT, addDays, isoDay, money } from "@/lib/format";
 import { palette, radius, spacing } from "@/theme/tokens";
 
 export default function VehicleScreen(): JSX.Element {
@@ -93,7 +93,7 @@ export default function VehicleScreen(): JSX.Element {
 
       <Title>{title}</Title>
       <Text style={ui.muted}>
-        {car.city}, {car.state}. {ERA_LABEL[car.era] ?? car.era}.
+        {car.city}, {car.state}
       </Text>
       {car.description ? <Text style={ui.body}>{car.description}</Text> : null}
 

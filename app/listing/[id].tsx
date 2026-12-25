@@ -10,7 +10,7 @@ import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { Badge, Card, ErrorText, Line, Loading, Notice, Title, ui } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { ERA_LABEL, money } from "@/lib/format";
+import { money } from "@/lib/format";
 import { palette, radius, spacing } from "@/theme/tokens";
 
 /** Car for sale. VRC Rides only connects buyer and seller: no payment or escrow in the app. */
@@ -67,7 +67,7 @@ export default function ListingScreen(): JSX.Element {
       </ScrollView>
       <Title>{listing.title}</Title>
       <Text style={ui.muted}>
-        {listing.city}, {listing.state}. {ERA_LABEL[listing.era] ?? listing.era}
+        {listing.city}, {listing.state}
       </Text>
       <View style={ui.row}>
         <Text style={ui.h3}>{money(listing.asking_price, listing.currency)}</Text>

@@ -58,9 +58,9 @@ export const fonts = {
 } as const;
 
 export const typography = {
-  h1: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.4 },
-  h2: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
-  h3: { fontFamily: fonts.heading, fontSize: 18, lineHeight: 24, letterSpacing: -0.2 },
+  h1: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 38, letterSpacing: -0.4 },
+  h2: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 30, letterSpacing: -0.3 },
+  h3: { fontFamily: fonts.heading, fontSize: 18, lineHeight: 25, letterSpacing: -0.2 },
   body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24 },
   bodyStrong: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 24 },
   small: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
