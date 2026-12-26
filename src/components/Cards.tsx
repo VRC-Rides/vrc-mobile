@@ -8,7 +8,7 @@ import { PhotoViewer } from "@/components/PhotoViewer";
 import { Badge } from "@/components/UI";
 import { useSaved } from "@/hooks/useSaved";
 import { distanceText } from "@/lib/filters";
-import { money } from "@/lib/format";
+import { cityRegion, money } from "@/lib/format";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 interface Place {
@@ -96,7 +96,7 @@ export function CarCard({ car, place, unit, onPress }: { car: Vehicle; onPress: 
       title={title}
       price={car.daily_rate ? money(car.daily_rate, car.currency) : "On request"}
       priceUnit={car.daily_rate ? "a day" : undefined}
-      where={near ?? `${car.city}, ${car.state}`}
+      where={near ?? cityRegion(car.city, car.state, car.country)}
       facts={[cap(car.transmission), seats].filter(Boolean).join(", ")}
       photos={car.images.map((i) => mediaUrl(i.url ?? i.image)).filter((u): u is string => !!u)}
       target={{ vehicle: car.id }}
@@ -112,7 +112,7 @@ export function ListingCard({ listing, place, unit, onPress }: { listing: SaleLi
     <Card
       title={listing.title}
       price={money(listing.asking_price, listing.currency)}
-      where={near ?? `${listing.city}, ${listing.state}`}
+      where={near ?? cityRegion(listing.city, listing.state, listing.country)}
       facts={[cap(listing.transmission), miles].filter(Boolean).join(", ")}
       photos={listing.images.map((i) => mediaUrl(i.url)).filter((u): u is string => !!u)}
       target={{ sale_listing: listing.id }}

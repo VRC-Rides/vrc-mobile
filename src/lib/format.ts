@@ -101,3 +101,32 @@ export const POLICY_TEXT: Record<string, string> = {
 export function distanceLabel(unit: string): string {
   return unit === "km" ? "km" : "miles";
 }
+
+const REGIONS: Record<string, string> = {
+  AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut",
+  DE: "Delaware", DC: "District of Columbia", FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois",
+  IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland",
+  MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana",
+  NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York",
+  NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania",
+  RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah",
+  VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
+};
+const PROVINCES: Record<string, string> = {
+  AB: "Alberta", BC: "British Columbia", MB: "Manitoba", NB: "New Brunswick", NL: "Newfoundland and Labrador",
+  NS: "Nova Scotia", NT: "Northwest Territories", NU: "Nunavut", ON: "Ontario", PE: "Prince Edward Island",
+  QC: "Quebec", SK: "Saskatchewan", YT: "Yukon",
+};
+
+/** "CA" in the US is California, "ON" in Canada is Ontario. Anything else comes back unchanged. */
+export function regionName(code: string | null | undefined, country?: string | null): string {
+  const c = (code ?? "").trim();
+  const key = c.toUpperCase();
+  const table = country === "CA" ? PROVINCES : country === "US" ? REGIONS : { ...REGIONS, ...PROVINCES };
+  return table[key] ?? c;
+}
+
+/** "San Diego, California": city and the full state or province name. */
+export function cityRegion(city: string, state: string, country?: string | null): string {
+  return [city, regionName(state, country)].filter(Boolean).join(", ");
+}

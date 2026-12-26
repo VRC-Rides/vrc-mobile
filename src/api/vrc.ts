@@ -525,6 +525,8 @@ export interface SearchSummary {
   cities: { city: string; state: string; country: string; count: number }[];
   /** The proper name of the make searched ("Chevrolet" for "chevy"), or null. */
   make_label?: string | null;
+  /** What was typed in the search box, with makes and models spelled properly ("Chevrolet Impala" for "chevy impala"). */
+  q_label?: string | null;
   /** Choices for era, year, price and transmission, from the cars listed, each with its count. */
   facets?: SearchFacets;
   help?: SearchHelp;

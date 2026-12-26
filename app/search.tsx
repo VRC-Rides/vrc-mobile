@@ -102,6 +102,7 @@ export default function SearchScreen(): JSX.Element {
   const [open, setOpen] = useState<"where" | "make" | null>(null);
   const [focus, setFocus] = useState(false);
   const [makeName, setMakeName] = useState<string | null>(null);
+  const [qName, setQName] = useState<string | null>(null);
   const set = (patch: Partial<Filters>): void => setF((prev) => ({ ...prev, ...patch }));
   const rent = f.mode === "rent";
   const suggestPlaces = useCallback(
@@ -137,6 +138,22 @@ export default function SearchScreen(): JSX.Element {
     };
   }, [f.make, f.mode]);
 
+  // Make or model typed as a nickname ("chevy impala") shows as its proper name.
+  useEffect(() => {
+    let alive = true;
+    if (!f.q.trim()) {
+      setQName(null);
+      return;
+    }
+    searchApi
+      .run(f.mode, { q: f.q })
+      .then((r) => alive && setQName(r.q_label ?? null))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [f.q, f.mode]);
+
   function show(): void {
     router.dismissTo({ pathname: "/(tabs)/explore", params: { f: JSON.stringify(f) } });
   }
@@ -168,7 +185,7 @@ export default function SearchScreen(): JSX.Element {
         </View>
         <View style={styles.panel}>
           {rent ? null : (
-            <SelectField label="Make or model" value={f.q} placeholder="Any make or model" onPress={() => setOpen("make")} />
+            <SelectField label="Make or model" value={qName || f.q} placeholder="Any make or model" onPress={() => setOpen("make")} />
           )}
           <SelectField label="Where" value={f.city} placeholder="Anywhere" onPress={() => setOpen("where")} />
           {rent ? (

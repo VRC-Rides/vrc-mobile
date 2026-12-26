@@ -109,7 +109,8 @@ export default function ExploreScreen(): JSX.Element {
   const unit = fresh?.summary?.unit ?? "mi";
   const place = fresh?.summary?.place ?? null;
   const makeLabel = fresh?.summary?.make_label ?? null;
-  const tags = activeTags(filters, unit, makeLabel);
+  const qLabel = fresh?.summary?.q_label ?? null;
+  const tags = activeTags(filters, unit, makeLabel, qLabel);
   const nFilters = filterCount(filters);
 
   function apply(next: Filters): void {
@@ -144,12 +145,12 @@ export default function ExploreScreen(): JSX.Element {
         onPress={openSearch}
         style={styles.search}
         accessibilityRole="button"
-        accessibilityLabel={`Change search. ${filterSummary(filters, makeLabel)}`}
+        accessibilityLabel={`Change search. ${filterSummary(filters, makeLabel, qLabel)}`}
       >
         <View style={styles.searchText}>
           <Text style={styles.searchLabel}>{filters.mode === "rent" ? "Rent a classic" : "Buy a classic"}</Text>
           <Text style={styles.searchValue} numberOfLines={1}>
-            {filterSummary(filters, makeLabel)}
+            {filterSummary(filters, makeLabel, qLabel)}
           </Text>
         </View>
         <Ionicons name="chevron-down-outline" size={t.iconSmall} color={palette.text} />
