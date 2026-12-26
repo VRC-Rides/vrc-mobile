@@ -8,7 +8,7 @@ import { PhotoViewer } from "@/components/PhotoViewer";
 import { Badge } from "@/components/UI";
 import { useSaved } from "@/hooks/useSaved";
 import { distanceText } from "@/lib/filters";
-import { cityRegion, money } from "@/lib/format";
+import { cityRegion, money, seatsLabel } from "@/lib/format";
 import { fullPhotos, sizedPhotos } from "@/lib/photos";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
@@ -94,7 +94,7 @@ export function CarCard({ car, place, unit, onPress }: { car: Vehicle; onPress: 
   const width = useTokens().width;
   const title = `${car.year} ${car.make} ${car.model}`.trim() || car.name;
   const near = distanceText(car.distance_km, car.city, place, unit ?? "mi");
-  const seats = car.seats ? `${car.seats} seats` : "";
+  const seats = seatsLabel(car.seats);
   return (
     <Card
       title={title}

@@ -130,3 +130,9 @@ export function regionName(code: string | null | undefined, country?: string | n
 export function cityRegion(city: string, state: string, country?: string | null): string {
   return [city, regionName(state, country)].filter(Boolean).join(", ");
 }
+
+/** "1 seat", "4 seats"; empty when unknown. */
+export function seatsLabel(seats: number | null | undefined): string {
+  if (!seats) return "";
+  return `${seats} ${seats === 1 ? "seat" : "seats"}`;
+}

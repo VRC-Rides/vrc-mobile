@@ -115,3 +115,8 @@ test("swiping the photo row moves to the next photo and updates the count", () =
   fireEvent(row, "momentumScrollEnd", { nativeEvent: { contentOffset: { x } } });
   expect(screen.getByText("2 / 3")).toBeTruthy();
 });
+
+test("one seat reads in the singular", () => {
+  render(<CarCard car={car({ seats: 1 })} onPress={jest.fn()} />);
+  expect(screen.getByText("Manual, 1 seat")).toBeTruthy();
+});
