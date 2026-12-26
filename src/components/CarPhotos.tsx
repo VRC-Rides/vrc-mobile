@@ -20,7 +20,8 @@ interface Props {
 /**
  * A row of photos you swipe or step through with the arrows. The arrows and the "2 / 4" count are always shown
  * (this is a touch screen). The first photo loads at once; the next one loads when it is the next to be shown.
- * The whole car is shown (contain) on a plain background.
+ * The photo fills its 3 to 2 frame (cover), centered, so a 4 to 3 photo loses only a little at the top and bottom.
+ * The full-screen viewer shows the whole photo.
  */
 export function CarPhotos({ photos, label, onOpen, height, width: fixedWidth, index }: Props): JSX.Element {
   const styles = useStyles();
@@ -78,7 +79,7 @@ export function CarPhotos({ photos, label, onOpen, height, width: fixedWidth, in
             style={{ width, height: h }}
           >
             {Math.abs(i - page) <= 1 ? (
-              <Image source={{ uri: item }} resizeMode="contain" style={{ width, height: h }} />
+              <Image source={{ uri: item }} resizeMode="cover" style={{ width, height: h }} />
             ) : null}
           </Pressable>
         )}

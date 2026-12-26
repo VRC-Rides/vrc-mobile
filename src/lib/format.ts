@@ -1,3 +1,5 @@
+import type { EraFacet } from "@/api/vrc";
+
 /** Money, date and status formatting. Currency always comes from the API (USD or CAD). */
 
 export function money(amount: string | number | null | undefined, currency = "USD"): string {
@@ -74,12 +76,16 @@ export const BOOKING_STATUS: Record<
   canceled: { label: "Canceled", tone: "default" },
 };
 
-export const ERA_LABEL: Record<string, string> = {
-  vintage: "Vintage (before 1946)",
-  classic: "Classic (1946 to 1979)",
-  retro: "Retro (1980 to 2000)",
-  modern: "Modern",
-};
+/**
+ * The eras, as the backend defines them (vrcrides/geo.py ERAS). Search results come with the same
+ * list and counts; this copy is only the fallback while they load.
+ */
+export const ERAS: EraFacet[] = [
+  { code: "vintage", label: "Vintage", years: "Before 1946", year_min: null, year_max: 1945 },
+  { code: "classic", label: "Classic", years: "1946 to 1979", year_min: 1946, year_max: 1979 },
+  { code: "retro", label: "Retro", years: "1980 to 2000", year_min: 1980, year_max: 2000 },
+  { code: "modern", label: "Modern", years: "2001 and newer", year_min: 2001, year_max: null },
+];
 
 export const POLICY_TEXT: Record<string, string> = {
   flexible: "Flexible: full refund until 24 hours before pickup, then 50%. No refund after pickup.",

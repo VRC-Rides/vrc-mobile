@@ -76,7 +76,7 @@ const useStyles = makeStyles((t) => ({
   cell: { flex: 1, gap: t.spacing.xs },
   label: { ...t.typography.smallStrong, color: palette.text },
   box: {
-    minHeight: t.controlTall,
+    height: t.controlTall,
     borderWidth: 1,
     borderColor: palette.borderStrong,
     borderRadius: t.radius.md,
