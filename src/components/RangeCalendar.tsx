@@ -83,6 +83,8 @@ export function RangeCalendar({ visible, start, end, onDone, onClose, busy = [],
     const d = new Date(Date.UTC(ty, tm - 1 + i, 1));
     return { year: d.getUTCFullYear(), month: d.getUTCMonth() };
   });
+  // The key only appears when a shown day is booked.
+  const anyBooked = months.some((m) => dayList(m.year, m.month).some((day) => day !== null && blocked.has(day)));
   const cell = Math.floor((t.width - 2 * t.gutter) / 7);
   const days = from && to ? daysBetween(from, to) : 0;
 
@@ -103,10 +105,12 @@ export function RangeCalendar({ visible, start, end, onDone, onClose, busy = [],
           </Pressable>
         </View>
         <Text style={styles.hint}>{!from || to ? "Choose the pickup day." : "Now choose the return day."}</Text>
-        <View style={styles.key}>
-          <View style={[styles.swatch, { backgroundColor: palette.dangerBg }]} />
-          <Text style={styles.keyText}>Booked</Text>
-        </View>
+        {anyBooked ? (
+          <View style={styles.key}>
+            <View style={[styles.swatch, { backgroundColor: palette.dangerBg }]} />
+            <Text style={styles.keyText}>Booked</Text>
+          </View>
+        ) : null}
         <View style={[styles.weekRow, { paddingHorizontal: t.gutter }]}>
           {WEEKDAYS.map((d) => (
             <Text key={d} style={[styles.weekday, { width: cell }]}>

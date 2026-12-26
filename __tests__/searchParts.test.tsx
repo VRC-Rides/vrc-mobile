@@ -115,7 +115,7 @@ describe("search words and queries", () => {
   });
 
   test("summary line and tags", () => {
-    expect(filterSummary({ ...NO_FILTERS, city: "Boise", start: "2031-03-04", end: "2031-03-07" })).toBe("Boise · Mar 4 – Mar 7 · Any make");
+    expect(filterSummary({ ...NO_FILTERS, city: "Boise", start: "2031-03-04", end: "2031-03-07" })).toBe("Boise, Mar 4 – Mar 7, Any make");
     const tags = activeTags({ ...NO_FILTERS, make: "Ford", transmission: "manual", yearMax: "1969" });
     expect(tags.map((t) => t.label)).toEqual(["Ford", "1969 or older", "Manual"]);
     expect(removeKeys({ ...NO_FILTERS, start: "a", end: "b" }, ["start_date", "end_date"]).start).toBe("");
@@ -152,11 +152,11 @@ describe("Where list", () => {
 describe("filter sheet", () => {
   test("Show N cars is the live total for the sheet's choices", async () => {
     mockRun.mockReset();
-    mockRun.mockImplementation(async (_m: string, q: Record<string, string>) => base({ total: q.transmission === "manual" ? 2 : 9, makes: [{ make: "Ford", count: 2 }] }));
+    mockRun.mockImplementation(async (_m: string, q: Record<string, string>) => base({ total: q.transmission === "manual" ? 2 : 9, makes: [{ make: "Ford", count: 2 }], facets: { era: [], year: [], price: [], transmission: [{ value: "automatic", label: "Automatic", count: 7 }, { value: "manual", label: "Manual", count: 2 }] } }));
     const onApply = jest.fn();
     render(<FilterSheet visible filters={NO_FILTERS} unit="mi" onApply={onApply} onClose={jest.fn()} />);
     await waitFor(() => expect(screen.getByText("Show 9 cars")).toBeTruthy());
-    fireEvent.press(screen.getByText("Manual"));
+    fireEvent.press(await screen.findByText("Manual (2)"));
     await waitFor(() => expect(screen.getByText("Show 2 cars")).toBeTruthy());
     fireEvent.press(screen.getByText("Show 2 cars"));
     expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ transmission: "manual" }));

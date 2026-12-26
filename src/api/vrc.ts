@@ -493,6 +493,28 @@ export interface PlaceSuggestion {
   count: number;
   kind: "city" | "town" | "postal" | "state";
 }
+export interface EraFacet {
+  code: string;
+  label: string;
+  years: string;
+  year_min: number | null;
+  year_max: number | null;
+  count?: number;
+}
+export interface RangeFacet {
+  label: string;
+  year_min?: number;
+  year_max?: number;
+  price_min?: string;
+  price_max?: string;
+  count: number;
+}
+export interface SearchFacets {
+  era: EraFacet[];
+  year: RangeFacet[];
+  price: RangeFacet[];
+  transmission: { value: string; label: string; count: number }[];
+}
 export interface SearchSummary {
   mode: "rent" | "buy";
   total: number;
@@ -501,6 +523,10 @@ export interface SearchSummary {
   terms: string[];
   makes: { make: string; count: number }[];
   cities: { city: string; state: string; country: string; count: number }[];
+  /** The proper name of the make searched ("Chevrolet" for "chevy"), or null. */
+  make_label?: string | null;
+  /** Choices for era, year, price and transmission, from the cars listed, each with its count. */
+  facets?: SearchFacets;
   help?: SearchHelp;
 }
 export const placesApi = {

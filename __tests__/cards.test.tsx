@@ -79,7 +79,7 @@ test("the card shows name, price, place, gearbox and seats, with a save heart", 
   render(<CarCard car={car()} onPress={jest.fn()} />);
   expect(screen.getByText("1966 Ford Mustang")).toBeTruthy();
   expect(screen.getByText("Boise, ID")).toBeTruthy();
-  expect(screen.getByText("Manual · 4 seats")).toBeTruthy();
+  expect(screen.getByText("Manual, 4 seats")).toBeTruthy();
   expect(screen.getByLabelText("Save 1966 Ford Mustang")).toBeTruthy();
 });
 
@@ -90,7 +90,7 @@ test("a car for sale shows its mileage", () => {
     images: [{ id: 1, url: "http://x/1.webp", position: 1 }],
   } as unknown as SaleListing;
   render(<ListingCard listing={l} onPress={jest.fn()} />);
-  expect(screen.getByText("Automatic · 61,000 mi")).toBeTruthy();
+  expect(screen.getByText("Automatic, 61,000 mi")).toBeTruthy();
   expect(screen.queryByLabelText("Next photo")).toBeNull();
 });
 

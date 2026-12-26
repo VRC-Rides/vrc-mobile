@@ -94,17 +94,17 @@ export function shortRange(start: string, end: string): string {
   return start ? shortDay(start) : "";
 }
 
-/** One line for the search box on Explore: "Boise · Mar 4 – Mar 7 · Any make". */
-export function filterSummary(f: Filters): string {
+/** One line for the search box on Explore: "Boise, Mar 4 – Mar 7, Any make". `makeLabel` is the make's proper name. */
+export function filterSummary(f: Filters, makeLabel?: string | null): string {
   const parts: string[] = [f.city.trim() || "Anywhere"];
   if (f.mode === "rent") {
     parts.push(f.start && f.end ? shortRange(f.start, f.end) : "Any dates");
-    parts.push(f.make || "Any make");
+    parts.push(makeLabel || f.make || "Any make");
   } else {
-    parts.push(f.q.trim() || f.make || "Any make or model");
+    parts.push(f.q.trim() || makeLabel || f.make || "Any make or model");
     if (f.maxPrice.trim()) parts.push(`Up to $${Number(f.maxPrice).toLocaleString("en-US")}`);
   }
-  return parts.join(" · ");
+  return parts.join(", ");
 }
 
 const cap = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
@@ -117,10 +117,10 @@ export interface Tag {
 }
 
 /** The choices made in the filter sheet or the search box, as removable tags. */
-export function activeTags(f: Filters, unit: "mi" | "km" = "mi"): Tag[] {
+export function activeTags(f: Filters, unit: "mi" | "km" = "mi", makeLabel?: string | null): Tag[] {
   const tags: Tag[] = [];
   const cur = unit === "km" ? "CA$" : "$";
-  if (f.make) tags.push({ key: "make", label: f.make, clear: { make: "" } });
+  if (f.make) tags.push({ key: "make", label: makeLabel || f.make, clear: { make: "" } });
   if (f.mode === "buy" && f.q.trim()) tags.push({ key: "q", label: f.q.trim(), clear: { q: "" } });
   if (f.yearMin || f.yearMax) {
     const label = f.yearMin && f.yearMax ? `${f.yearMin} to ${f.yearMax}` : f.yearMin ? `${f.yearMin} or newer` : `${f.yearMax} or older`;

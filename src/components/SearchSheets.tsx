@@ -3,9 +3,10 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { searchApi, type SearchSummary } from "@/api/vrc";
+import { searchApi, type SearchFacets, type SearchSummary } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/UI";
+import { ERAS } from "@/lib/format";
 import { NO_FILTERS, defaultRadiusKm, filterQuery, radiusChoices, type Filters } from "@/lib/filters";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
@@ -167,38 +168,6 @@ export function SortSheet({ visible, value, onPick, onClose }: { visible: boolea
   );
 }
 
-const ERAS = [
-  { value: "", label: "Any" },
-  { value: "vintage", label: "Vintage" },
-  { value: "classic", label: "Classic" },
-  { value: "retro", label: "Retro" },
-];
-const GEARBOXES = [
-  { value: "", label: "Any" },
-  { value: "automatic", label: "Automatic" },
-  { value: "manual", label: "Manual" },
-];
-const YEARS: { label: string; min: string; max: string }[] = [
-  { label: "Before 1960", min: "", max: "1959" },
-  { label: "1960s", min: "1960", max: "1969" },
-  { label: "1970s", min: "1970", max: "1979" },
-  { label: "1980s and newer", min: "1980", max: "" },
-];
-
-function priceChoices(rent: boolean): { label: string; min: string; max: string }[] {
-  return rent
-    ? [
-        { label: "Under 100", min: "", max: "99" },
-        { label: "100 to 200", min: "100", max: "200" },
-        { label: "Over 200", min: "201", max: "" },
-      ]
-    : [
-        { label: "Under 20,000", min: "", max: "19999" },
-        { label: "20,000 to 50,000", min: "20000", max: "50000" },
-        { label: "Over 50,000", min: "50001", max: "" },
-      ];
-}
-
 /** Make, year, price, gearbox, era, instant book and distance. The button shows how many cars match right now. */
 export function FilterSheet({ visible, filters, unit, onApply, onClose }: {
   visible: boolean;
@@ -211,6 +180,7 @@ export function FilterSheet({ visible, filters, unit, onApply, onClose }: {
   const [draft, setDraft] = useState<Filters>(filters);
   const [total, setTotal] = useState<number | null>(null);
   const [makes, setMakes] = useState<SearchSummary["makes"]>([]);
+  const [facets, setFacets] = useState<SearchFacets | null>(null);
   const set = (patch: Partial<Filters>): void => setDraft((d) => ({ ...d, ...patch }));
   const rent = draft.mode === "rent";
   const cur = unit === "km" ? "CA$" : "$";
@@ -231,6 +201,7 @@ export function FilterSheet({ visible, filters, unit, onApply, onClose }: {
           if (!alive) return;
           setTotal(r.total);
           setMakes(r.makes);
+          setFacets(r.facets ?? null);
         })
         .catch(() => alive && setTotal(null));
     }, 250);
@@ -293,9 +264,11 @@ export function FilterSheet({ visible, filters, unit, onApply, onClose }: {
         { label: "To", value: draft.yearMax, on: (v) => set({ yearMax: v }) },
       )}
       <View style={styles.chips}>
-        {YEARS.map((y) => (
-          <Chip key={y.label} label={y.label} selected={draft.yearMin === y.min && draft.yearMax === y.max} onPress={() => set({ yearMin: y.min, yearMax: y.max })} />
-        ))}
+        {(facets?.year ?? []).map((y) => {
+          const min = String(y.year_min ?? "");
+          const max = String(y.year_max ?? "");
+          return <Chip key={y.label} label={`${y.label} (${y.count})`} selected={draft.yearMin === min && draft.yearMax === max} onPress={() => set({ yearMin: min, yearMax: max })} />;
+        })}
       </View>
 
       <Text style={styles.group}>{rent ? `Price a day (${cur})` : `Price (${cur})`}</Text>
@@ -304,22 +277,26 @@ export function FilterSheet({ visible, filters, unit, onApply, onClose }: {
         { label: "To", value: draft.maxPrice, on: (v) => set({ maxPrice: v }) },
       )}
       <View style={styles.chips}>
-        {priceChoices(rent).map((p) => (
-          <Chip key={p.label} label={p.label} selected={draft.priceMin === p.min && draft.maxPrice === p.max} onPress={() => set({ priceMin: p.min, maxPrice: p.max })} />
-        ))}
+        {(facets?.price ?? []).map((p) => {
+          const min = p.price_min ?? "";
+          const max = p.price_max ?? "";
+          return <Chip key={p.label} label={`${p.label} (${p.count})`} selected={draft.priceMin === min && draft.maxPrice === max} onPress={() => set({ priceMin: min, maxPrice: max })} />;
+        })}
       </View>
 
       <Text style={styles.group}>Transmission</Text>
       <View style={styles.chips}>
-        {GEARBOXES.map((g) => (
-          <Chip key={g.value || "any"} label={g.label} selected={draft.transmission === g.value} onPress={() => set({ transmission: g.value })} />
+        <Chip label="Any" selected={!draft.transmission} onPress={() => set({ transmission: "" })} />
+        {(facets?.transmission ?? []).map((g) => (
+          <Chip key={g.value} label={`${g.label} (${g.count})`} selected={draft.transmission === g.value} onPress={() => set({ transmission: g.value })} />
         ))}
       </View>
 
       <Text style={styles.group}>Era</Text>
       <View style={styles.chips}>
-        {ERAS.map((e) => (
-          <Chip key={e.value || "any"} label={e.label} selected={draft.era === e.value} onPress={() => set({ era: e.value })} />
+        <Chip label="Any" selected={!draft.era} onPress={() => set({ era: "" })} />
+        {(facets?.era ?? ERAS).map((e) => (
+          <Chip key={e.code} label={`${e.label}, ${e.years}${e.count != null ? ` (${e.count})` : ""}`} selected={draft.era === e.code} onPress={() => set({ era: e.code })} />
         ))}
       </View>
 

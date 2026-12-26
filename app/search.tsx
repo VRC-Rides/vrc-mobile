@@ -50,7 +50,7 @@ const useStyles = makeStyles((t) => ({
   },
   label: { ...t.typography.smallStrong, color: palette.text, marginBottom: t.spacing.xs },
   box: {
-    minHeight: t.controlTall,
+    height: t.controlTall,
     borderWidth: 1,
     borderColor: palette.borderStrong,
     borderRadius: t.radius.md,
@@ -101,6 +101,7 @@ export default function SearchScreen(): JSX.Element {
   const [lists, setLists] = useState<Pick<SearchSummary, "cities" | "makes">>({ cities: [], makes: [] });
   const [open, setOpen] = useState<"where" | "make" | null>(null);
   const [focus, setFocus] = useState(false);
+  const [makeName, setMakeName] = useState<string | null>(null);
   const set = (patch: Partial<Filters>): void => setF((prev) => ({ ...prev, ...patch }));
   const rent = f.mode === "rent";
   const suggestPlaces = useCallback(
@@ -119,6 +120,22 @@ export default function SearchScreen(): JSX.Element {
       alive = false;
     };
   }, [f.mode]);
+
+  // A make typed as a nickname shows as its proper name.
+  useEffect(() => {
+    let alive = true;
+    if (!f.make) {
+      setMakeName(null);
+      return;
+    }
+    searchApi
+      .run(f.mode, { make: f.make })
+      .then((r) => alive && setMakeName(r.make_label ?? null))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [f.make, f.mode]);
 
   function show(): void {
     router.dismissTo({ pathname: "/(tabs)/explore", params: { f: JSON.stringify(f) } });
@@ -161,7 +178,7 @@ export default function SearchScreen(): JSX.Element {
                 end={f.end}
                 onChange={(start, end) => set({ start, end: end > start ? end : addDays(start, 1) })}
               />
-              <SelectField label="Make" value={f.make} placeholder="Any make" onPress={() => setOpen("make")} />
+              <SelectField label="Make" value={makeName || f.make} placeholder="Any make" onPress={() => setOpen("make")} />
             </>
           ) : (
             <View>

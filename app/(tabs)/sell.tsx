@@ -132,7 +132,7 @@ export default function SellScreen(): JSX.Element {
 
         {!(user && loading && !data) && !hasAny ? (
           <>
-            <Image source={require("../../assets/sell-car.webp")} style={[styles.hero, { height: Math.min(t.width, t.px(46)) / HERO_RATIO }]} resizeMode="contain" accessibilityLabel="A cream 1962 Lincoln Continental sedan" />
+            {!hasAny ? <Image source={require("../../assets/sell-car.webp")} style={[styles.hero, { height: Math.min(t.width, t.px(46)) / HERO_RATIO }]} resizeMode="cover" accessibilityLabel="A cream 1962 Lincoln Continental sedan" /> : null}
             <View style={[styles.pad, styles.choices]}>
               <View style={styles.choice}>
                 <Text style={styles.h2}>Sell your car</Text>
