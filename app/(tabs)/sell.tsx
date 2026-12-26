@@ -27,6 +27,8 @@ const useStyles = makeStyles((t) => ({
   offers: { paddingHorizontal: t.gutter, gap: t.spacing.md },
   choices: { flexDirection: "row", flexWrap: "wrap", columnGap: t.px(2), rowGap: t.px(1.4) },
   choice: { flexGrow: 1, flexBasis: t.px(18) },
+  addRow: { flexDirection: "row", flexWrap: "wrap", gap: t.spacing.sm },
+  addButton: { flexGrow: 1, flexBasis: t.px(18) },
 }));
 
 interface Mine {
@@ -75,6 +77,24 @@ export default function SellScreen(): JSX.Element {
 
         {user && hasAny && data ? (
           <>
+            <View style={[styles.pad, styles.addRow]}>
+              <View style={styles.addButton}>
+                <Button label="List another car for rent" variant="secondary" onPress={toRent} />
+              </View>
+              <View style={styles.addButton}>
+                <Button label="List another car for sale" variant="secondary" onPress={toSell} />
+              </View>
+            </View>
+            {data.offers.length ? (
+              <>
+                <Text style={styles.sectionHead}>Offers received</Text>
+                <View style={styles.offers}>
+                  {data.offers.map((o) => (
+                    <OfferCard key={o.id} o={o} onChange={reload} />
+                  ))}
+                </View>
+              </>
+            ) : null}
             {data.cars.length ? (
               <>
                 <Text style={styles.sectionHead}>Your cars</Text>
@@ -107,22 +127,12 @@ export default function SellScreen(): JSX.Element {
                 </View>
               </>
             ) : null}
-            {data.offers.length ? (
-              <>
-                <Text style={styles.sectionHead}>Offers received</Text>
-                <View style={styles.offers}>
-                  {data.offers.map((o) => (
-                    <OfferCard key={o.id} o={o} onChange={reload} />
-                  ))}
-                </View>
-              </>
-            ) : null}
           </>
         ) : null}
 
-        {!(user && loading && !data) ? (
+        {!(user && loading && !data) && !hasAny ? (
           <>
-            {!hasAny ? <Image source={require("../../assets/sell-car.webp")} style={[styles.hero, { height: Math.min(t.width, t.px(46)) / HERO_RATIO }]} resizeMode="contain" accessibilityLabel="A cream 1962 Lincoln Continental sedan" /> : null}
+            <Image source={require("../../assets/sell-car.webp")} style={[styles.hero, { height: Math.min(t.width, t.px(46)) / HERO_RATIO }]} resizeMode="contain" accessibilityLabel="A cream 1962 Lincoln Continental sedan" />
             <View style={[styles.pad, styles.choices]}>
               <View style={styles.choice}>
                 <Text style={styles.h2}>Sell your car</Text>

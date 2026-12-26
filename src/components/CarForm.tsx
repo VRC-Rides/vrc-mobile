@@ -4,6 +4,7 @@ import { Text, View } from "react-native";
 import { cars, type CarPayload, type OwnerVehicle } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
+import { TownSuggest } from "@/components/TownSuggest";
 import { Choice, ErrorText, Segmented, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { makeStyles } from "@/theme/tokens";
@@ -153,6 +154,7 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
   const styles = useStyles();
   const [d, setD] = useState<CarDraft>(initial);
   const set = (patch: Partial<CarDraft>): void => setD((x) => ({ ...x, ...patch }));
+  const [lookup, setLookup] = useState<{ field: "city" | "zip"; text: string }>({ field: "city", text: "" });
   const action = useAction();
   const regions = useLoad(() => cars.regions(), []);
   const codes = regions.data?.[d.country]?.map((r) => r.code);
@@ -168,7 +170,7 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
   return (
     <View style={styles.form}>
       <Text style={ui.h3}>Your car</Text>
-      <TextField label="Year" value={d.year} onChangeText={(v) => set({ year: v })} keyboardType="number-pad" maxLength={4} placeholder="Choose" />
+      <TextField label="Year" value={d.year} onChangeText={(v) => set({ year: v })} keyboardType="number-pad" maxLength={4} placeholder="1964" />
       <TextField label="Make" value={d.make} onChangeText={(v) => set({ make: v })} placeholder="Chevrolet" />
       <TextField label="Model" value={d.model} onChangeText={(v) => set({ model: v })} placeholder="Corvette" />
       <TextField label="Trim (optional)" value={d.trim} onChangeText={(v) => set({ trim: v })} />
@@ -214,14 +216,35 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
         maxLength={2}
         placeholder={d.country === "CA" ? "ON" : "ID"}
       />
-      <TextField label="City" value={d.city} onChangeText={(v) => set({ city: v })} />
+      <TextField
+        label="City"
+        value={d.city}
+        onChangeText={(v) => {
+          set({ city: v });
+          setLookup({ field: "city", text: v });
+        }}
+        helper="Start typing and pick your town from the list."
+      />
+      {lookup.field === "city" ? (
+        <TownSuggest query={lookup.text} country={d.country} onPick={(t) => set({ city: t.city, state: t.state })} />
+      ) : null}
       <TextField
         label={d.country === "CA" ? "Postal code" : "ZIP code"}
         value={d.postal_code}
-        onChangeText={(v) => set({ postal_code: v })}
+        onChangeText={(v) => {
+          set({ postal_code: v });
+          setLookup({ field: "zip", text: v });
+        }}
         autoCapitalize="characters"
         helper="Private."
       />
+      {lookup.field === "zip" ? (
+        <TownSuggest
+          query={lookup.text}
+          country={d.country}
+          onPick={(t) => set({ city: t.city, state: t.state, postal_code: t.postal ?? d.postal_code })}
+        />
+      ) : null}
       <TextField
         label="Pickup address"
         value={d.address_line}

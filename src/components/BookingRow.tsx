@@ -2,7 +2,7 @@ import { Pressable, Text, View } from "react-native";
 
 import type { Booking } from "@/api/vrc";
 import { Badge } from "@/components/UI";
-import { localDate, money } from "@/lib/format";
+import { bookingBadgeLabel, localDate, money } from "@/lib/format";
 import { makeStyles, palette } from "@/theme/tokens";
 
 const useStyles = makeStyles((t) => ({
@@ -31,7 +31,7 @@ export function BookingRow({ b, onPress }: { b: Booking; onPress: () => void }):
         {b.viewer_role === "owner" ? <Text style={styles.meta}>Renter: {b.renter_name}</Text> : null}
       </View>
       <View style={styles.right}>
-        <Badge status={b.status} />
+        <Badge status={b.status} label={bookingBadgeLabel(b)} />
         <Text style={styles.amount}>{money(b.total_amount, b.currency)}</Text>
       </View>
     </Pressable>

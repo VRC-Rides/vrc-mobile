@@ -25,6 +25,7 @@ export function TextField({
       <Text style={styles.label}>{label}</Text>
       <TextInput
         placeholderTextColor={palette.textMuted}
+        accessibilityLabel={label}
         {...inputProps}
         onFocus={(e) => {
           setFocused(true);

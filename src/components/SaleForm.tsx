@@ -4,6 +4,7 @@ import { Text, View } from "react-native";
 import { market, type OwnerSaleListing, type SalePayload } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
+import { TownSuggest } from "@/components/TownSuggest";
 import { Choice, ErrorText, Segmented, useUi } from "@/components/UI";
 import { useAction } from "@/hooks/useLoad";
 import { makeStyles } from "@/theme/tokens";
@@ -115,6 +116,7 @@ export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): J
   const styles = useStyles();
   const [d, setD] = useState<SaleDraft>(initial);
   const set = (patch: Partial<SaleDraft>): void => setD((x) => ({ ...x, ...patch }));
+  const [lookup, setLookup] = useState("");
   const action = useAction();
   const currency = d.country === "CA" ? "CAD" : "USD";
 
@@ -128,7 +130,7 @@ export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): J
 
   return (
     <View style={styles.form}>
-      <TextField label="Year" value={d.year} onChangeText={(v) => set({ year: v })} keyboardType="number-pad" maxLength={4} placeholder="Choose" />
+      <TextField label="Year" value={d.year} onChangeText={(v) => set({ year: v })} keyboardType="number-pad" maxLength={4} placeholder="1964" />
       <TextField label="Make" value={d.make} onChangeText={(v) => set({ make: v })} />
       <TextField label="Model" value={d.model} onChangeText={(v) => set({ model: v })} />
       <TextField label={`Asking price (${currency})`} value={d.asking_price} onChangeText={(v) => set({ asking_price: v })} keyboardType="decimal-pad" />
@@ -160,7 +162,16 @@ export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): J
         onChange={(v) => set({ country: v })}
       />
       <TextField label="State / province (2 letters)" value={d.state} onChangeText={(v) => set({ state: v.toUpperCase() })} maxLength={2} autoCapitalize="characters" />
-      <TextField label="City" value={d.city} onChangeText={(v) => set({ city: v })} />
+      <TextField
+        label="City"
+        value={d.city}
+        onChangeText={(v) => {
+          set({ city: v });
+          setLookup(v);
+        }}
+        helper="Start typing and pick your town from the list."
+      />
+      <TownSuggest query={lookup} country={d.country} onPick={(t) => set({ city: t.city, state: t.state })} />
       <TextField label="Mileage" value={d.mileage} onChangeText={(v) => set({ mileage: v })} keyboardType="number-pad" />
       <Choice
         label="Transmission"

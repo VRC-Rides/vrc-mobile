@@ -37,6 +37,11 @@ export function addDays(day: string, n: number): string {
   return isoDay(d);
 }
 
+/** What a booking's badge says to the person looking at it: an owner is asked to answer, not told to wait. */
+export function bookingBadgeLabel(b: { status: string; viewer_role?: string | null }): string | undefined {
+  return b.status === "requested" && b.viewer_role === "owner" ? "Needs your answer" : undefined;
+}
+
 export const BOOKING_STATUS: Record<
   string,
   { label: string; tone: "default" | "success" | "warning" | "danger" }

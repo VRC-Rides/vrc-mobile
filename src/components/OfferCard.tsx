@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
 import { market, type Offer } from "@/api/vrc";
 import { Button } from "@/components/Button";
@@ -20,10 +20,25 @@ export function OfferCard({ o, onChange }: { o: Offer; onChange: () => void }): 
   const ui = useUi();
   const styles = useStyles();
   const [counter, setCounter] = useState("");
+  const [counterError, setCounterError] = useState<string | null>(null);
   const action = useAction();
   const act = async (fn: () => Promise<unknown>) => {
     if (await action.run(fn)) onChange();
   };
+  const sendCounter = (): void => {
+    const amount = counter.trim();
+    if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
+      setCounterError(`Enter an amount in ${o.currency === "CAD" ? "Canadian " : ""}dollars, like 14200.`);
+      return;
+    }
+    setCounterError(null);
+    void act(() => market.counter(o.id, amount, ""));
+  };
+  const confirmAccept = (): void =>
+    Alert.alert("Accept this offer?", `${money(o.amount, o.currency)} for ${o.listing_title}. This cannot be undone.`, [
+      { text: "Not yet", style: "cancel" },
+      { text: "Accept offer", onPress: () => void act(() => market.respond(o.id, "accept")) },
+    ]);
   const mineToWithdraw = o.status === "pending" && o.made_by === o.viewer_party;
   return (
     <Card>
@@ -47,18 +62,27 @@ export function OfferCard({ o, onChange }: { o: Offer; onChange: () => void }): 
       ) : null}
       {o.can_respond ? (
         <>
-          <Button label="Accept" loading={action.busy} onPress={() => act(() => market.respond(o.id, "accept"))} />
+          <Button label="Accept" loading={action.busy} onPress={confirmAccept} />
           <View style={styles.counter}>
             <View style={styles.flex}>
-              <TextField label="Counter-offer" value={counter} onChangeText={setCounter} keyboardType="decimal-pad" />
+              <TextField
+                label="Counter-offer"
+                value={counter}
+                onChangeText={(v) => {
+                  setCounter(v);
+                  setCounterError(null);
+                }}
+                keyboardType="decimal-pad"
+              />
             </View>
-            <Button label="Counter" variant="secondary" onPress={() => act(() => market.counter(o.id, counter, ""))} />
+            <Button label="Counter" variant="secondary" onPress={sendCounter} />
           </View>
+          <ErrorText message={counterError} />
           <Button label="Decline" variant="ghost" onPress={() => act(() => market.respond(o.id, "decline"))} />
         </>
       ) : null}
       {mineToWithdraw ? (
-        <Button label="Withdraw offer" variant="ghost" onPress={() => act(() => market.respond(o.id, "withdraw"))} />
+        <Button label={o.made_by === "seller" ? "Withdraw counter-offer" : "Withdraw offer"} variant="ghost" onPress={() => act(() => market.respond(o.id, "withdraw"))} />
       ) : null}
       <ErrorText message={action.error} />
     </Card>

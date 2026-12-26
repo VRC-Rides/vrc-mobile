@@ -8,6 +8,7 @@ jest.mock("expo-router", () => {
     useGlobalSearchParams: () => route.params,
     useFocusEffect: () => undefined,
     Link: ({ children }: { children: unknown }) => children,
+    Stack: { Screen: () => null },
   };
 });
 

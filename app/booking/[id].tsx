@@ -1,6 +1,6 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { RefreshControl, ScrollView, Text } from "react-native";
+import { Alert, RefreshControl, ScrollView, Text } from "react-native";
 
 import { bookings, inbox, type Booking, type Requirements } from "@/api/vrc";
 import { Button } from "@/components/Button";
@@ -11,7 +11,7 @@ import { TextField } from "@/components/TextField";
 import { CancelPanel, ChecksPanel, ReviewPanel } from "@/components/TripActions";
 import { Badge, Card, ErrorText, Line, Loading, Notice, Title, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { localDate, money } from "@/lib/format";
+import { bookingBadgeLabel, localDate, money } from "@/lib/format";
 import { makeStyles, palette } from "@/theme/tokens";
 
 /** One trip page for both sides: the renter and the car's owner. */
@@ -33,6 +33,26 @@ export default function BookingScreen(): JSX.Element {
 
   const owner = b.viewer_role === "owner";
   const blockers = req?.blockers ?? [];
+  const answering = owner && b.status === "requested";
+
+  const messageOther = async (): Promise<void> => {
+    const c = await action.run(() => inbox.start({ booking: b.id }));
+    if (c) router.push({ pathname: "/messages/[id]", params: { id: String(c.id) } });
+  };
+  const confirmAccept = (): void =>
+    Alert.alert("Accept this request?", `${b.renter_name} will be asked to pay ${money(b.total_amount, b.currency)}.`, [
+      { text: "Not yet", style: "cancel" },
+      { text: "Accept request", onPress: async () => (await action.run(() => bookings.accept(b.id))) && reload() },
+    ]);
+  const confirmDecline = (): void =>
+    Alert.alert("Decline this request?", `${b.renter_name} will be told it was declined. This cannot be undone.`, [
+      { text: "Keep request", style: "cancel" },
+      {
+        text: "Decline request",
+        style: "destructive",
+        onPress: async () => (await action.run(() => bookings.decline(b.id, declineReason.trim()))) && reload(),
+      },
+    ]);
 
   return (
     <ScrollView
@@ -40,8 +60,9 @@ export default function BookingScreen(): JSX.Element {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} />}
     >
+      <Stack.Screen options={{ title: answering ? "Booking request" : "Trip" }} />
       <Title>{b.vehicle_name}</Title>
-      <Badge status={b.status} />
+      <Badge status={b.status} label={bookingBadgeLabel(b)} />
       <Card>
         <Line label="Pickup" value={localDate(b.start_at, b.timezone, true)} />
         <Line label="Return" value={localDate(b.end_at, b.timezone, true)} />
@@ -101,41 +122,29 @@ export default function BookingScreen(): JSX.Element {
         </Card>
       ) : null}
 
-      {owner && b.status === "requested" ? (
+      {answering ? (
         <Card>
           <Text style={ui.h3}>Booking request</Text>
           <ErrorText message={action.error} />
-          <Button
-            label="Accept"
-            loading={action.busy}
-            onPress={async () => (await action.run(() => bookings.accept(b.id))) && reload()}
-          />
+          <Button label="Accept" loading={action.busy} onPress={confirmAccept} />
           <TextField label="Reason for declining (optional)" value={declineReason} onChangeText={setDeclineReason} />
-          <Button
-            label="Decline"
-            variant="secondary"
-            onPress={async () => (await action.run(() => bookings.decline(b.id, declineReason.trim()))) && reload()}
-          />
+          <Button label="Decline" variant="secondary" onPress={confirmDecline} />
+          <Button label="Message the renter" variant="ghost" onPress={messageOther} />
         </Card>
       ) : null}
 
       <ChecksPanel b={b} onDone={reload} />
       <ReviewPanel b={b} />
-      <CancelPanel b={b} onDone={reload} />
+      {answering ? null : <CancelPanel b={b} onDone={reload} />}
 
-      <Button
-        label={owner ? "Message the renter" : "Message the owner"}
-        variant="ghost"
-        onPress={async () => {
-          const c = await action.run(() => inbox.start({ booking: b.id }));
-          if (c) router.push({ pathname: "/messages/[id]", params: { id: String(c.id) } });
-        }}
-      />
+      {answering ? null : (
+        <Button label={owner ? "Message the renter" : "Message the owner"} variant="ghost" onPress={messageOther} />
+      )}
     </ScrollView>
   );
 }
 
 const useStyles = makeStyles((t) => ({
   page: { backgroundColor: palette.bg },
-  content: { padding: t.spacing.md, gap: t.spacing.md },
+  content: { padding: t.gutter, gap: t.spacing.md },
 }));

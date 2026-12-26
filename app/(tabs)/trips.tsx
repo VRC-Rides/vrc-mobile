@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 
 import { bookings, rows, type Booking } from "@/api/vrc";
@@ -40,9 +40,22 @@ function TripsList(): JSX.Element {
   const styles = useStyles();
   const router = useRouter();
   const [side, setSide] = useState<Side>("renter");
-  const { data, loading, error, reload } = useLoad<Booking[]>(async () => rows(await bookings.list({ as: side })), [side]);
-  useReloadOnFocus(reload);
-  const requests = side === "owner" ? (data ?? []).filter((b) => b.status === "requested").length : 0;
+  const { data, loading, error, reload } = useLoad<Booking[]>(async () => {
+    const list = rows(await bookings.list({ as: side }));
+    // Owners answer waiting requests first; the rest keep the order the server gave.
+    return side === "owner" ? [...list].sort((a, b) => Number(b.status === "requested") - Number(a.status === "requested")) : list;
+  }, [side]);
+  // Requests on my cars that wait for my answer, shown also on the Renting side so they are not missed.
+  const waiting = useLoad<number>(
+    async () => rows(await bookings.list({ as: "owner" })).filter((b) => b.status === "requested").length,
+    [],
+  );
+  const reloadWaiting = waiting.reload;
+  const reloadAll = useCallback(async () => {
+    await Promise.all([reload(), reloadWaiting()]);
+  }, [reload, reloadWaiting]);
+  useReloadOnFocus(reloadAll);
+  const requests = side === "owner" ? (data ?? []).filter((b) => b.status === "requested").length : waiting.data ?? 0;
 
   return (
     <View style={styles.root}>
@@ -68,8 +81,12 @@ function TripsList(): JSX.Element {
               />
               {requests ? (
                 <Notice tone="warning">
-                  {requests} request{requests === 1 ? "" : "s"} waiting for your answer. Requests expire after 24 hours.
+                  {requests} request{requests === 1 ? "" : "s"} waiting for your answer{side === "renter" ? " on your cars" : ""}. Requests
+                  expire after 24 hours.
                 </Notice>
+              ) : null}
+              {requests && side === "renter" ? (
+                <Button label={requests === 1 ? "See the request" : "See the requests"} variant="secondary" onPress={() => setSide("owner")} />
               ) : null}
             </View>
           }
