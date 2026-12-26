@@ -2,16 +2,18 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, RefreshControl, ScrollView, Text } from "react-native";
 
-import { bookings, inbox, type Booking, type Requirements } from "@/api/vrc";
+import { bookings, inbox, rows, type Booking, type Conversation, type Requirements } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { InsuranceProofForm } from "@/components/InsuranceProofForm";
 import { ErrorState } from "@/components/ErrorState";
 import { PriceLines } from "@/components/PriceLines";
 import { TextField } from "@/components/TextField";
 import { CancelPanel, ChecksPanel, ReviewPanel } from "@/components/TripActions";
+import { TripStages } from "@/components/TripStages";
 import { Badge, Card, ErrorText, Line, Loading, Notice, Title, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { bookingBadgeLabel, localDate, money } from "@/lib/format";
+import { nextStep } from "@/lib/tripStages";
 import { makeStyles, palette } from "@/theme/tokens";
 
 /** One trip page for both sides: the renter and the car's owner. */
@@ -25,6 +27,11 @@ export default function BookingScreen(): JSX.Element {
     async () => (b?.can_pay ? bookings.requirements(b.id) : null),
     [b?.id, b?.can_pay],
   );
+  // The thread about this trip, for the other person's name and the latest message.
+  const { data: thread } = useLoad<Conversation | null>(async () => {
+    const list = rows(await inbox.list());
+    return list.find((c) => c.subject.type === "booking" && c.subject.id === Number(id)) ?? null;
+  }, [id]);
   const [declineReason, setDeclineReason] = useState("");
   const action = useAction();
 
@@ -34,6 +41,8 @@ export default function BookingScreen(): JSX.Element {
   const owner = b.viewer_role === "owner";
   const blockers = req?.blockers ?? [];
   const answering = owner && b.status === "requested";
+  const otherFirst = (owner ? b.renter_name : thread?.other_party?.first_name ?? "").split(" ")[0] ?? "";
+  const next = nextStep(b, otherFirst);
 
   const messageOther = async (): Promise<void> => {
     const c = await action.run(() => inbox.start({ booking: b.id }));
@@ -63,10 +72,46 @@ export default function BookingScreen(): JSX.Element {
       <Stack.Screen options={{ title: answering ? "Booking request" : "Trip" }} />
       <Title>{b.vehicle_name}</Title>
       <Badge status={b.status} label={bookingBadgeLabel(b)} />
+      <TripStages b={b} />
+      {next.text ? (
+        <Card>
+          <Text style={ui.h3}>Next step</Text>
+          <Text style={ui.body}>{next.text}</Text>
+        </Card>
+      ) : null}
+      {b.can_pay ? (
+        <Card>
+          {blockers.length ? (
+            <>
+              <Notice tone="warning">Before paying: {blockers.join(" ")}</Notice>
+              <Button label="Add my driver license" variant="secondary" onPress={() => router.push("/settings/documents")} />
+              <InsuranceProofForm bookingId={b.id} onDone={reload} />
+            </>
+          ) : null}
+          <Button
+            label={`Pay ${money(b.total_amount, b.currency)}`}
+            disabled={blockers.length > 0}
+            onPress={() => router.push({ pathname: "/booking/payment", params: { bookingId: String(b.id) } })}
+          />
+        </Card>
+      ) : null}
+
+      {answering ? (
+        <Card>
+          <Text style={ui.h3}>Booking request</Text>
+          <ErrorText message={action.error} />
+          <Button label="Accept" loading={action.busy} onPress={confirmAccept} />
+          <TextField label="Reason for declining (optional)" value={declineReason} onChangeText={setDeclineReason} />
+          <Button label="Decline" variant="secondary" onPress={confirmDecline} />
+          <Button label="Message the renter" variant="ghost" onPress={messageOther} />
+        </Card>
+      ) : null}
+
       <Card>
         <Line label="Pickup" value={localDate(b.start_at, b.timezone, true)} />
         <Line label="Return" value={localDate(b.end_at, b.timezone, true)} />
-        <Line label={owner ? "Renter" : "City"} value={owner ? b.renter_name : b.city} />
+        <Line label="City" value={b.city} />
+        {otherFirst ? <Line label={owner ? "Renter" : "Owner"} value={otherFirst} /> : null}
         {b.expires_at && ["requested", "awaiting_payment"].includes(b.status) ? (
           <Text style={ui.muted}>
             {b.status === "requested" ? "Owner must answer by " : "Pay by "}
@@ -95,6 +140,24 @@ export default function BookingScreen(): JSX.Element {
         {Number(b.refund_amount) > 0 ? <Line label="Refunded" value={money(b.refund_amount, b.currency)} /> : null}
       </Card>
 
+      {thread ? (
+        <Card>
+          <Text style={ui.h3}>Messages</Text>
+          {thread.last_message ? (
+            <Text style={ui.body} numberOfLines={2}>
+              {thread.last_message}
+            </Text>
+          ) : (
+            <Text style={ui.muted}>No messages yet.</Text>
+          )}
+          <Button
+            label={thread.unread_count ? `Open conversation (${thread.unread_count} new)` : "Open conversation"}
+            variant="secondary"
+            onPress={() => router.push({ pathname: "/messages/[id]", params: { id: String(thread.id) } })}
+          />
+        </Card>
+      ) : null}
+
       {b.pickup && (b.pickup.address_line || b.pickup.pickup_instructions) ? (
         <Card>
           <Text style={ui.h3}>Pickup</Text>
@@ -102,34 +165,6 @@ export default function BookingScreen(): JSX.Element {
             {b.pickup.address_line} {b.pickup.postal_code}
           </Text>
           {b.pickup.pickup_instructions ? <Text style={ui.muted}>{b.pickup.pickup_instructions}</Text> : null}
-        </Card>
-      ) : null}
-
-      {b.can_pay ? (
-        <Card>
-          {blockers.length ? (
-            <>
-              <Notice tone="warning">Before paying: {blockers.join(" ")}</Notice>
-              <Button label="Add my driver license" variant="secondary" onPress={() => router.push("/settings/documents")} />
-              <InsuranceProofForm bookingId={b.id} onDone={reload} />
-            </>
-          ) : null}
-          <Button
-            label={`Pay ${money(b.total_amount, b.currency)}`}
-            disabled={blockers.length > 0}
-            onPress={() => router.push({ pathname: "/booking/payment", params: { bookingId: String(b.id) } })}
-          />
-        </Card>
-      ) : null}
-
-      {answering ? (
-        <Card>
-          <Text style={ui.h3}>Booking request</Text>
-          <ErrorText message={action.error} />
-          <Button label="Accept" loading={action.busy} onPress={confirmAccept} />
-          <TextField label="Reason for declining (optional)" value={declineReason} onChangeText={setDeclineReason} />
-          <Button label="Decline" variant="secondary" onPress={confirmDecline} />
-          <Button label="Message the renter" variant="ghost" onPress={messageOther} />
         </Card>
       ) : null}
 
