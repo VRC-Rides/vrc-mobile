@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import type { SaleListing, SearchSummary, Vehicle } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { CarCard, ListingCard } from "@/components/Cards";
-import { DEFAULT_RADIUS_KM, dropLabel, formatRadius, removeKeys, type Filters } from "@/lib/filters";
+import { defaultRadiusKm, dropLabel, formatRadius, removeKeys, type Filters } from "@/lib/filters";
 import { makeStyles, palette } from "@/theme/tokens";
 
 const plural = (n: number): string => `${n} ${n === 1 ? "car" : "cars"}`;
@@ -27,7 +27,7 @@ export function NoMatch({ summary, filters, onFilters, onOpen }: {
 
   let headline: string;
   if (nearest.length && place) {
-    const radius = formatRadius(Number(filters.radius) || DEFAULT_RADIUS_KM, unit);
+    const radius = formatRadius(Number(filters.radius) || defaultRadiusKm(unit), unit);
     headline = `No cars within ${radius} of ${place.city}. Nearest cars:`;
   } else if (nearest.length) {
     headline = "No cars match. Nearest cars:";

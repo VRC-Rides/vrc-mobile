@@ -103,9 +103,9 @@ test("In Boise for the searched city, miles in the US, kilometers in Canada", ()
   rerender(<CarCard car={car({ city: "Nampa", distance_km: 3 })} place={boise} unit="mi" onPress={jest.fn()} />);
   expect(screen.getByText("In Boise")).toBeTruthy();
   rerender(<CarCard car={car({ city: "Salt Lake City", distance_km: 487 })} place={boise} unit="mi" onPress={jest.fn()} />);
-  expect(screen.getByText("303 mi away")).toBeTruthy();
+  expect(screen.getByText("Salt Lake City, 303 mi away")).toBeTruthy();
   rerender(<CarCard car={car({ city: "Hamilton", state: "ON", distance_km: 68.4 })} place={toronto} unit="km" onPress={jest.fn()} />);
-  expect(screen.getByText("68 km away")).toBeTruthy();
+  expect(screen.getByText("Hamilton, 68 km away")).toBeTruthy();
 });
 
 test("swiping the photo row moves to the next photo and updates the count", () => {

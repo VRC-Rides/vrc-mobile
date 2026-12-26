@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { searchApi, type SearchSummary } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/UI";
-import { DEFAULT_RADIUS_KM, NO_FILTERS, filterQuery, radiusChoices, type Filters } from "@/lib/filters";
+import { NO_FILTERS, defaultRadiusKm, filterQuery, radiusChoices, type Filters } from "@/lib/filters";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 /** Full-height sheet: title and Close at the top, content that scrolls, a fixed bottom row. */
@@ -309,7 +309,7 @@ export function FilterSheet({ visible, filters, unit, onApply, onClose }: {
           <Text style={styles.group}>Distance from {draft.city.trim()}</Text>
           <View style={styles.chips}>
             {radiusChoices(unit).map((r) => (
-              <Chip key={r.label} label={r.label} selected={(draft.radius || String(DEFAULT_RADIUS_KM)) === String(r.km)} onPress={() => set({ radius: String(r.km) })} />
+              <Chip key={r.label} label={r.label} selected={(draft.radius || String(defaultRadiusKm(unit))) === String(r.km)} onPress={() => set({ radius: String(r.km) })} />
             ))}
           </View>
         </>

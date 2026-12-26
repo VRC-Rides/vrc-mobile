@@ -30,8 +30,23 @@ describe("no dead end", () => {
     });
     render(<NoMatch summary={summary} filters={{ ...NO_FILTERS, city: "Seattle", radius: "161" }} onFilters={onFilters} onOpen={jest.fn()} />);
     expect(screen.getByText("No cars within 100 mi of Seattle. Nearest cars:")).toBeTruthy();
-    expect(screen.getByText("121 mi away")).toBeTruthy();
-    expect(screen.getByText("404 mi away")).toBeTruthy();
+    expect(screen.getByText("Vancouver, 121 mi away")).toBeTruthy();
+    expect(screen.getByText("Boise, 404 mi away")).toBeTruthy();
+  });
+
+  test("with no distance chosen, the search covers 100 mi in the US and 160 km in Canada, as on the website", () => {
+    const seattle = base({
+      place: { city: "Seattle", country: "US", unit: "mi" }, unit: "mi",
+      help: { nearest: [nearCar(10, "Vancouver", 194.6) as never], other_mode: null, drop: [] },
+    });
+    const { rerender } = render(<NoMatch summary={seattle} filters={{ ...NO_FILTERS, city: "Seattle" }} onFilters={jest.fn()} onOpen={jest.fn()} />);
+    expect(screen.getByText("No cars within 100 mi of Seattle. Nearest cars:")).toBeTruthy();
+    const toronto = base({
+      place: { city: "Toronto", country: "CA", unit: "km" }, unit: "km",
+      help: { nearest: [nearCar(5, "Ottawa", 352.4) as never], other_mode: null, drop: [] },
+    });
+    rerender(<NoMatch summary={toronto} filters={{ ...NO_FILTERS, city: "Toronto" }} onFilters={jest.fn()} onOpen={jest.fn()} />);
+    expect(screen.getByText("No cars within 160 km of Toronto. Nearest cars:")).toBeTruthy();
   });
 
   test("Toronto distances are in kilometers", () => {
@@ -41,7 +56,7 @@ describe("no dead end", () => {
     });
     render(<NoMatch summary={summary} filters={{ ...NO_FILTERS, city: "Toronto", radius: "80" }} onFilters={jest.fn()} onOpen={jest.fn()} />);
     expect(screen.getByText("No cars within 80 km of Toronto. Nearest cars:")).toBeTruthy();
-    expect(screen.getByText("352 km away")).toBeTruthy();
+    expect(screen.getByText("Ottawa, 352 km away")).toBeTruthy();
   });
 
   test("a Mustang for sale: none, but one for rent, with a button to it", () => {
@@ -81,8 +96,8 @@ describe("search words and queries", () => {
   test("Boise is In Boise, never 0 km away; US in miles, Canada in km", () => {
     expect(distanceText(0, "Boise", { city: "Boise" }, "mi")).toBe("In Boise");
     expect(distanceText(5, "Meridian", { city: "Boise" }, "mi")).toBe("In Boise");
-    expect(distanceText(200, "Portland", { city: "Seattle" }, "mi")).toBe("124 mi away");
-    expect(distanceText(68, "Hamilton", { city: "Toronto" }, "km")).toBe("68 km away");
+    expect(distanceText(200, "Portland", { city: "Seattle" }, "mi")).toBe("Portland, 124 mi away");
+    expect(distanceText(68, "Hamilton", { city: "Toronto" }, "km")).toBe("Hamilton, 68 km away");
     expect(distanceText(10, "Boise", null, "mi")).toBeNull();
   });
 
@@ -93,7 +108,7 @@ describe("search words and queries", () => {
   });
 
   test("the query sends the place as near with a distance, and the Buy words as q", () => {
-    expect(filterQuery({ ...NO_FILTERS, city: "Seattle" })).toMatchObject({ near: "Seattle", radius_km: "80", sort: "newest" });
+    expect(filterQuery({ ...NO_FILTERS, city: "Seattle" })).toMatchObject({ near: "Seattle", radius_km: "161", sort: "newest" });
     expect(filterQuery({ ...NO_FILTERS, mode: "buy", q: "mustang" }).q).toBe("mustang");
     expect(filterQuery({ ...NO_FILTERS, q: "mustang" }).q).toBeUndefined();
     expect(filterQuery({ ...NO_FILTERS, make: "chevy", instant: true }).instant_book).toBe("1");

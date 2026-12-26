@@ -38,8 +38,13 @@ export const NO_FILTERS: Filters = {
   end: "",
 };
 
-/** The distance used when a place is given and no distance was chosen: 50 mi or 80 km. */
-export const DEFAULT_RADIUS_KM = 80;
+/** The distance used when a place is given and no distance was chosen: 100 mi (161 km), as on the website. */
+export const DEFAULT_RADIUS_KM = 161;
+
+/** The default distance in the search's own unit: the 100 mi choice in the US, the 160 km choice in Canada. */
+export function defaultRadiusKm(unit: "mi" | "km"): number {
+  return unit === "km" ? 160 : DEFAULT_RADIUS_KM;
+}
 
 export function parseFilters(raw: string | undefined, mode?: string): Filters {
   let f: Filters = { ...NO_FILTERS };
@@ -211,7 +216,7 @@ export function radiusChoices(unit: "mi" | "km"): { label: string; km: number }[
     : [40, 80, 160, 400].map((n) => ({ label: `${n} km`, km: n }));
 }
 
-/** "In Boise" for a car in the searched city (or under 8 km away), else "121 mi away". Null when no distance is known. */
+/** "In Boise" for a car in the searched city (or under 8 km away), else "Vancouver, 121 mi away". Null when no distance is known. */
 export function distanceText(
   distanceKm: number | null | undefined,
   carCity: string,
@@ -222,5 +227,5 @@ export function distanceText(
   if (carCity.trim().toLowerCase() === place.city.trim().toLowerCase()) return `In ${carCity}`;
   if (distanceKm == null) return null;
   if (distanceKm < 8) return `In ${place.city}`;
-  return `${formatRadius(distanceKm, unit)} away`;
+  return `${carCity}, ${formatRadius(distanceKm, unit)} away`;
 }
