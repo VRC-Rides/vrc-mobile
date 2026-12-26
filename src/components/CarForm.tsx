@@ -116,6 +116,14 @@ export function validateCar(d: CarDraft, regionCodes?: string[]): FieldErrors {
   return e;
 }
 
+/** What a draft needs before it can be kept: enough to recognise the car. The rest can wait. */
+export function validateDraft(d: CarDraft): FieldErrors {
+  const all = validateCar(d);
+  const e: FieldErrors = {};
+  for (const k of ["year", "make", "model", "registration_number"]) if (all[k]) e[k] = all[k];
+  return e;
+}
+
 export function carPayload(d: CarDraft): CarPayload {
   const num = (s: string): number | null => (s.trim() === "" ? null : Number(s));
   return {
@@ -152,10 +160,13 @@ interface Props {
   submitLabel: string;
   onSaved: (car: OwnerVehicle) => void;
   carId?: number;
+  /** Shows a second button that keeps what is filled in so far, without the full checks. */
+  draftLabel?: string;
+  onDraftSaved?: (car: OwnerVehicle) => void;
 }
 
 /** Details, location, price and rules in one scrolling form. Create (no carId) or edit. */
-export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.Element {
+export function CarForm({ initial, submitLabel, onSaved, carId, draftLabel, onDraftSaved }: Props): JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const [d, setD] = useState<CarDraft>(initial);
@@ -170,10 +181,15 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
   const codes = regions.data?.[d.country]?.map((r) => r.code);
   const currency = d.country === "CA" ? "CAD" : "USD";
 
-  async function save(): Promise<void> {
-    if (!form.check(validateCar(d, codes))) return;
-    const saved = await action.run(() => (carId ? cars.update(carId, carPayload(d)) : cars.create(carPayload(d))));
-    if (saved) onSaved(saved);
+  async function save(asDraft = false): Promise<void> {
+    if (!form.check(asDraft ? validateDraft(d) : validateCar(d, codes))) return;
+    const body = carPayload(d);
+    // A draft keeps only what is filled in; empty strings would fail the server's checks.
+    const send = asDraft
+      ? (Object.fromEntries(Object.entries(body).filter(([k, v]) => v !== "" && v !== null && !(k === "capacity" && !v))) as typeof body)
+      : body;
+    const saved = await action.run(() => (carId ? cars.update(carId, send) : cars.create(send)));
+    if (saved) (asDraft ? (onDraftSaved ?? onSaved) : onSaved)(saved);
   }
 
   return (
@@ -328,7 +344,8 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
       <Text style={ui.muted}>VRC Rides keeps a 15% commission from each rental; you receive the rest after the trip.</Text>
 
       <ErrorText message={form.formError ?? action.error} />
-      <Button label={submitLabel} onPress={save} loading={action.busy} />
+      <Button label={submitLabel} onPress={() => void save()} loading={action.busy} />
+      {draftLabel ? <Button label={draftLabel} variant="secondary" onPress={() => void save(true)} loading={action.busy} /> : null}
     </View>
   );
 }

@@ -6,6 +6,7 @@ import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
 import { PageHeader } from "@/components/Chrome";
 import { OfferCard } from "@/components/OfferCard";
+import { TodoList, useTodo } from "@/components/TodoList";
 import { Badge, ListRow, Loading } from "@/components/UI";
 import { useLoad, useReloadOnFocus } from "@/hooks/useLoad";
 import { money } from "@/lib/format";
@@ -31,6 +32,9 @@ const useStyles = makeStyles((t) => ({
   addButton: { flexGrow: 1, flexBasis: t.px(18) },
 }));
 
+/** The todo kinds that belong on the Sell tab; trips and messages show elsewhere. */
+const SELL_KINDS = ["offer_to_answer", "booking_request", "claim_to_answer", "listing_incomplete", "payouts_setup"];
+
 interface Mine {
   cars: OwnerVehicle[];
   listings: OwnerSaleListing[];
@@ -54,6 +58,7 @@ export default function SellScreen(): JSX.Element {
   }, [user?.id]);
 
   useReloadOnFocus(reload);
+  const todo = useTodo();
   const toSell = (): void => {
     if (user) router.push("/sell/new");
     else router.push({ pathname: "/(auth)/login", params: { next: "/sell/new" } });
@@ -85,6 +90,12 @@ export default function SellScreen(): JSX.Element {
                 <Button label="List another car for sale" variant="secondary" onPress={toSell} />
               </View>
             </View>
+            <TodoList items={todo.items} kinds={SELL_KINDS} />
+            <View style={[styles.pad, styles.addRow]}>
+              <View style={styles.addButton}>
+                <Button label="Calendar of your cars" variant="secondary" onPress={() => router.push("/calendar" as never)} />
+              </View>
+            </View>
             {data.offers.length ? (
               <>
                 <Text style={styles.sectionHead}>Offers received</Text>
@@ -103,8 +114,14 @@ export default function SellScreen(): JSX.Element {
                     <ListRow
                       key={c.id}
                       title={`${c.year} ${c.make} ${c.model}`}
-                      subtitle={c.daily_rate ? `${money(c.daily_rate, c.currency)} a day` : "No price yet"}
-                      right={<Badge status={c.is_listed ? "active" : "draft"} label={c.is_listed ? "Listed" : "Not listed"} />}
+                      subtitle={
+                        c.is_listed
+                          ? c.daily_rate
+                            ? `${money(c.daily_rate, c.currency)} a day`
+                            : "No price yet"
+                          : `Continue: ${(c.checklist ?? []).find((x) => !x.done)?.todo ?? "finish the details"}`
+                      }
+                      right={<Badge status={c.is_listed ? "active" : "draft"} label={c.is_listed ? "Listed" : "Draft"} />}
                       onPress={() => router.push({ pathname: "/car/[id]", params: { id: String(c.id) } })}
                     />
                   ))}

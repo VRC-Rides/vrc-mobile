@@ -114,6 +114,7 @@ export default function EditSaleScreen(): JSX.Element {
           photos={l.images}
           upload={(fd) => market.addImage(l.id, fd)}
           remove={(imageId) => market.removeImage(l.id, imageId)}
+          reorder={(order) => market.reorderImages(l.id, order)}
           onChange={reload}
         />
       ) : null}

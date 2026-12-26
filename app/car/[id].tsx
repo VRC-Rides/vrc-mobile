@@ -4,7 +4,8 @@ import { Text, View } from "react-native";
 
 import { cars, type OwnerVehicle } from "@/api/vrc";
 import { Button } from "@/components/Button";
-import { CarCalendar } from "@/components/CarCalendar";
+import { CarPreview } from "@/components/CarPreview";
+import { OwnerCalendar } from "@/components/OwnerCalendar";
 import { CarForm, draftFromCar } from "@/components/CarForm";
 import { ErrorState } from "@/components/ErrorState";
 import { PhotoManager } from "@/components/PhotoManager";
@@ -13,7 +14,7 @@ import { Card, ErrorText, Loading, Notice, Segmented, useUi } from "@/components
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { makeStyles, palette } from "@/theme/tokens";
 
-type Tab = "details" | "photos" | "calendar";
+type Tab = "details" | "photos" | "preview" | "calendar";
 
 /** Edit a car: details and price, photos, and the availability calendar. */
 export default function EditCarScreen(): JSX.Element {
@@ -22,7 +23,7 @@ export default function EditCarScreen(): JSX.Element {
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string; tab?: string }>();
   const id = Number(params.id);
-  const [tab, setTab] = useState<Tab>(params.tab === "photos" || params.tab === "calendar" ? params.tab : "details");
+  const [tab, setTab] = useState<Tab>(params.tab === "photos" || params.tab === "calendar" || params.tab === "preview" ? params.tab : "details");
   const [saved, setSaved] = useState(false);
   const { data: car, loading, error, reload } = useLoad<OwnerVehicle>(() => cars.mineOne(id), [id]);
   const toggle = useAction();
@@ -41,7 +42,10 @@ export default function EditCarScreen(): JSX.Element {
         {car.is_listed ? (
           <Notice tone="success">Live: renters can find and book this car.</Notice>
         ) : checklist.length ? (
-          <Text style={ui.h3}>To go live</Text>
+          <>
+            <Text style={ui.h3}>To go live</Text>
+            <Text style={ui.muted}>This is a draft. Your changes are saved; come back any time from My cars.</Text>
+          </>
         ) : (
           <Notice>Not listed yet.</Notice>
         )}
@@ -77,6 +81,7 @@ export default function EditCarScreen(): JSX.Element {
         options={[
           { value: "details", label: "Details" },
           { value: "photos", label: "Photos" },
+          { value: "preview", label: "Preview" },
           { value: "calendar", label: "Calendar" },
         ]}
         value={tab}
@@ -89,6 +94,8 @@ export default function EditCarScreen(): JSX.Element {
             carId={car.id}
             initial={draftFromCar(car)}
             submitLabel="Save changes"
+            draftLabel={car.is_listed ? undefined : "Save and finish later"}
+            onDraftSaved={() => router.replace("/(tabs)/sell")}
             onSaved={() => {
               setSaved(true);
               void reload();
@@ -101,10 +108,12 @@ export default function EditCarScreen(): JSX.Element {
           photos={car.images}
           upload={(fd) => cars.addImage(car.id, fd)}
           remove={(imageId) => cars.removeImage(car.id, imageId)}
+          reorder={(order) => cars.reorderImages(car.id, order)}
           onChange={reload}
         />
       ) : null}
-      {tab === "calendar" ? <CarCalendar carId={car.id} /> : null}
+      {tab === "preview" ? <CarPreview car={car} /> : null}
+      {tab === "calendar" ? <OwnerCalendar carId={car.id} /> : null}
       <Button label="Done" variant="ghost" onPress={() => router.back()} />
     </Screen>
   );
