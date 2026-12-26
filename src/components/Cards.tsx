@@ -1,11 +1,12 @@
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, Text, View } from "react-native";
 
 import { mediaUrl, type SaleListing, type Vehicle } from "@/api/vrc";
 import { Badge } from "@/components/UI";
 import { money } from "@/lib/format";
-import { palette, radius, spacing, typography } from "@/theme/tokens";
+import { makeStyles, palette } from "@/theme/tokens";
 
 function Photo({ uri, label }: { uri: string | null; label: string }): JSX.Element {
+  const styles = useStyles();
   return uri ? (
     <Image source={{ uri }} style={styles.photo} accessibilityLabel={label} resizeMode="cover" />
   ) : (
@@ -17,6 +18,7 @@ function Photo({ uri, label }: { uri: string | null; label: string }): JSX.Eleme
 
 /** One large photo, name and price on one line, place below in grey. */
 export function CarCard({ car, onPress }: { car: Vehicle; onPress: () => void }): JSX.Element {
+  const styles = useStyles();
   const first = car.images[0];
   const title = `${car.year} ${car.make} ${car.model}`.trim() || car.name;
   return (
@@ -37,6 +39,7 @@ export function CarCard({ car, onPress }: { car: Vehicle; onPress: () => void })
 }
 
 export function ListingCard({ listing, onPress }: { listing: SaleListing; onPress: () => void }): JSX.Element {
+  const styles = useStyles();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${listing.title}, ${listing.city}`} style={styles.card}>
       <Photo uri={mediaUrl(listing.images[0]?.url)} label={listing.title} />
@@ -54,14 +57,14 @@ export function ListingCard({ listing, onPress }: { listing: SaleListing; onPres
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   card: { gap: 2 },
-  photo: { width: "100%", aspectRatio: 3 / 2, backgroundColor: palette.surfaceAlt, borderRadius: radius.sm },
+  photo: { width: "100%", aspectRatio: 3 / 2, backgroundColor: palette.surfaceAlt, borderRadius: t.radius.sm },
   placeholder: { alignItems: "center", justifyContent: "center" },
-  placeholderText: { ...typography.small, color: palette.textMuted },
-  row: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: spacing.md, marginTop: spacing.sm },
-  title: { ...typography.h3, color: palette.text, flexShrink: 1 },
-  price: { ...typography.price, color: palette.text },
-  unit: { ...typography.small, color: palette.textMuted },
-  meta: { ...typography.small, color: palette.textMuted },
-});
+  placeholderText: { ...t.typography.small, color: palette.textMuted },
+  row: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: t.spacing.md, marginTop: t.spacing.sm },
+  title: { ...t.typography.h3, color: palette.text, flexShrink: 1 },
+  price: { ...t.typography.price, color: palette.text },
+  unit: { ...t.typography.small, color: palette.textMuted },
+  meta: { ...t.typography.small, color: palette.textMuted },
+}));

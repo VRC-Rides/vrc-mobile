@@ -1,17 +1,18 @@
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 
 import { bookings, type Booking, type CancelPreview, type Review, type TripCheck } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
-import { Card, ErrorText, Line, Notice, ui } from "@/components/UI";
+import { Card, ErrorText, Line, Notice, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { money } from "@/lib/format";
-import { palette, radius, spacing, typography } from "@/theme/tokens";
+import { makeStyles, palette } from "@/theme/tokens";
 
 /** Cancel with the exact refund shown first (policy, timing, who cancels). */
 export function CancelPanel({ b, onDone }: { b: Booking; onDone: () => void }): JSX.Element | null {
+  const ui = useUi();
   const [preview, setPreview] = useState<CancelPreview | null>(null);
   const [reason, setReason] = useState("");
   const action = useAction();
@@ -68,6 +69,8 @@ const FUEL = [0, 25, 50, 75, 100];
 
 /** Check-in (starts the trip) and check-out (owner's check-out completes it), with photos. */
 export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): JSX.Element | null {
+  const ui = useUi();
+  const styles = useStyles();
   const { data: checks, reload } = useLoad<TripCheck[]>(() => bookings.checks(b.id), [b.id, b.status]);
   const kind = b.status === "confirmed" ? "check_in" : b.status === "in_progress" ? "check_out" : null;
   const [odometer, setOdometer] = useState("");
@@ -159,6 +162,8 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
 
 /** Two-way reviews after a completed trip. */
 export function ReviewPanel({ b }: { b: Booking }): JSX.Element | null {
+  const ui = useUi();
+  const styles = useStyles();
   const { data: reviews, reload } = useLoad<Review[]>(() => bookings.reviews(b.id), [b.id]);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
@@ -209,21 +214,21 @@ export function ReviewPanel({ b }: { b: Booking }): JSX.Element | null {
   );
 }
 
-const styles = StyleSheet.create({
-  label: { ...typography.smallStrong, color: palette.text },
+const useStyles = makeStyles((t) => ({
+  label: { ...t.typography.smallStrong, color: palette.text },
   fuel: {
-    minHeight: 40,
+    minHeight: t.control,
     minWidth: 52,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.md,
+    borderRadius: t.radius.md,
     borderWidth: 1,
     borderColor: palette.border,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: t.spacing.sm,
   },
   fuelOn: { backgroundColor: palette.primary, borderColor: palette.primary },
   fuelText: { color: palette.text },
   fuelTextOn: { color: palette.primaryFg },
-  star: { fontSize: 32, color: palette.border },
+  star: { ...t.typography.star, color: palette.border },
   starOn: { color: palette.primary },
-});
+}));

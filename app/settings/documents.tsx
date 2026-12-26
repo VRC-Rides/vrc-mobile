@@ -7,13 +7,14 @@ import { DateField } from "@/components/DateField";
 import { FileField } from "@/components/FileField";
 import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
-import { Badge, Card, Chip, ErrorText, Notice, Segmented, ui } from "@/components/UI";
+import { Badge, Card, Chip, ErrorText, Notice, Segmented, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { buildForm, type PickedFile } from "@/lib/upload";
 
 type Tab = "licence" | "owner" | "insurance";
 
 function Status({ record, empty }: { record: ReviewRecord | null | undefined; empty: string }): JSX.Element {
+  const ui = useUi();
   return (
     <Card>
       <Badge status={record ? record.status : "not_started"} label={record ? undefined : empty} />
@@ -23,6 +24,7 @@ function Status({ record, empty }: { record: ReviewRecord | null | undefined; em
 }
 
 function LicenceForm({ existing, onDone }: { existing: ReviewRecord | null; onDone: () => void }): JSX.Element {
+  const ui = useUi();
   const [f, setF] = useState({ legal_name: "", license_number: "", issuing_country: "US", issuing_region: "", expiry_date: "", date_of_birth: "" });
   const [front, setFront] = useState<PickedFile | null>(null);
   const [back, setBack] = useState<PickedFile | null>(null);
@@ -61,6 +63,7 @@ function LicenceForm({ existing, onDone }: { existing: ReviewRecord | null; onDo
 }
 
 function OwnerForm({ existing, onDone }: { existing: ReviewRecord | null; onDone: () => void }): JSX.Element {
+  const ui = useUi();
   const [f, setF] = useState({ legal_name: "", document_type: "drivers_license", document_number: "" });
   const [id, setId] = useState<PickedFile | null>(null);
   const [proof, setProof] = useState<PickedFile | null>(null);
@@ -94,6 +97,7 @@ function OwnerForm({ existing, onDone }: { existing: ReviewRecord | null; onDone
 }
 
 function InsuranceForm({ myCars, onDone }: { myCars: OwnerVehicle[]; onDone: () => void }): JSX.Element {
+  const ui = useUi();
   const [f, setF] = useState({ provider_name: "", policy_number: "", coverage_amount: "", active_from: "", active_to: "" });
   const [vehicle, setVehicle] = useState<number | null>(null);
   const [doc, setDoc] = useState<PickedFile | null>(null);
@@ -130,6 +134,7 @@ function InsuranceForm({ myCars, onDone }: { myCars: OwnerVehicle[]; onDone: () 
 
 /** Driver's licence, owner ID and insurance uploads: camera, photo library or PDF. */
 export default function DocumentsScreen(): JSX.Element {
+  const ui = useUi();
   const [tab, setTab] = useState<Tab>("licence");
   const [done, setDone] = useState(false);
   const { data, reload } = useLoad(async () => {

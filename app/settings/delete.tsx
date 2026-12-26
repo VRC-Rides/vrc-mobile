@@ -9,11 +9,12 @@ import { Button } from "@/components/Button";
 import { ErrorState } from "@/components/ErrorState";
 import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
-import { Card, ErrorText, Loading, Notice, ui } from "@/components/UI";
+import { Card, ErrorText, Loading, Notice, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 
 /** Blocked while trips, payouts, claims or disputes are open. Needs password + typing DELETE. */
 export default function DeleteAccountScreen(): JSX.Element {
+  const ui = useUi();
   const router = useRouter();
   const { logout } = useAuth();
   const { data, loading, error, reload } = useLoad(() => deletionCheck(), []);

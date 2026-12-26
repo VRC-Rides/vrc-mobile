@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { cars, type CarPayload, type OwnerVehicle } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
-import { Choice, ErrorText, Segmented, ui } from "@/components/UI";
+import { Choice, ErrorText, Segmented, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { spacing } from "@/theme/tokens";
+import { makeStyles } from "@/theme/tokens";
 
 /** Text-field draft of a car: everything is a string until it is sent. */
 export interface CarDraft {
@@ -149,6 +149,8 @@ interface Props {
 
 /** Details, location, price and rules in one scrolling form. Create (no carId) or edit. */
 export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.Element {
+  const ui = useUi();
+  const styles = useStyles();
   const [d, setD] = useState<CarDraft>(initial);
   const set = (patch: Partial<CarDraft>): void => setD((x) => ({ ...x, ...patch }));
   const action = useAction();
@@ -283,7 +285,7 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
   );
 }
 
-const styles = StyleSheet.create({
-  form: { gap: spacing.md },
-  multiline: { minHeight: 90, textAlignVertical: "top" },
-});
+const useStyles = makeStyles((t) => ({
+  form: { gap: t.spacing.md },
+  multiline: { minHeight: t.multiline, textAlignVertical: "top" },
+}));

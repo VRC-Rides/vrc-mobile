@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 
-import { palette, radius, spacing, typography } from "@/theme/tokens";
+import { makeStyles, palette } from "@/theme/tokens";
 
 // Lazy require so the project type-checks before `npm install` adds the
 // native dep. The picker is a no-op fallback (text-only) until installed.
@@ -56,6 +56,7 @@ export function DateField({
   maximumDate,
   error,
 }: DateFieldProps): JSX.Element {
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
 
   const handleChange = (_event: unknown, selected?: Date): void => {
@@ -140,32 +141,32 @@ export function DateField({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: spacing.xs },
-  label: { ...typography.smallStrong, color: palette.text },
+const useStyles = makeStyles((t) => ({
+  wrap: { gap: t.spacing.xs },
+  label: { ...t.typography.smallStrong, color: palette.text },
   button: {
-    minHeight: 48,
+    minHeight: t.controlTall,
     borderWidth: 1,
-    borderColor: palette.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
+    borderColor: palette.borderStrong,
+    borderRadius: t.radius.md,
+    paddingHorizontal: t.spacing.md,
     justifyContent: "center",
     backgroundColor: palette.surface,
   },
   fallback: { borderStyle: "dashed" },
   pressed: { opacity: 0.85 },
-  value: { ...typography.body, color: palette.text },
+  value: { ...t.typography.body, color: palette.text },
   placeholder: { color: palette.textMuted },
-  muted: { ...typography.small, color: palette.textMuted },
-  error: { ...typography.small, color: palette.danger },
+  muted: { ...t.typography.small, color: palette.textMuted },
+  error: { ...t.typography.small, color: palette.danger },
   iosContainer: {
-    marginTop: spacing.xs,
+    marginTop: t.spacing.xs,
     backgroundColor: palette.surface,
-    borderRadius: radius.md,
+    borderRadius: t.radius.md,
     borderWidth: 1,
     borderColor: palette.border,
-    padding: spacing.sm,
+    padding: t.spacing.sm,
   },
-  doneButton: { alignSelf: "flex-end", padding: spacing.sm },
-  doneText: { ...typography.bodyStrong, color: palette.primary },
-});
+  doneButton: { alignSelf: "flex-end", padding: t.spacing.sm },
+  doneText: { ...t.typography.bodyStrong, color: palette.primary },
+}));

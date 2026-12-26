@@ -6,10 +6,11 @@ import { changePassword } from "@/api/account";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
-import { ErrorText, Notice, ui } from "@/components/UI";
+import { ErrorText, Notice, useUi } from "@/components/UI";
 import { useAction } from "@/hooks/useLoad";
 
 export default function ChangePasswordScreen(): JSX.Element {
+  const ui = useUi();
   const router = useRouter();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");

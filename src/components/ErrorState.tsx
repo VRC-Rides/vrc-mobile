@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
-import { palette, spacing, typography } from "@/theme/tokens";
+import { makeStyles, palette } from "@/theme/tokens";
 
 interface ErrorStateProps {
   title?: string;
@@ -14,6 +14,7 @@ export function ErrorState({
   message = "We hit an unexpected error. Please try again.",
   onRetry,
 }: ErrorStateProps): JSX.Element {
+  const styles = useStyles();
   return (
     <View style={styles.wrap}>
       <Text style={styles.title}>{title}</Text>
@@ -23,14 +24,14 @@ export function ErrorState({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   wrap: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: spacing.sm,
-    padding: spacing.lg,
+    gap: t.spacing.sm,
+    padding: t.spacing.lg,
   },
-  title: { ...typography.h3, color: palette.text, textAlign: "center" },
-  message: { ...typography.body, color: palette.textMuted, textAlign: "center" },
-});
+  title: { ...t.typography.h3, color: palette.text, textAlign: "center" },
+  message: { ...t.typography.body, color: palette.textMuted, textAlign: "center" },
+}));

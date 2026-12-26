@@ -1,4 +1,4 @@
-import { useRouter, useSegments } from "expo-router";
+import { usePathname, useRouter, useSegments } from "expo-router";
 import {
   createContext,
   useCallback,
@@ -38,6 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const segments = useSegments();
+  const pathname = usePathname();
   const initialized = useRef(false);
 
   const refresh = useCallback(async () => {
@@ -71,21 +72,19 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
     return () => setSessionExpiredHandler(null);
   }, []);
 
-  // Route guard: browsing cars is public; trips, buying/selling, messages,
-  // account and checkout need a session.
+  // Route guard: Explore, Sell, Account, car pages and the offer and date steps are public (they ask
+  // for a login only when an action needs it). Trips, messages, forms and checkout need a session
+  // and come back to the same screen after logging in.
   useEffect(() => {
     if (loading) return;
     const [first, second] = segments as string[];
-    const inAuthGroup = first === "(auth)";
-    const privateTab = first === "(tabs)" && ["trips", "market", "inbox", "account"].includes(second ?? "");
-    const inProtectedRoute =
-      privateTab || ["booking", "messages", "settings", "car", "sell"].includes(first ?? "");
-    if (!user && inProtectedRoute) {
-      router.replace("/(auth)/login");
-    } else if (user && inAuthGroup) {
-      router.replace("/(tabs)/explore");
+    const privateRoute =
+      ["booking", "messages", "settings", "car", "sell", "offers"].includes(first ?? "") &&
+      !(first === "booking" && second === "new");
+    if (!user && privateRoute) {
+      router.replace({ pathname: "/(auth)/login", params: { next: pathname } });
     }
-  }, [user, loading, segments, router]);
+  }, [user, loading, segments, router, pathname]);
 
   const login = useCallback(
     async (email: string, password: string) => {

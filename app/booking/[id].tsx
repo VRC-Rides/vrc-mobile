@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, Text } from "react-native";
+import { RefreshControl, ScrollView, Text } from "react-native";
 
 import { bookings, inbox, type Booking, type Requirements } from "@/api/vrc";
 import { Button } from "@/components/Button";
@@ -9,13 +9,15 @@ import { ErrorState } from "@/components/ErrorState";
 import { PriceLines } from "@/components/PriceLines";
 import { TextField } from "@/components/TextField";
 import { CancelPanel, ChecksPanel, ReviewPanel } from "@/components/TripActions";
-import { Badge, Card, ErrorText, Line, Loading, Notice, Title, ui } from "@/components/UI";
+import { Badge, Card, ErrorText, Line, Loading, Notice, Title, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { localDate, money } from "@/lib/format";
-import { palette, spacing } from "@/theme/tokens";
+import { makeStyles, palette } from "@/theme/tokens";
 
 /** One trip page for both sides: the renter and the car's owner. */
 export default function BookingScreen(): JSX.Element {
+  const ui = useUi();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { data: b, loading, error, reload } = useLoad<Booking>(() => bookings.get(id), [id]);
@@ -133,7 +135,7 @@ export default function BookingScreen(): JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   page: { backgroundColor: palette.bg },
-  content: { padding: spacing.md, gap: spacing.md },
-});
+  content: { padding: t.spacing.md, gap: t.spacing.md },
+}));

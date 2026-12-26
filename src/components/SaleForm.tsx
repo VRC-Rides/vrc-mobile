@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { market, type OwnerSaleListing, type SalePayload } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
-import { Choice, ErrorText, Segmented, ui } from "@/components/UI";
+import { Choice, ErrorText, Segmented, useUi } from "@/components/UI";
 import { useAction } from "@/hooks/useLoad";
-import { spacing } from "@/theme/tokens";
+import { makeStyles } from "@/theme/tokens";
 
 export interface SaleDraft {
   year: string;
@@ -111,6 +111,8 @@ interface Props {
 }
 
 export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): JSX.Element {
+  const ui = useUi();
+  const styles = useStyles();
   const [d, setD] = useState<SaleDraft>(initial);
   const set = (patch: Partial<SaleDraft>): void => setD((x) => ({ ...x, ...patch }));
   const action = useAction();
@@ -179,8 +181,8 @@ export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): J
   );
 }
 
-const styles = StyleSheet.create({
-  form: { gap: spacing.md },
-  wrapRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  multiline: { minHeight: 90, textAlignVertical: "top" },
-});
+const useStyles = makeStyles((t) => ({
+  form: { gap: t.spacing.md },
+  wrapRow: { flexDirection: "row", flexWrap: "wrap", gap: t.spacing.sm },
+  multiline: { minHeight: t.multiline, textAlignVertical: "top" },
+}));

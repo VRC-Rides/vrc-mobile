@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { Text, TextInput, View, type TextInputProps } from "react-native";
 
-import { palette, radius, spacing, typography } from "@/theme/tokens";
+import { makeStyles, palette } from "@/theme/tokens";
 
 interface TextFieldProps extends TextInputProps {
   label: string;
@@ -18,6 +18,7 @@ export function TextField({
   onBlur,
   ...inputProps
 }: TextFieldProps): JSX.Element {
+  const styles = useStyles();
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.wrap}>
@@ -44,22 +45,22 @@ export function TextField({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: spacing.xs },
-  label: { ...typography.smallStrong, color: palette.text },
+const useStyles = makeStyles((t) => ({
+  wrap: { gap: t.spacing.xs },
+  label: { ...t.typography.smallStrong, color: palette.text },
   input: {
-    minHeight: 48,
+    minHeight: t.controlTall,
     borderWidth: 1,
-    borderColor: palette.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
+    borderColor: palette.borderStrong,
+    borderRadius: t.radius.md,
+    paddingHorizontal: t.spacing.md,
+    paddingVertical: t.px(0.6),
     color: palette.text,
     backgroundColor: palette.surface,
-    ...typography.body,
+    ...t.typography.body,
   },
   inputFocus: { borderColor: palette.primary },
   inputError: { borderColor: palette.danger },
-  helper: { ...typography.small, color: palette.textMuted },
-  error: { ...typography.small, color: palette.danger },
-});
+  helper: { ...t.typography.small, color: palette.textMuted },
+  error: { ...t.typography.small, color: palette.danger },
+}));

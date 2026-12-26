@@ -1,6 +1,6 @@
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { ApiError } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
@@ -8,9 +8,10 @@ import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { safeNext } from "@/lib/safeNext";
-import { palette, spacing, typography } from "@/theme/tokens";
+import { makeStyles, palette } from "@/theme/tokens";
 
 export default function LoginScreen(): JSX.Element {
+  const styles = useStyles();
   const router = useRouter();
   const { login } = useAuth();
   const { reason, next } = useLocalSearchParams<{ reason?: string; next?: string }>();
@@ -81,8 +82,8 @@ export default function LoginScreen(): JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
-  header: { gap: spacing.xs, paddingTop: spacing.md },
-  title: { ...typography.h1, color: palette.text },
-  subtitle: { ...typography.body, color: palette.textMuted },
-});
+const useStyles = makeStyles((t) => ({
+  header: { gap: t.spacing.xs, paddingTop: t.spacing.md },
+  title: { ...t.typography.h1, color: palette.text },
+  subtitle: { ...t.typography.body, color: palette.textMuted },
+}));

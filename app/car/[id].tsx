@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { cars, type OwnerVehicle } from "@/api/vrc";
 import { Button } from "@/components/Button";
@@ -9,14 +9,16 @@ import { CarForm, draftFromCar } from "@/components/CarForm";
 import { ErrorState } from "@/components/ErrorState";
 import { PhotoManager } from "@/components/PhotoManager";
 import { Screen } from "@/components/Screen";
-import { Card, ErrorText, Loading, Notice, Segmented, ui } from "@/components/UI";
+import { Card, ErrorText, Loading, Notice, Segmented, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { palette, spacing } from "@/theme/tokens";
+import { makeStyles, palette } from "@/theme/tokens";
 
 type Tab = "details" | "photos" | "calendar";
 
 /** Edit a car: details and price, photos, and the availability calendar. */
 export default function EditCarScreen(): JSX.Element {
+  const ui = useUi();
+  const styles = useStyles();
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string; tab?: string }>();
   const id = Number(params.id);
@@ -105,10 +107,10 @@ export default function EditCarScreen(): JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
-  checkRow: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" },
+const useStyles = makeStyles((t) => ({
+  checkRow: { flexDirection: "row", gap: t.spacing.sm, alignItems: "flex-start" },
   checkText: { flex: 1 },
-  mark: { width: 20, fontSize: 18, lineHeight: 24, color: palette.textMuted, textAlign: "center" },
+  mark: { width: t.iconSmall, ...t.typography.body, color: palette.textMuted, textAlign: "center" },
   markDone: { color: palette.success },
   doneText: { color: palette.textMuted },
-});
+}));

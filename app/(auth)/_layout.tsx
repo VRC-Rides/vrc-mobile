@@ -1,20 +1,20 @@
 import { Stack } from "expo-router";
 
-import { fonts, palette } from "@/theme/tokens";
+import { StackHeader } from "@/components/Chrome";
+import { palette } from "@/theme/tokens";
 
 export default function AuthLayout(): JSX.Element {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: palette.headerBg },
-        headerTintColor: palette.headerFg,
-        headerTitleStyle: { fontFamily: fonts.heading },
-        headerShadowVisible: false,
+        header: ({ options, back }) => (
+          <StackHeader title={typeof options.title === "string" ? options.title : undefined} canGoBack={!!back} />
+        ),
         contentStyle: { backgroundColor: palette.bg },
       }}
     >
       <Stack.Screen name="login" options={{ title: "Log in" }} />
-      <Stack.Screen name="signup" options={{ title: "Sign up" }} />
+      <Stack.Screen name="signup" options={{ title: "Create an account" }} />
       <Stack.Screen name="forgot-password" options={{ title: "Reset password" }} />
     </Stack>
   );

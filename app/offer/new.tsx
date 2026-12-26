@@ -1,0 +1,100 @@
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { Text } from "react-native";
+
+import { market, type SaleListing } from "@/api/vrc";
+import { useAuth } from "@/auth/AuthContext";
+import { Button } from "@/components/Button";
+import { BottomBar } from "@/components/Chrome";
+import { ErrorState } from "@/components/ErrorState";
+import { Screen } from "@/components/Screen";
+import { TextField } from "@/components/TextField";
+import { ErrorText, Loading, Notice, Title, useUi } from "@/components/UI";
+import { useAction, useLoad } from "@/hooks/useLoad";
+import { money } from "@/lib/format";
+import { makeStyles, palette } from "@/theme/tokens";
+
+const useStyles = makeStyles((t) => ({
+  barPrice: { ...t.typography.priceLarge, color: palette.text },
+  barSub: { ...t.typography.small, color: palette.textMuted },
+}));
+
+/** The offer step: amount and message. Logging in is asked only when the offer is sent. */
+export default function OfferScreen(): JSX.Element {
+  const ui = useUi();
+  const styles = useStyles();
+  const router = useRouter();
+  const { user } = useAuth();
+  const { listing: listingId, amount: amountParam } = useLocalSearchParams<{ listing: string; amount?: string }>();
+  const { data: listing, loading, error, reload } = useLoad<SaleListing>(() => market.get(listingId), [listingId]);
+  const [amount, setAmount] = useState(amountParam ?? "");
+  const [message, setMessage] = useState("");
+  const [sent, setSent] = useState(false);
+  const action = useAction();
+
+  async function send(): Promise<void> {
+    if (!listing) return;
+    if (!user) {
+      router.push({
+        pathname: "/(auth)/login",
+        params: { next: `/offer/new?listing=${listing.id}${amount ? `&amount=${amount}` : ""}` },
+      });
+      return;
+    }
+    const ok = await action.run(() => market.makeOffer(listing.id, amount || listing.asking_price, message.trim()));
+    if (ok) setSent(true);
+  }
+
+  if (loading && !listing) return <Loading />;
+  if (error || !listing) return <ErrorState message={error ?? "Listing not found."} onRetry={reload} />;
+
+  if (sent) {
+    return (
+      <Screen scroll>
+        <Title>{listing.title}</Title>
+        <Notice tone="success">Offer sent. You will see the seller&apos;s answer under Account, Buying.</Notice>
+        <Button label="Back to the car" onPress={() => router.back()} />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen
+      scroll
+      footer={
+        <BottomBar
+          lead={
+            <>
+              <Text style={styles.barPrice}>{money(listing.asking_price, listing.currency)}</Text>
+              <Text style={styles.barSub}>{listing.negotiable ? "Asking price, open to offers" : "Asking price, fixed"}</Text>
+            </>
+          }
+          label="Send offer"
+          onPress={send}
+          loading={action.busy}
+        />
+      }
+    >
+      <Title>{listing.title}</Title>
+      <Text style={ui.muted}>
+        {listing.city}, {listing.state}
+      </Text>
+      {listing.negotiable ? (
+        <TextField
+          label={`Your offer (${listing.currency})`}
+          value={amount}
+          onChangeText={setAmount}
+          keyboardType="decimal-pad"
+          placeholder={listing.asking_price}
+        />
+      ) : (
+        <Text style={ui.body}>This seller takes the asking price only. Your offer will be {money(listing.asking_price, listing.currency)}.</Text>
+      )}
+      <TextField label="Message (optional)" value={message} onChangeText={setMessage} multiline />
+      <ErrorText message={action.error} />
+      <Text style={ui.muted}>
+        VRC Rides introduces buyers and sellers. Payment, inspection and title transfer happen directly between you.
+      </Text>
+    </Screen>
+  );
+}

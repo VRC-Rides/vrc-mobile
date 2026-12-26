@@ -2,7 +2,6 @@ import { forwardRef } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  StyleSheet,
   Text,
   View,
   type GestureResponderEvent,
@@ -10,9 +9,10 @@ import {
   type ViewStyle,
 } from "react-native";
 
-import { palette, radius, spacing, typography } from "@/theme/tokens";
+import { makeStyles, palette } from "@/theme/tokens";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "light" | "outlineLight";
+/** primary: the one main button. secondary: outline. ghost: a quiet underlined link. danger: outline in red text. */
+type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 interface ButtonProps {
   label: string;
@@ -24,35 +24,35 @@ interface ButtonProps {
   accessibilityLabel?: string;
 }
 
-function pressedBg(variant: Variant, pressed: boolean, bg: string): string {
-  return variant === "primary" && pressed ? palette.primaryPressed : bg;
-}
-
-const variantStyles: Record<
-  Variant,
-  { bg: string; fg: string; border?: string }
-> = {
+const variantStyles: Record<Variant, { bg: string; fg: string; border?: string; underline?: boolean }> = {
   primary: { bg: palette.primary, fg: palette.primaryFg },
-  secondary: { bg: palette.surface, fg: palette.text, border: palette.text },
-  ghost: { bg: "transparent", fg: palette.primary },
-  danger: { bg: palette.danger, fg: palette.primaryFg },
-  // On the oxblood panel.
-  light: { bg: palette.surface, fg: palette.panel },
-  outlineLight: { bg: "transparent", fg: palette.panelText, border: palette.panelText },
+  secondary: { bg: palette.surface, fg: palette.text, border: palette.borderStrong },
+  ghost: { bg: "transparent", fg: palette.text, underline: true },
+  danger: { bg: palette.surface, fg: palette.danger, border: palette.danger },
 };
 
-export const Button = forwardRef<View, ButtonProps>(function Button(
-  {
-    label,
-    onPress,
-    variant = "primary",
-    disabled = false,
-    loading = false,
-    style,
-    accessibilityLabel,
+const useStyles = makeStyles((t) => ({
+  base: {
+    minHeight: t.controlTall,
+    paddingHorizontal: t.spacing.md,
+    paddingVertical: t.px(0.6),
+    borderRadius: t.radius.sm,
+    alignItems: "center",
+    justifyContent: "center",
   },
+  ghost: { minHeight: t.control },
+  bordered: { borderWidth: 1 },
+  pressed: { opacity: 0.85 },
+  disabled: { opacity: 0.5 },
+  label: { ...t.typography.button, textAlign: "center" },
+  underline: { textDecorationLine: "underline", fontFamily: t.typography.body.fontFamily },
+}));
+
+export const Button = forwardRef<View, ButtonProps>(function Button(
+  { label, onPress, variant = "primary", disabled = false, loading = false, style, accessibilityLabel },
   ref,
 ) {
+  const styles = useStyles();
   const v = variantStyles[variant];
   const isDisabled = disabled || loading;
   return (
@@ -65,7 +65,11 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       style={({ pressed }) => [
         styles.base,
-        { backgroundColor: pressedBg(variant, pressed, v.bg), borderColor: v.border ?? "transparent" },
+        variant === "ghost" ? styles.ghost : null,
+        {
+          backgroundColor: variant === "primary" && pressed ? palette.primaryPressed : v.bg,
+          borderColor: v.border ?? "transparent",
+        },
         v.border ? styles.bordered : null,
         pressed && !isDisabled && variant !== "primary" ? styles.pressed : null,
         isDisabled ? styles.disabled : null,
@@ -75,23 +79,8 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
       {loading ? (
         <ActivityIndicator color={v.fg} />
       ) : (
-        <Text style={[styles.label, { color: v.fg }]}>{label}</Text>
+        <Text style={[styles.label, { color: v.fg }, v.underline ? styles.underline : null]}>{label}</Text>
       )}
     </Pressable>
   );
-});
-
-const styles = StyleSheet.create({
-  base: {
-    minHeight: 48,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
-    borderRadius: radius.sm,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  bordered: { borderWidth: 1 },
-  pressed: { opacity: 0.85 },
-  disabled: { opacity: 0.5 },
-  label: { ...typography.bodyStrong },
 });

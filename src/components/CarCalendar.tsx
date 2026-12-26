@@ -1,17 +1,19 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { cars, type BlockedDate } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { DateField } from "@/components/DateField";
 import { TextField } from "@/components/TextField";
-import { Card, Empty, ErrorText, Loading, ui } from "@/components/UI";
+import { Card, Empty, ErrorText, Loading, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { isoDay } from "@/lib/format";
-import { spacing } from "@/theme/tokens";
+import { makeStyles } from "@/theme/tokens";
 
 /** Block and unblock dates so renters cannot book them. Booked trips show on the web calendar. */
 export function CarCalendar({ carId }: { carId: number }): JSX.Element {
+  const ui = useUi();
+  const styles = useStyles();
   const { data, loading, reload } = useLoad<BlockedDate[]>(async () => {
     const r = await cars.blockedDates(carId);
     return Array.isArray(r) ? r : [];
@@ -67,4 +69,4 @@ export function CarCalendar({ carId }: { carId: number }): JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({ wrap: { gap: spacing.md } });
+const useStyles = makeStyles((t) => ({ wrap: { gap: t.spacing.md } }));
