@@ -216,6 +216,9 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
         maxLength={2}
         placeholder={d.country === "CA" ? "ON" : "ID"}
       />
+      {lookup.field === "city" ? (
+        <TownSuggest query={lookup.text} country={d.country} onPick={(t) => set({ city: t.city, state: t.state })} />
+      ) : null}
       <TextField
         label="City"
         value={d.city}
@@ -223,10 +226,14 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
           set({ city: v });
           setLookup({ field: "city", text: v });
         }}
-        helper="Start typing and pick your town from the list."
+        helper="Start typing and pick your town from the list above."
       />
-      {lookup.field === "city" ? (
-        <TownSuggest query={lookup.text} country={d.country} onPick={(t) => set({ city: t.city, state: t.state })} />
+      {lookup.field === "zip" ? (
+        <TownSuggest
+          query={lookup.text}
+          country={d.country}
+          onPick={(t) => set({ city: t.city, state: t.state, postal_code: t.postal ?? d.postal_code })}
+        />
       ) : null}
       <TextField
         label={d.country === "CA" ? "Postal code" : "ZIP code"}
@@ -238,13 +245,6 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
         autoCapitalize="characters"
         helper="Private."
       />
-      {lookup.field === "zip" ? (
-        <TownSuggest
-          query={lookup.text}
-          country={d.country}
-          onPick={(t) => set({ city: t.city, state: t.state, postal_code: t.postal ?? d.postal_code })}
-        />
-      ) : null}
       <TextField
         label="Pickup address"
         value={d.address_line}

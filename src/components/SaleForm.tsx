@@ -162,6 +162,7 @@ export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): J
         onChange={(v) => set({ country: v })}
       />
       <TextField label="State / province (2 letters)" value={d.state} onChangeText={(v) => set({ state: v.toUpperCase() })} maxLength={2} autoCapitalize="characters" />
+      <TownSuggest query={lookup} country={d.country} onPick={(t) => set({ city: t.city, state: t.state })} />
       <TextField
         label="City"
         value={d.city}
@@ -169,9 +170,8 @@ export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): J
           set({ city: v });
           setLookup(v);
         }}
-        helper="Start typing and pick your town from the list."
+        helper="Start typing and pick your town from the list above."
       />
-      <TownSuggest query={lookup} country={d.country} onPick={(t) => set({ city: t.city, state: t.state })} />
       <TextField label="Mileage" value={d.mileage} onChangeText={(v) => set({ mileage: v })} keyboardType="number-pad" />
       <Choice
         label="Transmission"
