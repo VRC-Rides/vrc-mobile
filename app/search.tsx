@@ -65,7 +65,7 @@ const useStyles = makeStyles((t) => ({
   boxFocus: { borderColor: palette.primary },
   value: { ...t.typography.body, color: palette.text, flex: 1 },
   placeholder: { color: palette.textMuted },
-  input: { flex: 1, ...t.typography.body, color: palette.text, paddingVertical: t.px(0.6) },
+  input: { flex: 1, ...t.typography.body, color: palette.text, paddingVertical: t.px(0.6), paddingHorizontal: 0 },
   clear: { ...t.typography.body, color: palette.textMuted, textDecorationLine: "underline", paddingVertical: t.spacing.md, alignSelf: "center" },
 }));
 

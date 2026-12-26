@@ -92,7 +92,7 @@ export function RangeCalendar({ visible, start, end, onDone, onClose, busy = [],
   }
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <View style={styles.head}>
           <Text style={styles.title} accessibilityRole="header">

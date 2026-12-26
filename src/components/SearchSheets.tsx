@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { searchApi, type SearchSummary } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/UI";
-import { NO_FILTERS, filterQuery, radiusChoices, type Filters } from "@/lib/filters";
+import { DEFAULT_RADIUS_KM, NO_FILTERS, filterQuery, radiusChoices, type Filters } from "@/lib/filters";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 /** Full-height sheet: title and Close at the top, content that scrolls, a fixed bottom row. */
@@ -22,7 +22,7 @@ export function Sheet({ visible, title, onClose, footer, children, scroll = true
   const insets = useSafeAreaInsets();
   const t = useTokens();
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <View style={styles.head}>
           <Text style={styles.title} accessibilityRole="header">
@@ -262,6 +262,7 @@ export function FilterSheet({ visible, filters, unit, onApply, onClose }: {
       <Text style={styles.group}>Make</Text>
       <View style={styles.chips}>
         <Chip label="Any" selected={!draft.make} onPress={() => set({ make: "" })} />
+        {total !== null && !makes.length ? <Text style={styles.small}>No make matches these choices.</Text> : null}
         {makes.map((m) => (
           <Chip key={m.make} label={`${m.make} (${m.count})`} selected={draft.make === m.make} onPress={() => set({ make: m.make })} />
         ))}
@@ -308,7 +309,7 @@ export function FilterSheet({ visible, filters, unit, onApply, onClose }: {
           <Text style={styles.group}>Distance from {draft.city.trim()}</Text>
           <View style={styles.chips}>
             {radiusChoices(unit).map((r) => (
-              <Chip key={r.label} label={r.label} selected={draft.radius === String(r.km)} onPress={() => set({ radius: String(r.km) })} />
+              <Chip key={r.label} label={r.label} selected={(draft.radius || String(DEFAULT_RADIUS_KM)) === String(r.km)} onPress={() => set({ radius: String(r.km) })} />
             ))}
           </View>
         </>

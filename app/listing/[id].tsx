@@ -25,6 +25,8 @@ const TITLE_LABEL: Record<string, string> = {
 
 const useStyles = makeStyles((t) => ({
   title: { ...t.typography.h1, color: palette.text },
+  price: { ...t.typography.priceLarge, color: palette.text, marginTop: t.spacing.xs },
+  priceUnit: { ...t.typography.body, color: palette.textMuted },
   soft: { ...t.typography.body, color: palette.textMuted },
   facts: {
     flexDirection: "row",
@@ -128,6 +130,7 @@ export default function ListingScreen(): JSX.Element {
       <Text style={styles.soft}>
         {listing.city}, {listing.state}
       </Text>
+      <Text style={styles.price}>{money(listing.asking_price, listing.currency)}</Text>
       {!open ? (
         <View style={{ marginTop: t.spacing.sm }}>
           <Badge status={listing.status} />

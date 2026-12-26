@@ -107,3 +107,11 @@ test("In Boise for the searched city, miles in the US, kilometers in Canada", ()
   rerender(<CarCard car={car({ city: "Hamilton", state: "ON", distance_km: 68.4 })} place={toronto} unit="km" onPress={jest.fn()} />);
   expect(screen.getByText("68 km away")).toBeTruthy();
 });
+
+test("swiping the photo row moves to the next photo and updates the count", () => {
+  render(<CarCard car={car()} onPress={jest.fn()} />);
+  const row = screen.UNSAFE_getByType(FlatList);
+  const x = row.props.getItemLayout(null, 1).offset;
+  fireEvent(row, "momentumScrollEnd", { nativeEvent: { contentOffset: { x } } });
+  expect(screen.getByText("2 / 3")).toBeTruthy();
+});

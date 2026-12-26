@@ -14,6 +14,8 @@ import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 const useStyles = makeStyles((t) => ({
   title: { ...t.typography.h1, color: palette.text },
+  price: { ...t.typography.priceLarge, color: palette.text, marginTop: t.spacing.xs },
+  priceUnit: { ...t.typography.body, color: palette.textMuted },
   soft: { ...t.typography.body, color: palette.textMuted },
   facts: {
     flexDirection: "row",
@@ -109,6 +111,10 @@ export default function VehicleScreen(): JSX.Element {
       </Text>
       <Text style={styles.soft}>
         {car.city}, {car.state}
+      </Text>
+      <Text style={styles.price}>
+        {car.daily_rate ? money(car.daily_rate, car.currency) : "On request"}
+        {car.daily_rate ? <Text style={styles.priceUnit}> a day</Text> : null}
       </Text>
 
       <View style={styles.facts}>

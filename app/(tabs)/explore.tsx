@@ -72,6 +72,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 interface Result {
+  key: string;
   items: (Vehicle | SaleListing)[];
   summary: SearchSummary | null;
 }
@@ -95,15 +96,17 @@ export default function ExploreScreen(): JSX.Element {
       filters.mode === "rent" ? cars.search(q) : market.search(q),
       searchApi.run(filters.mode, q).catch(() => null),
     ]);
-    return { items: rows(list as { results: (Vehicle | SaleListing)[] } | (Vehicle | SaleListing)[]), summary };
+    return { key: JSON.stringify(filters), items: rows(list as { results: (Vehicle | SaleListing)[] } | (Vehicle | SaleListing)[]), summary };
   }, [JSON.stringify(filters)]);
 
   // Cards per row follow the width: as many as fit at least 17rem each, like .cars in app.css.
   const gap = t.px(1.25);
   const inner = t.width - 2 * t.gutter;
   const cols = Math.max(1, Math.floor((inner + gap) / (t.px(17) + gap)));
-  const unit = data?.summary?.unit ?? "mi";
-  const place = data?.summary?.place ?? null;
+  // Results of an earlier search are not shown under new choices.
+  const fresh = data && data.key === JSON.stringify(filters) ? data : null;
+  const unit = fresh?.summary?.unit ?? "mi";
+  const place = fresh?.summary?.place ?? null;
   const tags = activeTags(filters, unit);
   const nFilters = filterCount(filters);
 
@@ -193,9 +196,9 @@ export default function ExploreScreen(): JSX.Element {
           </Pressable>
         </View>
       ) : null}
-      {data && data.items.length ? (
+      {fresh && fresh.items.length ? (
         <Text style={styles.total}>
-          {data.items.length} {data.items.length === 1 ? "car" : "cars"}
+          {fresh.items.length} {fresh.items.length === 1 ? "car" : "cars"}
         </Text>
       ) : (
         <View style={{ height: t.spacing.md }} />
@@ -232,7 +235,7 @@ export default function ExploreScreen(): JSX.Element {
   );
 
   const empty =
-    !data || loading ? (
+    !fresh ? (
       <View style={styles.pad}>
         <CardSkeleton />
         <View style={styles.gap} />
@@ -240,8 +243,8 @@ export default function ExploreScreen(): JSX.Element {
       </View>
     ) : (
       <View style={styles.pad}>
-        {data.summary ? (
-          <NoMatch summary={data.summary} filters={filters} onFilters={apply} onOpen={open} />
+        {fresh.summary ? (
+          <NoMatch summary={fresh.summary} filters={filters} onFilters={apply} onOpen={open} />
         ) : (
           <Text style={{ ...t.typography.body, color: palette.text }}>No cars match. Try another city or remove a filter.</Text>
         )}
@@ -256,7 +259,7 @@ export default function ExploreScreen(): JSX.Element {
         contentContainerStyle={styles.content}
         numColumns={cols}
         columnWrapperStyle={cols > 1 ? styles.row : undefined}
-        data={data?.items ?? []}
+        data={fresh?.items ?? []}
         keyExtractor={(item) => `${filters.mode}-${item.id}`}
         ListHeaderComponent={header}
         refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={reload} />}

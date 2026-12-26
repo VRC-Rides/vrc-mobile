@@ -40,11 +40,8 @@ export function NoMatch({ summary, filters, onFilters, onOpen }: {
     headline += `, but ${other.count} ${other.mode === "rent" ? "for rent" : "for sale"}`;
   }
 
-  return (
-    <View style={styles.wrap}>
-      <Text style={styles.headline} accessibilityRole="header">
-        {headline}
-      </Text>
+  const options = (
+    <>
       {other ? (
         <Button
           variant="secondary"
@@ -60,6 +57,27 @@ export function NoMatch({ summary, filters, onFilters, onOpen }: {
           <Button variant="secondary" label={`Remove ${dropLabel(d.filter, filters)}`} onPress={() => onFilters(removeKeys(filters, d.keys))} />
         </View>
       ))}
+    </>
+  );
+  const title = (
+    <Text style={styles.headline} accessibilityRole="header">
+      {headline}
+    </Text>
+  );
+
+  return (
+    <View style={styles.wrap}>
+      {nearest.length ? (
+        <>
+          {options}
+          {title}
+        </>
+      ) : (
+        <>
+          {title}
+          {options}
+        </>
+      )}
       {nearest.map((item) => (
         <View key={`${filters.mode}-${item.id}`} style={styles.item}>
           {filters.mode === "rent" ? (
