@@ -1,18 +1,24 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Text, TextInput, View, type TextInputProps } from "react-native";
 
+import type { FormApi } from "@/hooks/useForm";
 import { makeStyles, palette } from "@/theme/tokens";
 
 interface TextFieldProps extends TextInputProps {
   label: string;
   error?: string | null;
   helper?: string;
+  /** With `name`: the error comes from the form, is cleared on typing, and the form can jump here. */
+  form?: FormApi;
+  name?: string;
 }
 
 export function TextField({
   label,
-  error,
+  error: errorProp,
   helper,
+  form,
+  name,
   style,
   onFocus,
   onBlur,
@@ -20,13 +26,20 @@ export function TextField({
 }: TextFieldProps): JSX.Element {
   const styles = useStyles();
   const [focused, setFocused] = useState(false);
+  const input = useRef<TextInput>(null);
+  const error = errorProp ?? (form && name ? form.errors[name] : null);
   return (
-    <View style={styles.wrap}>
+    <View style={styles.wrap} collapsable={false} ref={form && name ? (v) => form.register(name, v, input.current) : undefined}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
+        ref={input}
         placeholderTextColor={palette.textMuted}
         accessibilityLabel={label}
         {...inputProps}
+        onChangeText={(v) => {
+          if (form && name) form.clear(name);
+          inputProps.onChangeText?.(v);
+        }}
         onFocus={(e) => {
           setFocused(true);
           onFocus?.(e);

@@ -2,6 +2,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { errorMessage } from "@/api/vrc";
+import type { FormApi } from "@/hooks/useForm";
 
 /** Load data on mount (and when deps change); exposes reload for pull-to-refresh and retry. */
 export function useLoad<T>(
@@ -35,7 +36,7 @@ export function useLoad<T>(
 }
 
 /** Run a mutation with busy and error state. */
-export function useAction(): {
+export function useAction(form?: FormApi): {
   busy: boolean;
   error: string | null;
   setError: (e: string | null) => void;
@@ -43,13 +44,17 @@ export function useAction(): {
 } {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const formRef = useRef(form);
+  formRef.current = form;
   const run = useCallback(async <T,>(fn: () => Promise<T>) => {
     setBusy(true);
     setError(null);
+    formRef.current?.reset();
     try {
       return await fn();
     } catch (err) {
-      setError(errorMessage(err));
+      if (formRef.current) formRef.current.fail(err);
+      else setError(errorMessage(err));
       return undefined;
     } finally {
       setBusy(false);

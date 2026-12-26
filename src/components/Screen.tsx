@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import { ScrollView, View, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { ScrollContext } from "@/hooks/useForm";
 import { makeStyles, palette } from "@/theme/tokens";
 
 interface ScreenProps {
@@ -25,16 +26,25 @@ const useStyles = makeStyles((t) => ({
 
 export function Screen({ children, scroll = false, style, padded = true, top = false, footer }: ScreenProps): JSX.Element {
   const styles = useStyles();
-  const inner = <View style={[styles.inner, padded ? styles.padded : null, style]}>{children}</View>;
+  const scrollRef = useRef<ScrollView>(null);
+  const contentRef = useRef<View>(null);
+  const target = useMemo(() => ({ scrollRef, contentRef }), []);
+  const inner = (
+    <View ref={contentRef} collapsable={false} style={[styles.inner, padded ? styles.padded : null, style]}>
+      {children}
+    </View>
+  );
   return (
     <SafeAreaView
       style={styles.safe}
       edges={top ? ["top", "left", "right"] : footer ? ["left", "right"] : ["left", "right", "bottom"]}
     >
       {scroll ? (
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-          {inner}
-        </ScrollView>
+        <ScrollContext.Provider value={target}>
+          <ScrollView ref={scrollRef} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+            {inner}
+          </ScrollView>
+        </ScrollContext.Provider>
       ) : (
         inner
       )}

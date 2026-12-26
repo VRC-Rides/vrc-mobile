@@ -4,10 +4,12 @@ import { Text } from "react-native";
 import { cars, identity, insurance, rows, type OwnerVehicle, type ReviewRecord } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { DateField } from "@/components/DateField";
+import { Field } from "@/components/Field";
 import { FileField } from "@/components/FileField";
 import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { Badge, Card, Chip, ErrorText, Notice, Segmented, useUi } from "@/components/UI";
+import { useForm } from "@/hooks/useForm";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { buildForm, type PickedFile } from "@/lib/upload";
 
@@ -28,12 +30,22 @@ function LicenceForm({ existing, onDone }: { existing: ReviewRecord | null; onDo
   const [f, setF] = useState({ legal_name: "", license_number: "", issuing_country: "US", issuing_region: "", expiry_date: "", date_of_birth: "" });
   const [front, setFront] = useState<PickedFile | null>(null);
   const [back, setBack] = useState<PickedFile | null>(null);
-  const action = useAction();
-  const set = (p: Partial<typeof f>): void => setF((x) => ({ ...x, ...p }));
+  const form = useForm({ front_image: "front" });
+  const action = useAction(form);
+  const set = (p: Partial<typeof f>): void => {
+    setF((x) => ({ ...x, ...p }));
+    Object.keys(p).forEach(form.clear);
+  };
 
   async function submit(): Promise<void> {
-    if (!f.legal_name || !f.license_number || !f.issuing_region || !f.expiry_date || !f.date_of_birth || !front)
-      return action.setError("Fill in every field and add a photo of the front of the license.");
+    const e: Record<string, string> = {};
+    if (!f.legal_name.trim()) e.legal_name = "Enter the name as printed on the license.";
+    if (!f.license_number.trim()) e.license_number = "Enter the license number.";
+    if (!f.issuing_region.trim()) e.issuing_region = "Enter the two-letter state or province.";
+    if (!f.expiry_date) e.expiry_date = "Choose the expiry date.";
+    if (!f.date_of_birth) e.date_of_birth = "Choose your date of birth.";
+    if (!front) e.front = "Add a photo of the front of the license.";
+    if (!form.check(e) || !front) return;
     const fd = buildForm(f, { front_image: front, back_image: back });
     const send = existing?.status === "rejected" ? identity.resubmitLicence : identity.submitLicence;
     if (await action.run(() => send(fd))) onDone();
@@ -41,8 +53,8 @@ function LicenceForm({ existing, onDone }: { existing: ReviewRecord | null; onDo
   return (
     <>
       <Text style={ui.muted}>Needed to rent a car. Reviewed by our team; stored privately.</Text>
-      <TextField label="Name on license" value={f.legal_name} onChangeText={(v) => set({ legal_name: v })} />
-      <TextField label="License number" value={f.license_number} onChangeText={(v) => set({ license_number: v })} autoCapitalize="characters" />
+      <TextField form={form} name="legal_name" label="Name on license" value={f.legal_name} onChangeText={(v) => set({ legal_name: v })} />
+      <TextField form={form} name="license_number" label="License number" value={f.license_number} onChangeText={(v) => set({ license_number: v })} autoCapitalize="characters" />
       <Segmented
         options={[
           { value: "US", label: "United States" },
@@ -51,12 +63,18 @@ function LicenceForm({ existing, onDone }: { existing: ReviewRecord | null; onDo
         value={f.issuing_country as "US" | "CA"}
         onChange={(v) => set({ issuing_country: v })}
       />
-      <TextField label="State / province (2 letters)" value={f.issuing_region} onChangeText={(v) => set({ issuing_region: v.toUpperCase() })} maxLength={2} autoCapitalize="characters" />
-      <DateField label="Expiry date" value={f.expiry_date} onChange={(v) => set({ expiry_date: v })} minimumDate={new Date()} />
-      <DateField label="Date of birth" value={f.date_of_birth} onChange={(v) => set({ date_of_birth: v })} maximumDate={new Date()} />
-      <FileField label="Front of license" file={front} onChange={setFront} allowDocument={false} />
+      <TextField form={form} name="issuing_region" label="State / province (2 letters)" value={f.issuing_region} onChangeText={(v) => set({ issuing_region: v.toUpperCase() })} maxLength={2} autoCapitalize="characters" />
+      <Field form={form} name="expiry_date">
+        <DateField label="Expiry date" value={f.expiry_date} onChange={(v) => set({ expiry_date: v })} minimumDate={new Date()} />
+      </Field>
+      <Field form={form} name="date_of_birth">
+        <DateField label="Date of birth" value={f.date_of_birth} onChange={(v) => set({ date_of_birth: v })} maximumDate={new Date()} />
+      </Field>
+      <Field form={form} name="front">
+        <FileField label="Front of license" file={front} onChange={(x) => { setFront(x); form.clear("front"); }} allowDocument={false} />
+      </Field>
       <FileField label="Back of license (optional)" file={back} onChange={setBack} allowDocument={false} />
-      <ErrorText message={action.error} />
+      <ErrorText message={form.formError ?? action.error} />
       <Button label={existing?.status === "rejected" ? "Resubmit license" : "Submit license"} onPress={submit} loading={action.busy} />
     </>
   );
@@ -67,9 +85,14 @@ function OwnerForm({ existing, onDone }: { existing: ReviewRecord | null; onDone
   const [f, setF] = useState({ legal_name: "", document_type: "drivers_license", document_number: "" });
   const [id, setId] = useState<PickedFile | null>(null);
   const [proof, setProof] = useState<PickedFile | null>(null);
-  const action = useAction();
+  const form = useForm({ id_document: "id" });
+  const action = useAction(form);
   async function submit(): Promise<void> {
-    if (!f.legal_name || !f.document_number || !id) return action.setError("Fill in your name, ID number and add a photo of the ID.");
+    const e: Record<string, string> = {};
+    if (!f.legal_name.trim()) e.legal_name = "Enter your legal name.";
+    if (!f.document_number.trim()) e.document_number = "Enter the ID number.";
+    if (!id) e.id = "Add a photo of the ID.";
+    if (!form.check(e) || !id) return;
     const fd = buildForm(f, { id_document: id, ownership_document: proof });
     const send = existing?.status === "rejected" ? identity.resubmitVerification : identity.submitVerification;
     if (await action.run(() => send(fd))) onDone();
@@ -77,7 +100,7 @@ function OwnerForm({ existing, onDone }: { existing: ReviewRecord | null; onDone
   return (
     <>
       <Text style={ui.muted}>Needed to list a car. Your ID is stored privately and only reviewed by our team.</Text>
-      <TextField label="Legal name" value={f.legal_name} onChangeText={(v) => setF({ ...f, legal_name: v })} />
+      <TextField form={form} name="legal_name" label="Legal name" value={f.legal_name} onChangeText={(v) => setF({ ...f, legal_name: v })} />
       <Segmented
         options={[
           { value: "drivers_license", label: "License" },
@@ -87,10 +110,12 @@ function OwnerForm({ existing, onDone }: { existing: ReviewRecord | null; onDone
         value={f.document_type as "drivers_license" | "passport" | "state_id"}
         onChange={(v) => setF({ ...f, document_type: v })}
       />
-      <TextField label="ID number" value={f.document_number} onChangeText={(v) => setF({ ...f, document_number: v })} autoCapitalize="characters" />
-      <FileField label="Photo ID" file={id} onChange={setId} />
+      <TextField form={form} name="document_number" label="ID number" value={f.document_number} onChangeText={(v) => setF({ ...f, document_number: v })} autoCapitalize="characters" />
+      <Field form={form} name="id">
+        <FileField label="Photo ID" file={id} onChange={(x) => { setId(x); form.clear("id"); }} />
+      </Field>
       <FileField label="Proof of ownership (optional)" file={proof} onChange={setProof} />
-      <ErrorText message={action.error} />
+      <ErrorText message={form.formError ?? action.error} />
       <Button label={existing?.status === "rejected" ? "Resubmit" : "Submit for review"} onPress={submit} loading={action.busy} />
     </>
   );
@@ -101,21 +126,33 @@ function InsuranceForm({ myCars, onDone }: { myCars: OwnerVehicle[]; onDone: () 
   const [f, setF] = useState({ provider_name: "", policy_number: "", coverage_amount: "", active_from: "", active_to: "" });
   const [vehicle, setVehicle] = useState<number | null>(null);
   const [doc, setDoc] = useState<PickedFile | null>(null);
-  const action = useAction();
+  const form = useForm();
+  const action = useAction(form);
   async function submit(): Promise<void> {
-    if (!f.provider_name || !f.policy_number || !f.coverage_amount || !f.active_from || !f.active_to || !doc)
-      return action.setError("Fill in every field and add the policy document.");
+    const e: Record<string, string> = {};
+    if (!f.provider_name.trim()) e.provider_name = "Enter the insurer.";
+    if (!f.policy_number.trim()) e.policy_number = "Enter the policy number.";
+    if (!(Number(f.coverage_amount) > 0)) e.coverage_amount = "Enter the coverage amount.";
+    if (!f.active_from) e.active_from = "Choose the first day of cover.";
+    if (!f.active_to) e.active_to = "Choose the last day of cover.";
+    else if (f.active_from && f.active_to < f.active_from) e.active_to = "The last day must be after the first day.";
+    if (!doc) e.document = "Add the policy document.";
+    if (!form.check(e) || !doc) return;
     const fd = buildForm({ ...f, vehicle }, { document: doc });
     if (await action.run(() => insurance.addPolicy(fd))) onDone();
   }
   return (
     <>
       <Text style={ui.muted}>Every booking needs insurance. An approved policy covers renters for the dates it is valid.</Text>
-      <TextField label="Insurer" value={f.provider_name} onChangeText={(v) => setF({ ...f, provider_name: v })} />
-      <TextField label="Policy number" value={f.policy_number} onChangeText={(v) => setF({ ...f, policy_number: v })} />
-      <TextField label="Coverage amount" value={f.coverage_amount} onChangeText={(v) => setF({ ...f, coverage_amount: v })} keyboardType="decimal-pad" />
-      <DateField label="Valid from" value={f.active_from} onChange={(v) => setF({ ...f, active_from: v })} />
-      <DateField label="Valid to" value={f.active_to} onChange={(v) => setF({ ...f, active_to: v })} />
+      <TextField form={form} name="provider_name" label="Insurer" value={f.provider_name} onChangeText={(v) => setF({ ...f, provider_name: v })} />
+      <TextField form={form} name="policy_number" label="Policy number" value={f.policy_number} onChangeText={(v) => setF({ ...f, policy_number: v })} />
+      <TextField form={form} name="coverage_amount" label="Coverage amount" value={f.coverage_amount} onChangeText={(v) => setF({ ...f, coverage_amount: v })} keyboardType="decimal-pad" />
+      <Field form={form} name="active_from">
+        <DateField label="Valid from" value={f.active_from} onChange={(v) => { setF({ ...f, active_from: v }); form.clear("active_from"); }} />
+      </Field>
+      <Field form={form} name="active_to">
+        <DateField label="Valid to" value={f.active_to} onChange={(v) => { setF({ ...f, active_to: v }); form.clear("active_to"); }} />
+      </Field>
       {myCars.length ? (
         <>
           <Text style={ui.muted}>Covers</Text>
@@ -125,8 +162,10 @@ function InsuranceForm({ myCars, onDone }: { myCars: OwnerVehicle[]; onDone: () 
           ))}
         </>
       ) : null}
-      <FileField label="Policy document" file={doc} onChange={setDoc} />
-      <ErrorText message={action.error} />
+      <Field form={form} name="document">
+        <FileField label="Policy document" file={doc} onChange={(x) => { setDoc(x); form.clear("document"); }} />
+      </Field>
+      <ErrorText message={form.formError ?? action.error} />
       <Button label="Upload policy" onPress={submit} loading={action.busy} />
     </>
   );

@@ -2,12 +2,13 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, Switch, Text, View } from "react-native";
 
-import { errorMessage } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
+import { Field } from "@/components/Field";
 import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { ErrorText, Segmented } from "@/components/UI";
+import { useForm, type FieldErrors } from "@/hooks/useForm";
 import { openWeb } from "@/lib/links";
 import { safeNext } from "@/lib/safeNext";
 import { makeStyles, palette } from "@/theme/tokens";
@@ -27,19 +28,18 @@ export default function SignupScreen(): JSX.Element {
   const [country, setCountry] = useState<Country>("US");
   const [accept, setAccept] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const form = useForm();
 
   async function handleSubmit(): Promise<void> {
-    if (!firstName.trim() || !lastName.trim() || !email.trim() || password.length < 8) {
-      setError("Enter your name, email and a password of at least 8 characters.");
-      return;
-    }
-    if (!accept) {
-      setError("Please accept the Terms and Privacy Policy.");
-      return;
-    }
+    const e: FieldErrors = {};
+    if (!firstName.trim()) e.first_name = "Enter your first name.";
+    if (!lastName.trim()) e.last_name = "Enter your last name.";
+    if (!email.trim()) e.email = "Enter your email address.";
+    if (!password) e.password = "Choose a password.";
+    else if (password.length < 8) e.password = "Use at least 8 characters.";
+    if (!accept) e.accept_terms = "Please accept the Terms and Privacy Policy.";
+    if (!form.check(e)) return;
     setSubmitting(true);
-    setError(null);
     try {
       await register({
         email: email.trim(),
@@ -52,7 +52,7 @@ export default function SignupScreen(): JSX.Element {
       });
       router.replace(safeNext(next) ?? "/(tabs)/explore");
     } catch (err) {
-      setError(errorMessage(err, "Could not create your account."));
+      form.fail(err);
     } finally {
       setSubmitting(false);
     }
@@ -69,13 +69,15 @@ export default function SignupScreen(): JSX.Element {
 
       <View style={styles.row}>
         <View style={styles.col}>
-          <TextField label="First name" value={firstName} onChangeText={setFirstName} autoComplete="given-name" />
+          <TextField form={form} name="first_name" label="First name" value={firstName} onChangeText={setFirstName} autoComplete="given-name" />
         </View>
         <View style={styles.col}>
-          <TextField label="Last name" value={lastName} onChangeText={setLastName} autoComplete="family-name" />
+          <TextField form={form} name="last_name" label="Last name" value={lastName} onChangeText={setLastName} autoComplete="family-name" />
         </View>
       </View>
       <TextField
+        form={form}
+        name="email"
         label="Email"
         value={email}
         onChangeText={setEmail}
@@ -85,6 +87,8 @@ export default function SignupScreen(): JSX.Element {
         textContentType="emailAddress"
       />
       <TextField
+        form={form}
+        name="phone_number"
         label="Mobile phone (optional)"
         value={phone}
         onChangeText={setPhone}
@@ -92,6 +96,8 @@ export default function SignupScreen(): JSX.Element {
         autoComplete="tel"
       />
       <TextField
+        form={form}
+        name="password"
         label="Password"
         value={password}
         onChangeText={setPassword}
@@ -109,8 +115,16 @@ export default function SignupScreen(): JSX.Element {
         onChange={setCountry}
       />
 
+      <Field form={form} name="accept_terms">
       <View style={styles.terms}>
-        <Switch value={accept} onValueChange={setAccept} accessibilityLabel="I accept the Terms and Privacy Policy" />
+        <Switch
+          value={accept}
+          onValueChange={(v) => {
+            setAccept(v);
+            form.clear("accept_terms");
+          }}
+          accessibilityLabel="I accept the Terms and Privacy Policy"
+        />
         <Text style={styles.small}>
           I accept the{" "}
           <Text style={styles.link} onPress={() => openWeb("/terms")} accessibilityRole="link">
@@ -123,8 +137,9 @@ export default function SignupScreen(): JSX.Element {
           .
         </Text>
       </View>
+      </Field>
 
-      <ErrorText message={error} />
+      <ErrorText message={form.formError} />
       <Button label="Create account" onPress={handleSubmit} loading={submitting} />
       <Pressable onPress={() => router.replace({ pathname: "/(auth)/login", params: next ? { next } : {} })} accessibilityRole="link">
         <Text style={[styles.small, styles.center]}>Already have an account? Log in</Text>

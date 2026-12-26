@@ -5,6 +5,7 @@ import { market, type Offer } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { Badge, Card, ErrorText, Notice, useUi } from "@/components/UI";
+import { useForm } from "@/hooks/useForm";
 import { useAction } from "@/hooks/useLoad";
 import { localDate, money } from "@/lib/format";
 import { fonts, makeStyles } from "@/theme/tokens";
@@ -20,18 +21,18 @@ export function OfferCard({ o, onChange }: { o: Offer; onChange: () => void }): 
   const ui = useUi();
   const styles = useStyles();
   const [counter, setCounter] = useState("");
-  const [counterError, setCounterError] = useState<string | null>(null);
-  const action = useAction();
+  const form = useForm();
+  const action = useAction(form);
   const act = async (fn: () => Promise<unknown>) => {
     if (await action.run(fn)) onChange();
   };
   const sendCounter = (): void => {
     const amount = counter.trim();
     if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
-      setCounterError(`Enter an amount in ${o.currency === "CAD" ? "Canadian " : ""}dollars, like 14200.`);
+      form.check({ counter: `Enter an amount in ${o.currency === "CAD" ? "Canadian " : ""}dollars, like 14200.` });
       return;
     }
-    setCounterError(null);
+    form.check({});
     void act(() => market.counter(o.id, amount, ""));
   };
   const confirmAccept = (): void =>
@@ -66,25 +67,23 @@ export function OfferCard({ o, onChange }: { o: Offer; onChange: () => void }): 
           <View style={styles.counter}>
             <View style={styles.flex}>
               <TextField
+                form={form}
+                name="counter"
                 label="Counter-offer"
                 value={counter}
-                onChangeText={(v) => {
-                  setCounter(v);
-                  setCounterError(null);
-                }}
+                onChangeText={setCounter}
                 keyboardType="decimal-pad"
               />
             </View>
             <Button label="Counter" variant="secondary" onPress={sendCounter} />
           </View>
-          <ErrorText message={counterError} />
           <Button label="Decline" variant="ghost" onPress={() => act(() => market.respond(o.id, "decline"))} />
         </>
       ) : null}
       {mineToWithdraw ? (
         <Button label={o.made_by === "seller" ? "Withdraw counter-offer" : "Withdraw offer"} variant="ghost" onPress={() => act(() => market.respond(o.id, "withdraw"))} />
       ) : null}
-      <ErrorText message={action.error} />
+      <ErrorText message={form.formError ?? action.error} />
     </Card>
   );
 }

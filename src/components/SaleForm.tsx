@@ -3,9 +3,11 @@ import { Text, View } from "react-native";
 
 import { market, type OwnerSaleListing, type SalePayload } from "@/api/vrc";
 import { Button } from "@/components/Button";
+import { Field } from "@/components/Field";
 import { TextField } from "@/components/TextField";
 import { TownSuggest } from "@/components/TownSuggest";
 import { Choice, ErrorText, Segmented, useUi } from "@/components/UI";
+import { useForm, type FieldErrors } from "@/hooks/useForm";
 import { useAction } from "@/hooks/useLoad";
 import { makeStyles } from "@/theme/tokens";
 
@@ -85,23 +87,31 @@ export function salePayload(d: SaleDraft): SalePayload {
   };
 }
 
-const TITLES = [
-  { value: "clean", label: "Clean" },
-  { value: "rebuilt", label: "Rebuilt" },
-  { value: "salvage", label: "Salvage" },
-  { value: "bonded", label: "Bonded" },
-  { value: "none", label: "No title" },
-  { value: "other", label: "Other" },
+/** What each title status means, one short line each. The values are what the API stores. */
+export const TITLES = [
+  { value: "clean", label: "Clean", means: "Never declared a total loss by an insurer." },
+  { value: "rebuilt", label: "Rebuilt", means: "Was a total loss, then repaired and passed a state inspection." },
+  { value: "salvage", label: "Salvage", means: "Declared a total loss and not yet repaired and re-inspected." },
+  { value: "bonded", label: "Bonded", means: "The title was missing, so a bond covers the sale while ownership is proven." },
+  { value: "none", label: "No title", means: "You do not have a title document for it." },
+  { value: "other", label: "Other", means: "None of these fit. Explain in the description." },
 ];
 
-export function validateSale(d: SaleDraft): string | null {
+export const MILEAGE_HINT =
+  "What the odometer shows now. If it is unknown, broken or has rolled over, leave it blank or enter what it shows, and say so in the description.";
+
+/** Field errors in the order the fields appear. Empty when the draft can be saved. */
+export function validateSale(d: SaleDraft): FieldErrors {
+  const e: FieldErrors = {};
   const year = Number(d.year);
-  if (!d.make.trim() || !d.model.trim() || !year) return "Fill in year, make and model.";
-  if (year < 1885 || year > new Date().getFullYear() + 1) return "Check the year.";
-  if (!(Number(d.asking_price) > 0)) return "Set an asking price.";
-  if (!d.title_status) return "Choose the title status.";
-  if (!d.transmission) return "Choose the transmission.";
-  return null;
+  if (!year) e.year = "Enter the year.";
+  else if (year < 1885 || year > new Date().getFullYear() + 1) e.year = "Check the year.";
+  if (!d.make.trim()) e.make = "Enter the make.";
+  if (!d.model.trim()) e.model = "Enter the model.";
+  if (!(Number(d.asking_price) > 0)) e.asking_price = "Set an asking price.";
+  if (!d.title_status) e.title_status = "Choose the title status.";
+  if (!d.transmission) e.transmission = "Choose the transmission.";
+  return e;
 }
 
 interface Props {
@@ -115,14 +125,17 @@ export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): J
   const ui = useUi();
   const styles = useStyles();
   const [d, setD] = useState<SaleDraft>(initial);
-  const set = (patch: Partial<SaleDraft>): void => setD((x) => ({ ...x, ...patch }));
+  const form = useForm();
+  const set = (patch: Partial<SaleDraft>): void => {
+    setD((x) => ({ ...x, ...patch }));
+    Object.keys(patch).forEach(form.clear);
+  };
   const [lookup, setLookup] = useState("");
-  const action = useAction();
+  const action = useAction(form);
   const currency = d.country === "CA" ? "CAD" : "USD";
 
   async function save(): Promise<void> {
-    const problem = validateSale(d);
-    if (problem) return action.setError(problem);
+    if (!form.check(validateSale(d))) return;
     const body = salePayload(d);
     const saved = await action.run(() => (listingId ? market.update(listingId, body) : market.create(body)));
     if (saved) onSaved(saved);
@@ -130,10 +143,10 @@ export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): J
 
   return (
     <View style={styles.form}>
-      <TextField label="Year" value={d.year} onChangeText={(v) => set({ year: v })} keyboardType="number-pad" maxLength={4} placeholder="1964" />
-      <TextField label="Make" value={d.make} onChangeText={(v) => set({ make: v })} />
-      <TextField label="Model" value={d.model} onChangeText={(v) => set({ model: v })} />
-      <TextField label={`Asking price (${currency})`} value={d.asking_price} onChangeText={(v) => set({ asking_price: v })} keyboardType="decimal-pad" />
+      <TextField form={form} name="year" label="Year" value={d.year} onChangeText={(v) => set({ year: v })} keyboardType="number-pad" maxLength={4} placeholder="1964" />
+      <TextField form={form} name="make" label="Make" value={d.make} onChangeText={(v) => set({ make: v })} />
+      <TextField form={form} name="model" label="Model" value={d.model} onChangeText={(v) => set({ model: v })} />
+      <TextField form={form} name="asking_price" label={`Asking price (${currency})`} value={d.asking_price} onChangeText={(v) => set({ asking_price: v })} keyboardType="decimal-pad" />
       <Segmented
         options={[
           { value: "neg", label: "Open to offers" },
@@ -142,17 +155,24 @@ export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): J
         value={d.negotiable ? "neg" : "fixed"}
         onChange={(v) => set({ negotiable: v === "neg" })}
       />
-      <Text style={ui.muted}>Title status{d.title_status === "" ? ": Choose" : ""}</Text>
-      <View style={styles.wrapRow}>
+      <Field form={form} name="title_status">
+        <Text style={ui.muted}>Title status{d.title_status === "" ? ": Choose" : ""}</Text>
+        <View style={styles.wrapRow}>
+          {TITLES.map((t) => (
+            <Button
+              key={t.value}
+              label={t.label}
+              variant={d.title_status === t.value ? "primary" : "secondary"}
+              onPress={() => set({ title_status: t.value })}
+            />
+          ))}
+        </View>
         {TITLES.map((t) => (
-          <Button
-            key={t.value}
-            label={t.label}
-            variant={d.title_status === t.value ? "primary" : "secondary"}
-            onPress={() => set({ title_status: t.value })}
-          />
+          <Text key={t.value} style={ui.muted}>
+            {t.label}: {t.means}
+          </Text>
         ))}
-      </View>
+      </Field>
       <Segmented
         options={[
           { value: "US", label: "United States" },
@@ -161,9 +181,11 @@ export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): J
         value={d.country}
         onChange={(v) => set({ country: v })}
       />
-      <TextField label="State / province (2 letters)" value={d.state} onChangeText={(v) => set({ state: v.toUpperCase() })} maxLength={2} autoCapitalize="characters" />
+      <TextField form={form} name="state" label="State / province (2 letters)" value={d.state} onChangeText={(v) => set({ state: v.toUpperCase() })} maxLength={2} autoCapitalize="characters" />
       <TownSuggest query={lookup} country={d.country} onPick={(t) => set({ city: t.city, state: t.state })} />
       <TextField
+        form={form}
+        name="city"
         label="City"
         value={d.city}
         onChangeText={(v) => {
@@ -172,21 +194,31 @@ export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): J
         }}
         helper="Start typing and pick your town from the list above."
       />
-      <TextField label="Mileage" value={d.mileage} onChangeText={(v) => set({ mileage: v })} keyboardType="number-pad" />
-      <Choice
-        label="Transmission"
-        options={[
-          { value: "manual", label: "Manual" },
-          { value: "automatic", label: "Automatic" },
-        ]}
-        value={d.transmission}
-        onChange={(v) => set({ transmission: v })}
+      <TextField
+        form={form}
+        name="mileage"
+        label={`Mileage (${d.country === "CA" ? "km" : "miles"})`}
+        value={d.mileage}
+        onChangeText={(v) => set({ mileage: v })}
+        keyboardType="number-pad"
+        helper={MILEAGE_HINT}
       />
-      <TextField label="VIN" value={d.vin} onChangeText={(v) => set({ vin: v })} autoCapitalize="characters" helper="Only the last 4 characters are shown publicly." />
-      <TextField label="Description" value={d.description} onChangeText={(v) => set({ description: v })} multiline style={styles.multiline} />
-      <TextField label="Condition report" value={d.condition_report} onChangeText={(v) => set({ condition_report: v })} multiline style={styles.multiline} placeholder="Body, paint, interior, engine, known issues" />
-      <TextField label="Service history" value={d.service_history} onChangeText={(v) => set({ service_history: v })} multiline style={styles.multiline} />
-      <ErrorText message={action.error} />
+      <Field form={form} name="transmission">
+        <Choice
+          label="Transmission"
+          options={[
+            { value: "manual", label: "Manual" },
+            { value: "automatic", label: "Automatic" },
+          ]}
+          value={d.transmission}
+          onChange={(v) => set({ transmission: v })}
+        />
+      </Field>
+      <TextField form={form} name="vin" label="VIN" value={d.vin} onChangeText={(v) => set({ vin: v })} autoCapitalize="characters" helper="Only the last 4 characters are shown publicly." />
+      <TextField form={form} name="description" label="Description" value={d.description} onChangeText={(v) => set({ description: v })} multiline style={styles.multiline} />
+      <TextField form={form} name="condition_report" label="Condition report" value={d.condition_report} onChangeText={(v) => set({ condition_report: v })} multiline style={styles.multiline} placeholder="Body, paint, interior, engine, known issues" />
+      <TextField form={form} name="service_history" label="Service history" value={d.service_history} onChangeText={(v) => set({ service_history: v })} multiline style={styles.multiline} />
+      <ErrorText message={form.formError ?? action.error} />
       <Button label={submitLabel} onPress={save} loading={action.busy} />
     </View>
   );
