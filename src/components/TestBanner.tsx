@@ -35,7 +35,7 @@ const useStyles = makeStyles((t) => ({
     borderColor: palette.border,
     borderRadius: t.radius.sm,
     paddingHorizontal: t.spacing.xs + 2,
-    paddingVertical: 1,
+    paddingVertical: t.px(0.06),
   },
   text: { ...t.typography.micro, color: palette.text, letterSpacing: t.px(0.06) },
 }));

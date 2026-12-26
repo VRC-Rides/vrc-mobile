@@ -65,7 +65,7 @@ export default function LoginScreen(): JSX.Element {
         secureTextEntry
         autoComplete="password"
         textContentType="password"
-        placeholder="••••••••"
+        placeholder="Your password"
         error={error}
       />
 

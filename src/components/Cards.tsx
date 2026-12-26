@@ -58,7 +58,7 @@ export function ListingCard({ listing, onPress }: { listing: SaleListing; onPres
 }
 
 const useStyles = makeStyles((t) => ({
-  card: { gap: 2 },
+  card: { gap: t.px(0.12) },
   photo: { width: "100%", aspectRatio: 3 / 2, backgroundColor: palette.surfaceAlt, borderRadius: t.radius.sm },
   placeholder: { alignItems: "center", justifyContent: "center" },
   placeholderText: { ...t.typography.small, color: palette.textMuted },

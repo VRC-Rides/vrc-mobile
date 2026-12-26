@@ -6,7 +6,7 @@ import { useAuth } from "@/auth/AuthContext";
 import { LoginPrompt, PageHeader } from "@/components/Chrome";
 import { ErrorState } from "@/components/ErrorState";
 import { Empty, Loading } from "@/components/UI";
-import { useLoad } from "@/hooks/useLoad";
+import { useLoad, useReloadOnFocus } from "@/hooks/useLoad";
 import { localDate } from "@/lib/format";
 import { makeStyles, palette } from "@/theme/tokens";
 
@@ -55,6 +55,7 @@ function Conversations(): JSX.Element {
   const router = useRouter();
   const { data, loading, error, reload } = useLoad<Conversation[]>(async () => rows(await inbox.list()));
 
+  useReloadOnFocus(reload);
   return (
     <View style={styles.root}>
       <PageHeader title="Messages" />

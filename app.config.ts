@@ -15,7 +15,7 @@ const config: ExpoConfig = {
   slug: "vrc-rides",
   scheme: "vrcrides",
   version: "0.1.0",
-  orientation: "portrait",
+  orientation: "default",
   userInterfaceStyle: "automatic",
   newArchEnabled: true,
   icon: "./assets/icon.png",

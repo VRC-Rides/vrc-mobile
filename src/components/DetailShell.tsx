@@ -64,7 +64,7 @@ interface Props {
 
 /**
  * Car page frame: photo to the top edge with square Back and Save buttons, the details below, a fixed
- * bar at the bottom. On wide screens (tablets, phones on their side) the photo takes the left half.
+ * bar at the bottom. When the screen is wider than tall (phones and tablets on their side) the photo takes the left half.
  */
 export function DetailShell({ photos, label, saved, onToggleSave, children, footer }: Props): JSX.Element {
   const styles = useStyles();
@@ -74,13 +74,15 @@ export function DetailShell({ photos, label, saved, onToggleSave, children, foot
   const [page, setPage] = useState(0);
   const listRef = useRef<FlatList<string>>(null);
 
+  // Side by side only when the screen is wider than tall (phones and tablets on their side).
+  const split = t.wide && t.width > t.height;
   const ratio = usePhotoRatio(photos[0]);
-  const photoW = t.wide ? t.width / 2 : t.width;
-  const photoH = t.wide ? t.height : photoW / ratio;
+  const photoW = split ? t.width / 2 : t.width;
+  const photoH = split ? t.height : photoW / ratio;
   const top = insets.top + t.px(0.6);
 
   const gallery = (
-    <View style={[styles.photoCol, t.wide ? styles.photoColWide : { height: photoH }]}>
+    <View style={[styles.photoCol, split ? styles.photoColWide : { height: photoH }]}>
       {photos.length ? (
         <FlatList
           ref={listRef}
@@ -116,7 +118,7 @@ export function DetailShell({ photos, label, saved, onToggleSave, children, foot
         <Pressable onPress={() => router.back()} style={styles.square} accessibilityRole="button" accessibilityLabel="Back">
           <Ionicons name="chevron-back-outline" size={t.icon} color={palette.text} />
         </Pressable>
-        {t.wide ? null : <SaveButton saved={saved} onPress={onToggleSave} />}
+        {split ? null : <SaveButton saved={saved} onPress={onToggleSave} />}
       </View>
     </View>
   );
@@ -124,7 +126,7 @@ export function DetailShell({ photos, label, saved, onToggleSave, children, foot
   const content = (
     <View style={styles.main}>
       <ScrollView contentContainerStyle={styles.scroll} style={styles.main}>
-        {t.wide ? (
+        {split ? (
           <View style={{ height: top + t.square }} />
         ) : null}
         <View style={styles.body}>{children}</View>
@@ -134,10 +136,10 @@ export function DetailShell({ photos, label, saved, onToggleSave, children, foot
   );
 
   return (
-    <View style={[styles.root, t.wide ? styles.rootWide : null]}>
+    <View style={[styles.root, split ? styles.rootWide : null]}>
       {gallery}
       {content}
-      {t.wide ? (
+      {split ? (
         <View style={[styles.over, { top, left: t.width / 2 }]} pointerEvents="box-none">
           <View />
           <SaveButton saved={saved} onPress={onToggleSave} />

@@ -108,7 +108,7 @@ export function PhotoManager({ photos, upload, remove, onChange, max = 12 }: Pro
 const useStyles = makeStyles((t) => ({
   wrap: { gap: t.spacing.md },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: t.spacing.sm },
-  thumbWrap: { width: "31%", gap: 2 },
+  thumbWrap: { width: "31%", gap: t.px(0.12) },
   thumb: { width: "100%", aspectRatio: 1, borderRadius: t.radius.md, backgroundColor: palette.border },
   remove: { ...t.typography.small, color: palette.danger, textAlign: "center" },
   row: { flexDirection: "row", gap: t.spacing.sm },

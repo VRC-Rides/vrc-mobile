@@ -260,7 +260,11 @@ export function Choice<T extends string>({
         {label}
         {value === "" ? ": Choose" : ""}
       </Text>
-      <Segmented<T> options={options} value={value as T} onChange={onChange} />
+      <View style={styles.rowWrap}>
+        {options.map((o) => (
+          <Chip key={o.value} label={o.label} selected={o.value === value} onPress={() => onChange(o.value)} />
+        ))}
+      </View>
     </View>
   );
 }

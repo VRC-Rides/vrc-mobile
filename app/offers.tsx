@@ -6,7 +6,7 @@ import { Button } from "@/components/Button";
 import { ErrorState } from "@/components/ErrorState";
 import { OfferCard } from "@/components/OfferCard";
 import { Empty, Loading } from "@/components/UI";
-import { useLoad } from "@/hooks/useLoad";
+import { useLoad, useReloadOnFocus } from "@/hooks/useLoad";
 import { makeStyles, palette } from "@/theme/tokens";
 
 const useStyles = makeStyles((t) => ({
@@ -20,6 +20,7 @@ export default function OffersScreen(): JSX.Element {
   const router = useRouter();
   const { data, loading, error, reload } = useLoad<Offer[]>(async () => rows(await market.myOffers("buyer")));
 
+  useReloadOnFocus(reload);
   if (error && !data) return <ErrorState message={error} onRetry={reload} />;
   return (
     <ScrollView

@@ -8,7 +8,7 @@ import { Button } from "@/components/Button";
 import { ErrorState } from "@/components/ErrorState";
 import { PriceLines } from "@/components/PriceLines";
 import { Screen } from "@/components/Screen";
-import { Card, ErrorText, Loading, Notice, Title, useUi } from "@/components/UI";
+import { Card, ErrorText, Loading, Notice, useUi } from "@/components/UI";
 import { localDate, POLICY_TEXT } from "@/lib/format";
 import { makeStyles } from "@/theme/tokens";
 

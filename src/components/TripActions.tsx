@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
@@ -8,7 +9,7 @@ import { TextField } from "@/components/TextField";
 import { Card, ErrorText, Line, Notice, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { money } from "@/lib/format";
-import { makeStyles, palette } from "@/theme/tokens";
+import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 /** Cancel with the exact refund shown first (policy, timing, who cancels). */
 export function CancelPanel({ b, onDone }: { b: Booking; onDone: () => void }): JSX.Element | null {
@@ -163,7 +164,7 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
 /** Two-way reviews after a completed trip. */
 export function ReviewPanel({ b }: { b: Booking }): JSX.Element | null {
   const ui = useUi();
-  const styles = useStyles();
+  const t = useTokens();
   const { data: reviews, reload } = useLoad<Review[]>(() => bookings.reviews(b.id), [b.id]);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
@@ -192,7 +193,7 @@ export function ReviewPanel({ b }: { b: Booking }): JSX.Element | null {
                 accessibilityState={{ checked: rating === n }}
                 hitSlop={8}
               >
-                <Text style={[styles.star, n <= rating ? styles.starOn : null]}>★</Text>
+                <Ionicons name={n <= rating ? "star" : "star-outline"} size={t.px(2)} color={n <= rating ? palette.primary : palette.borderStrong} />
               </Pressable>
             ))}
           </View>
@@ -218,7 +219,7 @@ const useStyles = makeStyles((t) => ({
   label: { ...t.typography.smallStrong, color: palette.text },
   fuel: {
     minHeight: t.control,
-    minWidth: 52,
+    minWidth: t.px(3.25),
     alignItems: "center",
     justifyContent: "center",
     borderRadius: t.radius.md,
@@ -229,6 +230,4 @@ const useStyles = makeStyles((t) => ({
   fuelOn: { backgroundColor: palette.primary, borderColor: palette.primary },
   fuelText: { color: palette.text },
   fuelTextOn: { color: palette.primaryFg },
-  star: { ...t.typography.star, color: palette.border },
-  starOn: { color: palette.primary },
 }));

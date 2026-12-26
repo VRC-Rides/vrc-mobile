@@ -1,48 +1,88 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
+import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { palette, useTokens } from "@/theme/tokens";
+import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-/** Explore, Trips, Sell, Messages, Account. Only Explore and Sell/Account intros are fully public. */
-export default function TabsLayout(): JSX.Element {
-  const insets = useSafeAreaInsets();
+const ICONS: Record<string, IconName> = {
+  explore: "search-outline",
+  trips: "calendar-outline",
+  sell: "add-outline",
+  inbox: "chatbubble-outline",
+  account: "person-outline",
+};
+
+interface BarProps {
+  state: { index: number; routes: { key: string; name: string }[] };
+  descriptors: Record<string, { options: { title?: string } }>;
+  navigation: {
+    emit: (e: { type: "tabPress"; target: string; canPreventDefault: true }) => { defaultPrevented: boolean };
+    navigate: (name: string) => void;
+  };
+}
+
+const useStyles = makeStyles((t) => ({
+  bar: {
+    flexDirection: "row",
+    backgroundColor: palette.surface,
+    borderTopWidth: 1,
+    borderTopColor: palette.border,
+    paddingTop: t.px(0.5),
+  },
+  item: { flex: 1, alignItems: "center", gap: t.px(0.2) },
+  label: { ...t.typography.tab, textAlign: "center", alignSelf: "stretch" },
+  labelOn: { ...t.typography.tabOn, textAlign: "center", alignSelf: "stretch" },
+}));
+
+/** The five tabs, sized from the screen: icon, small label, oxblood when active. */
+function TabBar({ state, descriptors, navigation }: BarProps): JSX.Element {
+  const styles = useStyles();
   const t = useTokens();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, t.px(0.5)) }]}>
+      {state.routes.map((route, index) => {
+        const focused = state.index === index;
+        const color = focused ? palette.primary : palette.textMuted;
+        const title = descriptors[route.key]?.options.title ?? route.name;
+        return (
+          <Pressable
+            key={route.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: focused }}
+            accessibilityLabel={title}
+            style={styles.item}
+            onPress={() => {
+              const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+              if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
+            }}
+          >
+            <Ionicons name={ICONS[route.name] ?? "ellipse-outline"} size={t.icon} color={color} />
+            <Text numberOfLines={1} allowFontScaling={false} style={[focused ? styles.labelOn : styles.label, { color }]}>
+              {title}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 
-  function icon(name: IconName) {
-    function TabGlyph({ color }: { color: string }): JSX.Element {
-      return <Ionicons name={name} size={t.icon} color={color} />;
-    }
-    return TabGlyph;
-  }
-
+/** Explore, Trips, Sell, Messages, Account. */
+export default function TabsLayout(): JSX.Element {
   return (
     <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: palette.primary,
-        tabBarInactiveTintColor: palette.textMuted,
-        tabBarLabelStyle: { ...t.typography.tab, marginTop: t.px(0.1) },
-        // The bar is sized from the screen; its small labels keep to their own size so it never outgrows its height.
-        tabBarAllowFontScaling: false,
-        tabBarStyle: {
-          backgroundColor: palette.surface,
-          borderTopColor: palette.border,
-          borderTopWidth: 1,
-          height: t.px(0.5) + t.icon + t.px(0.1) + t.typography.tab.lineHeight + t.px(0.5) + Math.max(insets.bottom, t.px(0.5)),
-          paddingTop: t.px(0.5),
-          paddingBottom: Math.max(insets.bottom, t.px(0.5)),
-        },
-        tabBarItemStyle: { paddingVertical: 0 },
-      }}
+      screenOptions={{ headerShown: false }}
+      tabBar={(props) => <TabBar {...(props as unknown as BarProps)} />}
     >
-      <Tabs.Screen name="explore" options={{ title: "Explore", tabBarIcon: icon("search-outline") }} />
-      <Tabs.Screen name="trips" options={{ title: "Trips", tabBarIcon: icon("calendar-outline") }} />
-      <Tabs.Screen name="sell" options={{ title: "Sell", tabBarIcon: icon("add-outline") }} />
-      <Tabs.Screen name="inbox" options={{ title: "Messages", tabBarIcon: icon("chatbubble-outline") }} />
-      <Tabs.Screen name="account" options={{ title: "Account", tabBarIcon: icon("person-outline") }} />
+      <Tabs.Screen name="explore" options={{ title: "Explore" }} />
+      <Tabs.Screen name="trips" options={{ title: "Trips" }} />
+      <Tabs.Screen name="sell" options={{ title: "Sell" }} />
+      <Tabs.Screen name="inbox" options={{ title: "Messages" }} />
+      <Tabs.Screen name="account" options={{ title: "Account" }} />
     </Tabs>
   );
 }

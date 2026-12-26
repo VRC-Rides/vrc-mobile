@@ -21,7 +21,7 @@ const useStyles = makeStyles((t) => ({
     borderBottomColor: palette.border,
   },
   stackBack: { width: t.control, height: t.control, alignItems: "center", justifyContent: "center" },
-  stackTitle: { flex: 1, ...t.typography.h3, color: palette.text },
+  stackTitle: { flex: 1, ...t.typography.h3, color: palette.text, paddingVertical: t.px(0.75) },
   head: {
     flexDirection: "row",
     alignItems: "center",

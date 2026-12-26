@@ -43,8 +43,8 @@ export default function ThreadScreen(): JSX.Element {
         keyExtractor={(m) => String(m.id)}
         renderItem={({ item: m }) => (
           <View style={[styles.bubble, m.is_mine ? styles.mine : styles.theirs]}>
-            <Text style={m.is_mine ? styles.mineText : styles.text}>{m.body}</Text>
-            <Text style={[styles.time, m.is_mine ? styles.mineText : null]}>
+            <Text style={styles.text}>{m.body}</Text>
+            <Text style={styles.time}>
               {m.is_mine ? "You" : m.sender_name}, {localDate(m.created_at, undefined, true)}
             </Text>
           </View>
@@ -73,23 +73,23 @@ export default function ThreadScreen(): JSX.Element {
 }
 
 const useStyles = makeStyles((t) => ({
-  page: { flex: 1, backgroundColor: palette.bg, padding: t.spacing.md, gap: t.spacing.sm },
+  page: { flex: 1, backgroundColor: palette.bg, paddingHorizontal: t.gutter, paddingVertical: t.spacing.md, gap: t.spacing.sm },
   flex: { flex: 1 },
   subject: { ...t.typography.h3, color: palette.text },
   messages: { gap: t.spacing.sm, paddingVertical: t.spacing.sm },
-  bubble: { maxWidth: "85%", borderRadius: t.radius.md, padding: t.spacing.sm, gap: 2 },
-  mine: { alignSelf: "flex-end", backgroundColor: palette.primary },
+  bubble: { maxWidth: "85%", borderRadius: t.radius.md, padding: t.spacing.sm, gap: t.px(0.12) },
+  mine: { alignSelf: "flex-end", backgroundColor: palette.surfaceAlt },
   theirs: { alignSelf: "flex-start", backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border },
   text: { ...t.typography.body, color: palette.text },
-  mineText: { color: palette.primaryFg },
   time: { ...t.typography.small, color: palette.textMuted },
   composer: { flexDirection: "row", gap: t.spacing.sm, alignItems: "flex-end" },
   input: {
     flex: 1,
     minHeight: t.controlTall,
     maxHeight: t.px(7.5),
+    textAlignVertical: "top",
     borderWidth: 1,
-    borderColor: palette.border,
+    borderColor: palette.borderStrong,
     borderRadius: t.radius.md,
     paddingHorizontal: t.spacing.md,
     paddingVertical: t.spacing.sm,

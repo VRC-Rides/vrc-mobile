@@ -7,7 +7,7 @@ import { Button } from "@/components/Button";
 import { PageHeader } from "@/components/Chrome";
 import { OfferCard } from "@/components/OfferCard";
 import { Badge, ListRow, Loading } from "@/components/UI";
-import { useLoad } from "@/hooks/useLoad";
+import { useLoad, useReloadOnFocus } from "@/hooks/useLoad";
 import { money } from "@/lib/format";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
@@ -51,6 +51,7 @@ export default function SellScreen(): JSX.Element {
     return { cars: mine, listings, offers: rows(offers) };
   }, [user?.id]);
 
+  useReloadOnFocus(reload);
   const toSell = (): void => {
     if (user) router.push("/sell/new");
     else router.push({ pathname: "/(auth)/login", params: { next: "/sell/new" } });
@@ -128,7 +129,7 @@ export default function SellScreen(): JSX.Element {
                 <Text style={styles.soft}>List it for free, take offers and agree the sale directly with the buyer.</Text>
                 <Button label="List it for sale" onPress={toSell} />
               </View>
-              <View style={[styles.choice, t.wide ? null : styles.stacked]}>
+              <View style={[styles.choice, t.wide && t.width > t.height ? null : styles.stacked]}>
                 <Text style={styles.h2}>Rent it out</Text>
                 <Text style={styles.soft}>Set your own price, dates and rules. Get paid 24 hours after each trip.</Text>
                 <Button label="List it for rent" variant="secondary" onPress={toRent} />

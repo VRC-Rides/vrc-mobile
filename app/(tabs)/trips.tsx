@@ -9,7 +9,7 @@ import { Button } from "@/components/Button";
 import { LoginPrompt, PageHeader } from "@/components/Chrome";
 import { ErrorState } from "@/components/ErrorState";
 import { Empty, Loading, Notice, Segmented } from "@/components/UI";
-import { useLoad } from "@/hooks/useLoad";
+import { useLoad, useReloadOnFocus } from "@/hooks/useLoad";
 import { makeStyles, palette } from "@/theme/tokens";
 
 type Side = "renter" | "owner";
@@ -41,6 +41,7 @@ function TripsList(): JSX.Element {
   const router = useRouter();
   const [side, setSide] = useState<Side>("renter");
   const { data, loading, error, reload } = useLoad<Booking[]>(async () => rows(await bookings.list({ as: side })), [side]);
+  useReloadOnFocus(reload);
   const requests = side === "owner" ? (data ?? []).filter((b) => b.status === "requested").length : 0;
 
   return (

@@ -122,7 +122,6 @@ export function makeTokens(width: number, height: number) {
         ...text(fonts.semibold, 1.0625, 1.3),
         fontVariant: ["tabular-nums"] as "tabular-nums"[],
       },
-      star: text(fonts.regular, 2, 1.2),
     },
   };
 }
