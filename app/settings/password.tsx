@@ -31,7 +31,7 @@ export default function ChangePasswordScreen(): JSX.Element {
   return (
     <Screen scroll>
       <Text style={ui.muted}>
-        Changing your password signs you out on every other device. This one stays signed in.
+        Changing your password signs you out on every other device. This one stays logged in.
       </Text>
       {done ? <Notice tone="success">Password changed.</Notice> : null}
       <TextField label="Current password" value={current} onChangeText={setCurrent} secureTextEntry autoComplete="current-password" />

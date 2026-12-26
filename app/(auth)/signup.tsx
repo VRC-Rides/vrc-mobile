@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
@@ -9,12 +9,14 @@ import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { ErrorText, Segmented } from "@/components/UI";
 import { openWeb } from "@/lib/links";
+import { safeNext } from "@/lib/safeNext";
 import { palette, spacing, typography } from "@/theme/tokens";
 import type { Country } from "@/types/api";
 
 /** One signup for everything: renting, listing your car, selling and buying. */
 export default function SignupScreen(): JSX.Element {
   const router = useRouter();
+  const { next } = useLocalSearchParams<{ next?: string }>();
   const { register } = useAuth();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -47,7 +49,7 @@ export default function SignupScreen(): JSX.Element {
         phone_number: phone.trim() || undefined,
         accept_terms: true,
       });
-      router.replace("/(tabs)/explore");
+      router.replace(safeNext(next) ?? "/(tabs)/explore");
     } catch (err) {
       setError(errorMessage(err, "Could not create your account."));
     } finally {
@@ -123,7 +125,7 @@ export default function SignupScreen(): JSX.Element {
 
       <ErrorText message={error} />
       <Button label="Create account" onPress={handleSubmit} loading={submitting} />
-      <Pressable onPress={() => router.replace("/(auth)/login")} accessibilityRole="link">
+      <Pressable onPress={() => router.replace({ pathname: "/(auth)/login", params: next ? { next } : {} })} accessibilityRole="link">
         <Text style={[styles.small, styles.center]}>Already have an account? Log in</Text>
       </Pressable>
     </Screen>

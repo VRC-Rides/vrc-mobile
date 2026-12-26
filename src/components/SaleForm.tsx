@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { market, type OwnerSaleListing, type SalePayload } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
-import { ErrorText, Segmented, ui } from "@/components/UI";
+import { Choice, ErrorText, Segmented, ui } from "@/components/UI";
 import { useAction } from "@/hooks/useLoad";
 import { spacing } from "@/theme/tokens";
 
@@ -32,7 +32,7 @@ export const EMPTY_SALE: SaleDraft = {
   model: "",
   asking_price: "",
   negotiable: true,
-  title_status: "clean",
+  title_status: "",
   country: "US",
   state: "",
   city: "",
@@ -51,7 +51,7 @@ export function draftFromListing(l: OwnerSaleListing): SaleDraft {
     model: l.model ?? "",
     asking_price: l.asking_price ?? "",
     negotiable: l.negotiable !== false,
-    title_status: l.title_status || "clean",
+    title_status: l.title_status || "",
     country: l.country,
     state: l.state ?? "",
     city: l.city ?? "",
@@ -98,6 +98,8 @@ export function validateSale(d: SaleDraft): string | null {
   if (!d.make.trim() || !d.model.trim() || !year) return "Fill in year, make and model.";
   if (year < 1885 || year > new Date().getFullYear() + 1) return "Check the year.";
   if (!(Number(d.asking_price) > 0)) return "Set an asking price.";
+  if (!d.title_status) return "Choose the title status.";
+  if (!d.transmission) return "Choose the transmission.";
   return null;
 }
 
@@ -124,7 +126,7 @@ export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): J
 
   return (
     <View style={styles.form}>
-      <TextField label="Year" value={d.year} onChangeText={(v) => set({ year: v })} keyboardType="number-pad" maxLength={4} />
+      <TextField label="Year" value={d.year} onChangeText={(v) => set({ year: v })} keyboardType="number-pad" maxLength={4} placeholder="Choose" />
       <TextField label="Make" value={d.make} onChangeText={(v) => set({ make: v })} />
       <TextField label="Model" value={d.model} onChangeText={(v) => set({ model: v })} />
       <TextField label={`Asking price (${currency})`} value={d.asking_price} onChangeText={(v) => set({ asking_price: v })} keyboardType="decimal-pad" />
@@ -136,7 +138,7 @@ export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): J
         value={d.negotiable ? "neg" : "fixed"}
         onChange={(v) => set({ negotiable: v === "neg" })}
       />
-      <Text style={ui.muted}>Title status</Text>
+      <Text style={ui.muted}>Title status{d.title_status === "" ? ": Choose" : ""}</Text>
       <View style={styles.wrapRow}>
         {TITLES.map((t) => (
           <Button
@@ -158,12 +160,13 @@ export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): J
       <TextField label="State / province (2 letters)" value={d.state} onChangeText={(v) => set({ state: v.toUpperCase() })} maxLength={2} autoCapitalize="characters" />
       <TextField label="City" value={d.city} onChangeText={(v) => set({ city: v })} />
       <TextField label="Odometer" value={d.mileage} onChangeText={(v) => set({ mileage: v })} keyboardType="number-pad" />
-      <Segmented
+      <Choice
+        label="Transmission"
         options={[
           { value: "manual", label: "Manual" },
           { value: "automatic", label: "Automatic" },
         ]}
-        value={d.transmission === "automatic" ? "automatic" : "manual"}
+        value={d.transmission}
         onChange={(v) => set({ transmission: v })}
       />
       <TextField label="VIN" value={d.vin} onChangeText={(v) => set({ vin: v })} autoCapitalize="characters" helper="Only the last 4 characters are shown publicly." />

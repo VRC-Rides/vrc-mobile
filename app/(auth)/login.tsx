@@ -7,12 +7,13 @@ import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
+import { safeNext } from "@/lib/safeNext";
 import { palette, spacing, typography } from "@/theme/tokens";
 
 export default function LoginScreen(): JSX.Element {
   const router = useRouter();
   const { login } = useAuth();
-  const { reason } = useLocalSearchParams<{ reason?: string }>();
+  const { reason, next } = useLocalSearchParams<{ reason?: string; next?: string }>();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -29,10 +30,10 @@ export default function LoginScreen(): JSX.Element {
     setError(null);
     try {
       await login(email.trim(), password);
-      router.replace("/(tabs)/explore");
+      router.replace(safeNext(next) ?? "/(tabs)/explore");
     } catch (err) {
       const message =
-        err instanceof ApiError ? err.message : "Could not sign you in. Try again.";
+        err instanceof ApiError ? err.message : "Could not log you in. Try again.";
       setError(message);
     } finally {
       setSubmitting(false);
@@ -43,7 +44,7 @@ export default function LoginScreen(): JSX.Element {
     <Screen scroll>
       <View style={styles.header}>
         <Text style={styles.title}>Welcome back</Text>
-        <Text style={styles.subtitle}>Sign in to book or manage your rides.</Text>
+        <Text style={styles.subtitle}>Log in to book or manage your rides.</Text>
       </View>
 
       <TextField
@@ -67,13 +68,13 @@ export default function LoginScreen(): JSX.Element {
         error={error}
       />
 
-      <Button label="Sign in" onPress={handleSubmit} loading={submitting} />
+      <Button label="Log in" onPress={handleSubmit} loading={submitting} />
 
       <Link href="/(auth)/forgot-password" asChild>
         <Button label="Forgot your password?" variant="ghost" />
       </Link>
 
-      <Link href="/(auth)/signup" asChild>
+      <Link href={{ pathname: "/(auth)/signup", params: next ? { next } : {} }} asChild>
         <Button label="Create an account" variant="ghost" />
       </Link>
     </Screen>

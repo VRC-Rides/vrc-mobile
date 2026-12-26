@@ -135,7 +135,7 @@ export default function AccountTab(): JSX.Element {
       </Card>
 
       <Button
-        label="Sign out"
+        label="Log out"
         variant="secondary"
         loading={signingOut}
         onPress={async () => {

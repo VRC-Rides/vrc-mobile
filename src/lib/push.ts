@@ -34,7 +34,7 @@ export function safeNotificationPath(data: unknown): string | null {
   return url;
 }
 
-/** Ask permission (once signed in), get the Expo token and send it to the API. */
+/** Ask permission (once logged in), get the Expo token and send it to the API. */
 export async function registerForPush(): Promise<string | null> {
   try {
     if (Platform.OS === "web") return null;

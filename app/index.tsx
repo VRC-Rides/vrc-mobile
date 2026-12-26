@@ -11,6 +11,12 @@ export default function LandingScreen(): JSX.Element {
   const { user, loading } = useAuth();
   const { width } = useWindowDimensions();
 
+  /** Signed-out people log in first, then land on the form they asked for. */
+  function goTo(path: "/sell/new" | "/car/new"): void {
+    if (user) router.push(path);
+    else router.push({ pathname: "/(auth)/login", params: { next: path } });
+  }
+
   return (
     <View style={styles.root}>
       <BrandHeader />
@@ -40,11 +46,17 @@ export default function LandingScreen(): JSX.Element {
               variant="outlineLight"
               onPress={() => router.push({ pathname: "/(tabs)/explore", params: { mode: "buy" } })}
             />
+            <Button label="Sell your car" variant="outlineLight" onPress={() => goTo("/sell/new")} />
+            <Button label="Rent out your car" variant="outlineLight" onPress={() => goTo("/car/new")} />
             {!loading && !user ? (
-              <>
-                <Button label="Log in" variant="outlineLight" onPress={() => router.push("/(auth)/login")} />
-                <Button label="Create an account" variant="outlineLight" onPress={() => router.push("/(auth)/signup")} />
-              </>
+              <View style={styles.links}>
+                <Text style={styles.link} accessibilityRole="link" onPress={() => router.push("/(auth)/login")}>
+                  Log in
+                </Text>
+                <Text style={styles.link} accessibilityRole="link" onPress={() => router.push("/(auth)/signup")}>
+                  Create an account
+                </Text>
+              </View>
             ) : null}
             {!loading && user ? (
               <Button label="My trips" variant="outlineLight" onPress={() => router.push("/(tabs)/trips")} />
@@ -63,5 +75,7 @@ const styles = StyleSheet.create({
   panel: { flexGrow: 1, backgroundColor: palette.panel, padding: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.xl, gap: spacing.sm },
   title: { ...typography.h1, color: palette.panelText },
   subtitle: { ...typography.body, color: palette.panelMuted },
+  links: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing.lg, rowGap: spacing.sm, paddingTop: spacing.sm },
+  link: { ...typography.body, color: palette.panelText, textDecorationLine: "underline", paddingVertical: spacing.xs },
   actions: { gap: spacing.sm, paddingTop: spacing.md },
 });

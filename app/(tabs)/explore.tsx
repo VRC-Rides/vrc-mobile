@@ -41,6 +41,7 @@ export default function ExploreScreen(): JSX.Element {
     era: era || undefined,
     country: country || undefined,
     price_max: applied.maxPrice || undefined,
+    sort: "newest",
   };
   const { data, loading, error, reload } = useLoad<(Vehicle | SaleListing)[]>(
     async () => (mode === "rent" ? rows(await cars.search(filters)) : rows(await market.search(filters))),

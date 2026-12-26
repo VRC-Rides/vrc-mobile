@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { cars, type CarPayload, type OwnerVehicle } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
-import { ErrorText, Segmented, ui } from "@/components/UI";
+import { Choice, ErrorText, Segmented, ui } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { spacing } from "@/theme/tokens";
 
@@ -36,14 +36,16 @@ export interface CarDraft {
   daily_distance_limit: string;
 }
 
+const SEATS = ["1", "2", "3", "4", "5", "6", "7", "8"].map((n) => ({ value: n, label: n }));
+
 export const EMPTY_CAR: CarDraft = {
-  year: "1977",
+  year: "",
   make: "",
   model: "",
   trim: "",
   description: "",
-  transmission: "manual",
-  seats: "4",
+  transmission: "",
+  seats: "",
   mileage: "",
   registration_number: "",
   country: "US",
@@ -70,8 +72,8 @@ export function draftFromCar(c: OwnerVehicle): CarDraft {
     model: c.model ?? "",
     trim: c.trim ?? "",
     description: c.description ?? "",
-    transmission: c.transmission ?? "manual",
-    seats: String(c.seats ?? 4),
+    transmission: c.transmission ?? "",
+    seats: c.seats != null ? String(c.seats) : "",
     mileage: c.mileage != null ? String(c.mileage) : "",
     registration_number: c.registration_number ?? "",
     country: c.country,
@@ -97,6 +99,8 @@ export function validateCar(d: CarDraft, regionCodes?: string[]): string | null 
   const year = Number(d.year);
   if (!d.make.trim() || !d.model.trim() || !year) return "Fill in year, make and model.";
   if (year < 1885 || year > new Date().getFullYear() + 1) return "Check the year.";
+  if (!d.transmission) return "Choose the transmission.";
+  if (!Number(d.seats)) return "Choose the number of seats.";
   if (!d.registration_number.trim()) return "Add the licence plate (it stays private).";
   if (!d.state.trim() || !d.city.trim()) return "Choose the state or province and city.";
   if (regionCodes?.length && !regionCodes.includes(d.state.trim().toUpperCase()))
@@ -114,7 +118,7 @@ export function carPayload(d: CarDraft): CarPayload {
     trim: d.trim.trim(),
     description: d.description,
     transmission: d.transmission,
-    capacity: Number(d.seats) || 2,
+    capacity: Number(d.seats),
     mileage: num(d.mileage),
     registration_number: d.registration_number.trim(),
     country: d.country,
@@ -162,19 +166,25 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
   return (
     <View style={styles.form}>
       <Text style={ui.h3}>Your car</Text>
-      <TextField label="Year" value={d.year} onChangeText={(v) => set({ year: v })} keyboardType="number-pad" maxLength={4} />
+      <TextField label="Year" value={d.year} onChangeText={(v) => set({ year: v })} keyboardType="number-pad" maxLength={4} placeholder="Choose" />
       <TextField label="Make" value={d.make} onChangeText={(v) => set({ make: v })} placeholder="Chevrolet" />
       <TextField label="Model" value={d.model} onChangeText={(v) => set({ model: v })} placeholder="Corvette" />
       <TextField label="Trim (optional)" value={d.trim} onChangeText={(v) => set({ trim: v })} />
-      <Segmented
+      <Choice
+        label="Transmission"
         options={[
           { value: "manual", label: "Manual" },
           { value: "automatic", label: "Automatic" },
         ]}
-        value={d.transmission === "automatic" ? "automatic" : "manual"}
+        value={d.transmission}
         onChange={(v) => set({ transmission: v })}
       />
-      <TextField label="Seats" value={d.seats} onChangeText={(v) => set({ seats: v })} keyboardType="number-pad" maxLength={2} />
+      <Choice
+        label="Seats"
+        options={SEATS}
+        value={d.seats}
+        onChange={(v) => set({ seats: v })}
+      />
       <TextField label="Odometer (optional)" value={d.mileage} onChangeText={(v) => set({ mileage: v })} keyboardType="number-pad" />
       <TextField
         label="Licence plate"

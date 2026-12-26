@@ -183,3 +183,26 @@ const styles = StyleSheet.create({
   chipTextOn: { color: palette.primaryFg },
   error: { ...typography.small, color: palette.danger },
 });
+
+/** A required pick: starts empty with a "Choose" hint until the owner selects one. */
+export function Choice<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T | "";
+  onChange: (v: T) => void;
+}): JSX.Element {
+  return (
+    <View style={{ gap: spacing.xs }}>
+      <Text style={ui.muted}>
+        {label}
+        {value === "" ? ": Choose" : ""}
+      </Text>
+      <Segmented<T> options={options} value={value as T} onChange={onChange} />
+    </View>
+  );
+}
