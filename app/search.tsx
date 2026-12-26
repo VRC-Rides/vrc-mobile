@@ -1,10 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { searchApi, type SearchSummary } from "@/api/vrc";
+import { placesApi, searchApi, type SearchSummary } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { DateRangeFields } from "@/components/DateRangeFields";
 import { PickerSheet } from "@/components/SearchSheets";
@@ -103,6 +103,10 @@ export default function SearchScreen(): JSX.Element {
   const [focus, setFocus] = useState(false);
   const set = (patch: Partial<Filters>): void => setF((prev) => ({ ...prev, ...patch }));
   const rent = f.mode === "rent";
+  const suggestPlaces = useCallback(
+    async (typed: string) => (await placesApi.suggest(typed, f.mode)).map((s) => ({ value: s.near, label: s.label, count: s.count })),
+    [f.mode],
+  );
 
   // Cities that have cars, and makes, with counts, for the lists.
   useEffect(() => {
@@ -194,6 +198,7 @@ export default function SearchScreen(): JSX.Element {
         selected={f.city}
         options={lists.cities.map((c) => ({ value: c.city, label: `${c.city}, ${c.state}`, count: c.count }))}
         allowTyped
+        suggest={suggestPlaces}
         onClose={() => setOpen(null)}
         onPick={(city) => {
           set({ city, radius: "" });

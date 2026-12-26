@@ -52,7 +52,7 @@ export interface PickOption {
 }
 
 /** A list that filters as you type: cities for Where, makes for Make. Typed words can be used as they are. */
-export function PickerSheet({ visible, title, placeholder, options, selected, anyLabel, allowTyped, onPick, onClose }: {
+export function PickerSheet({ visible, title, placeholder, options, selected, anyLabel, allowTyped, suggest, onPick, onClose }: {
   visible: boolean;
   title: string;
   placeholder: string;
@@ -61,6 +61,8 @@ export function PickerSheet({ visible, title, placeholder, options, selected, an
   /** Row that clears the choice, such as "Anywhere". */
   anyLabel: string;
   allowTyped?: boolean;
+  /** Asked (after a short pause) for more choices as you type, such as real towns; its answer replaces the list. */
+  suggest?: (typed: string) => Promise<PickOption[]>;
   onPick: (value: string) => void;
   onClose: () => void;
 }): JSX.Element {
@@ -69,10 +71,27 @@ export function PickerSheet({ visible, title, placeholder, options, selected, an
   useEffect(() => {
     if (visible) setText("");
   }, [visible]);
+  const [remote, setRemote] = useState<PickOption[] | null>(null);
+  useEffect(() => {
+    const word = text.trim();
+    if (!suggest || word.length < 2) return;
+    let alive = true;
+    const timer = setTimeout(() => {
+      suggest(word)
+        .then((found) => alive && setRemote(found.length ? found : null))
+        .catch(() => alive && setRemote(null));
+    }, 200);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [text, suggest]);
+  const asking = Boolean(suggest) && text.trim().length >= 2;
   const shown = useMemo(() => {
     const needle = text.trim().toLowerCase();
+    if (asking && remote) return remote;
     return needle ? options.filter((o) => o.label.toLowerCase().includes(needle) || o.value.toLowerCase().includes(needle)) : options;
-  }, [options, text]);
+  }, [options, text, asking, remote]);
   const typed = text.trim();
   const exact = options.some((o) => o.value.toLowerCase() === typed.toLowerCase());
   return (
@@ -109,7 +128,7 @@ export function PickerSheet({ visible, title, placeholder, options, selected, an
             style={styles.rowItem}
           >
             <Text style={[styles.rowText, o.value === selected ? styles.rowOn : null]}>{o.label}</Text>
-            {o.count != null ? <Text style={styles.count}>{o.count}</Text> : null}
+            {o.count ? <Text style={styles.count}>{o.count}</Text> : null}
           </Pressable>
         ))}
         {!shown.length && !(allowTyped && typed) ? <Text style={styles.none}>Nothing matches “{typed}”.</Text> : null}

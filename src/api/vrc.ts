@@ -469,16 +469,43 @@ export interface SearchHelp {
   other_mode: { mode: "rent" | "buy"; count: number } | null;
   drop: { filter: string; keys: string[]; count: number }[];
 }
+export interface PlaceChoice {
+  label: string;
+  near: string;
+  country: string;
+}
+/** What a typed Where was understood as: a town, a ZIP or postal area, or a whole state or province. */
+export interface SearchPlace {
+  city: string | null;
+  state?: string | null;
+  label?: string;
+  kind?: "town" | "postal" | "state" | null;
+  country: string | null;
+  unit: "mi" | "km" | null;
+  unknown?: boolean;
+  ambiguous?: boolean;
+  choices?: PlaceChoice[];
+}
+export interface PlaceSuggestion {
+  label: string;
+  near: string;
+  country: string;
+  count: number;
+  kind: "city" | "town" | "postal" | "state";
+}
 export interface SearchSummary {
   mode: "rent" | "buy";
   total: number;
-  place: { city: string; country: string; unit: "mi" | "km" } | null;
+  place: SearchPlace | null;
   unit: "mi" | "km" | null;
   terms: string[];
   makes: { make: string; count: number }[];
   cities: { city: string; state: string; country: string; count: number }[];
   help?: SearchHelp;
 }
+export const placesApi = {
+  suggest: (q: string, mode: "rent" | "buy") => apiGet<PlaceSuggestion[]>(`/api/places/${qs({ q, mode })}`),
+};
 export const searchApi = {
   run: (mode: "rent" | "buy", p: SearchParams) => apiGet<SearchSummary>(`/api/search/${qs({ ...p, mode })}`),
 };

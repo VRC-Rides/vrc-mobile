@@ -57,6 +57,7 @@ function SignedOut(): JSX.Element {
         <ListRow title="Help" onPress={() => openWeb("/help")} />
         <ListRow title="Contact us" onPress={() => openWeb("/contact")} />
         <ListRow title="Terms and privacy" onPress={() => openWeb("/terms")} />
+        <ListRow title="About and credits" subtitle="Place names and locations from GeoNames, CC BY 4.0" onPress={() => openWeb("/about")} />
       </View>
     </ScrollView>
   );
@@ -93,6 +94,7 @@ function SignedIn(): JSX.Element {
         <ListRow title="Settings" subtitle="Notifications, password, your data" onPress={() => router.push("/settings")} />
         <ListRow title="Help" onPress={() => openWeb("/help")} />
         <ListRow title="Terms and privacy" onPress={() => openWeb("/terms")} />
+        <ListRow title="About and credits" subtitle="Place names and locations from GeoNames, CC BY 4.0" onPress={() => openWeb("/about")} />
       </View>
       <View style={styles.out}>
         <Button

@@ -12,7 +12,7 @@ import { money } from "@/lib/format";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 interface Place {
-  place?: { city: string } | null;
+  place?: { city: string | null } | null;
   unit?: "mi" | "km" | null;
 }
 

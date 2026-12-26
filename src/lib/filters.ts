@@ -220,12 +220,13 @@ export function radiusChoices(unit: "mi" | "km"): { label: string; km: number }[
 export function distanceText(
   distanceKm: number | null | undefined,
   carCity: string,
-  place: { city: string } | null | undefined,
+  place: { city: string | null } | null | undefined,
   unit: "mi" | "km" = "mi",
 ): string | null {
   if (!place) return null;
-  if (carCity.trim().toLowerCase() === place.city.trim().toLowerCase()) return `In ${carCity}`;
+  const searched = (place.city ?? "").trim();
+  if (searched && carCity.trim().toLowerCase() === searched.toLowerCase()) return `In ${carCity}`;
   if (distanceKm == null) return null;
-  if (distanceKm < 8) return `In ${place.city}`;
+  if (searched && distanceKm < 8) return `In ${searched}`;
   return `${carCity}, ${formatRadius(distanceKm, unit)} away`;
 }

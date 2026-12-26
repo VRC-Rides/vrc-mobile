@@ -6,6 +6,7 @@ import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { cars, market, rows, searchApi, type SaleListing, type SearchSummary, type Vehicle } from "@/api/vrc";
 import { CardSkeleton, CarCard, ListingCard } from "@/components/Cards";
 import { PageHeader } from "@/components/Chrome";
+import { DidYouMean } from "@/components/DidYouMean";
 import { ErrorState } from "@/components/ErrorState";
 import { NoMatch } from "@/components/NoMatch";
 import { FilterSheet, SortSheet, sortLabel } from "@/components/SearchSheets";
@@ -195,6 +196,9 @@ export default function ExploreScreen(): JSX.Element {
             <Text style={styles.clearAll}>Clear all</Text>
           </Pressable>
         </View>
+      ) : null}
+      {place?.ambiguous && place.choices?.length ? (
+        <DidYouMean choices={place.choices} onPick={(near) => apply({ ...filters, city: near, radius: "" })} />
       ) : null}
       {fresh && fresh.items.length ? (
         <Text style={styles.total}>

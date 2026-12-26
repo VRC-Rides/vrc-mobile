@@ -28,7 +28,9 @@ export function NoMatch({ summary, filters, onFilters, onOpen }: {
   let headline: string;
   if (nearest.length && place) {
     const radius = formatRadius(Number(filters.radius) || defaultRadiusKm(unit), unit);
-    headline = `No cars within ${radius} of ${place.city}. Nearest cars:`;
+    const name = place.label || place.city;
+    headline =
+      place.kind === "state" ? `No cars in ${name}. Nearest cars:` : `No cars within ${radius} of ${name}. Nearest cars:`;
   } else if (nearest.length) {
     headline = "No cars match. Nearest cars:";
   } else if (term) {
