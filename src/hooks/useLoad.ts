@@ -46,7 +46,11 @@ export function useAction(form?: FormApi): {
   const [error, setError] = useState<string | null>(null);
   const formRef = useRef(form);
   formRef.current = form;
+  // The state below only shows the busy button after a redraw; this ref stops a second quick tap before then.
+  const running = useRef(false);
   const run = useCallback(async <T,>(fn: () => Promise<T>) => {
+    if (running.current) return undefined;
+    running.current = true;
     setBusy(true);
     setError(null);
     formRef.current?.reset();
@@ -57,6 +61,7 @@ export function useAction(form?: FormApi): {
       else setError(errorMessage(err));
       return undefined;
     } finally {
+      running.current = false;
       setBusy(false);
     }
   }, []);

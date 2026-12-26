@@ -61,15 +61,16 @@ export function nextStep(b: Booking, otherFirst: string, now: Date = new Date())
   const pick = localDate(b.start_at, b.timezone, true);
   const ret = localDate(b.end_at, b.timezone, true);
   const who = otherFirst || (owner ? "The renter" : "The owner");
+  const whoMid = otherFirst || (owner ? "the renter" : "the owner");
   switch (b.status) {
     case "requested":
       return owner
         ? { text: `Answer this request. ${who} is waiting.`, kind: "answer" }
-        : { text: `Waiting for ${who} to answer. You pay only after they accept.`, kind: "none" };
+        : { text: `Waiting for ${whoMid} to answer. You pay only after they accept.`, kind: "none" };
     case "awaiting_payment":
     case "created":
       return owner
-        ? { text: `Waiting for ${who} to pay. Nothing to do yet.`, kind: "none" }
+        ? { text: `Waiting for ${whoMid} to pay. Nothing to do yet.`, kind: "none" }
         : b.can_pay
           ? { text: "Pay to confirm the trip.", kind: "pay" }
           : { text: "Finish the items below, then pay to confirm.", kind: "none" };

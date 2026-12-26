@@ -145,7 +145,13 @@ export async function apiRequest<T>(
     init.body = JSON.stringify(options.body);
   }
 
-  const response = await fetch(url, init);
+  let response: Response;
+  try {
+    response = await fetch(url, init);
+  } catch {
+    // fetch only throws when the request never reached the server.
+    throw new ApiError(0, "No connection. Check your internet and try again.");
+  }
 
   // Auto-refresh on 401, except for auth endpoints themselves.
   if (

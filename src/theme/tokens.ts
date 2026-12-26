@@ -53,6 +53,14 @@ export const fonts = {
 const MIN_BASE = 14;
 
 /** 1 rem in px for a window width in dp: 79.3% of 16px plus .853vw, as in app.css. */
+/** Smallest comfortable touch target, in points. */
+export const MIN_TAP = 44;
+
+/** Extra reach on each side that lifts a control of this size to the minimum touch size. */
+export function tapSlop(size: number): number {
+  return Math.max(0, Math.ceil((MIN_TAP - size) / 2));
+}
+
 export function baseSize(width: number): number {
   return Math.max(MIN_BASE, 0.793 * 16 + 0.00853 * width);
 }

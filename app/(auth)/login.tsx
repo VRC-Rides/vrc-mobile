@@ -1,5 +1,5 @@
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 
 import { ApiError } from "@/api/client";
@@ -21,13 +21,15 @@ export default function LoginScreen(): JSX.Element {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const form = useForm();
+  const sending = useRef(false);
   const expired = reason === "expired" ? "Your session expired. Please log in again." : null;
 
   async function handleSubmit(): Promise<void> {
     const missing: Record<string, string> = {};
     if (!email.trim()) missing.email = "Enter your email address.";
     if (!password) missing.password = "Enter your password.";
-    if (!form.check(missing)) return;
+    if (sending.current || !form.check(missing)) return;
+    sending.current = true;
     setSubmitting(true);
     try {
       await login(email.trim(), password);
@@ -37,6 +39,7 @@ export default function LoginScreen(): JSX.Element {
       if (err instanceof ApiError && (err.status === 400 || err.status === 401)) form.check({ password: err.message });
       else form.fail(err);
     } finally {
+      sending.current = false;
       setSubmitting(false);
     }
   }

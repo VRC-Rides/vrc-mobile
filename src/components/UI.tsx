@@ -207,6 +207,7 @@ export function Segmented<T extends string>({
             onPress={() => onChange(o.value)}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
+            hitSlop={{ left: 8, right: 8 }}
             style={[styles.segment, selected ? styles.segmentOn : null]}
           >
             <Text style={[styles.segmentText, selected ? styles.segmentTextOn : null]}>{o.label}</Text>

@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, Switch, Text, View } from "react-native";
 
 import { useAuth } from "@/auth/AuthContext";
@@ -29,6 +29,7 @@ export default function SignupScreen(): JSX.Element {
   const [accept, setAccept] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const form = useForm();
+  const sending = useRef(false);
 
   async function handleSubmit(): Promise<void> {
     const e: FieldErrors = {};
@@ -38,7 +39,8 @@ export default function SignupScreen(): JSX.Element {
     if (!password) e.password = "Choose a password.";
     else if (password.length < 8) e.password = "Use at least 8 characters.";
     if (!accept) e.accept_terms = "Please accept the Terms and Privacy Policy.";
-    if (!form.check(e)) return;
+    if (sending.current || !form.check(e)) return;
+    sending.current = true;
     setSubmitting(true);
     try {
       await register({
@@ -54,6 +56,7 @@ export default function SignupScreen(): JSX.Element {
     } catch (err) {
       form.fail(err);
     } finally {
+      sending.current = false;
       setSubmitting(false);
     }
   }

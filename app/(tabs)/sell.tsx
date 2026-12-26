@@ -20,6 +20,7 @@ const useStyles = makeStyles((t) => ({
   content: { paddingBottom: t.spacing.xl, width: "100%", maxWidth: t.px(46), alignSelf: "center" },
   hero: { width: "100%", backgroundColor: palette.surfaceAlt },
   pad: { paddingHorizontal: t.gutter, paddingVertical: t.px(1.1) },
+  todoPad: { paddingHorizontal: t.gutter },
   h2: { ...t.typography.h2, color: palette.text },
   soft: { ...t.typography.body, color: palette.textMuted, marginTop: t.px(0.3), marginBottom: t.px(0.9) },
   stacked: { borderTopWidth: 1, borderTopColor: palette.border, paddingTop: t.px(1.4) },
@@ -93,7 +94,9 @@ export default function SellScreen(): JSX.Element {
                 <Button label="Calendar of your cars" variant="secondary" onPress={() => router.push("/calendar" as never)} />
               </View>
             </View>
-            <TodoList items={todo.items} kinds={SELL_KINDS} />
+            <View style={styles.todoPad}>
+              <TodoList items={todo.items} kinds={SELL_KINDS} />
+            </View>
             {data.offers.length ? (
               <>
                 <Text style={styles.sectionHead}>Offers received</Text>

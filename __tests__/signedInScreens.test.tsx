@@ -147,6 +147,12 @@ describe("trip stages", () => {
     expect(current(s)).toBe("Paid");
   });
 
+  test("without a first name the next step says 'the owner' in lower case mid-sentence", () => {
+    expect(nextStep(booking({ status: "requested" }) as never, "").text).toBe("Waiting for the owner to answer. You pay only after they accept.");
+    expect(nextStep(booking({ status: "awaiting_payment", viewer_role: "owner" }) as never, "").text).toBe("Waiting for the renter to pay. Nothing to do yet.");
+    expect(nextStep(booking({ status: "requested", viewer_role: "owner" }) as never, "").text).toBe("Answer this request. The renter is waiting.");
+  });
+
   test("the next step differs for owner and renter", () => {
     const o = nextStep(booking({ status: "requested", viewer_role: "owner" }) as never, "Riley");
     expect(o).toEqual({ text: "Answer this request. Riley is waiting.", kind: "answer" });
