@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FlatList, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ErrorText } from "@/components/UI";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 /** Shape of the first photo, kept between 5:4 and 9:5, so the hero fits the car and the whole car shows. */
@@ -58,6 +59,8 @@ interface Props {
   label: string;
   saved: boolean;
   onToggleSave: () => void;
+  /** Short plain message when saving failed. */
+  saveMessage?: string | null;
   children: ReactNode;
   footer: ReactNode;
 }
@@ -66,7 +69,7 @@ interface Props {
  * Car page frame: photo to the top edge with square Back and Save buttons, the details below, a fixed
  * bar at the bottom. When the screen is wider than tall (phones and tablets on their side) the photo takes the left half.
  */
-export function DetailShell({ photos, label, saved, onToggleSave, children, footer }: Props): JSX.Element {
+export function DetailShell({ photos, label, saved, onToggleSave, saveMessage, children, footer }: Props): JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const router = useRouter();
@@ -129,7 +132,10 @@ export function DetailShell({ photos, label, saved, onToggleSave, children, foot
         {split ? (
           <View style={{ height: top + t.square }} />
         ) : null}
-        <View style={styles.body}>{children}</View>
+        <View style={styles.body}>
+          <ErrorText message={saveMessage} />
+          {children}
+        </View>
       </ScrollView>
       {footer}
     </View>

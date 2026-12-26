@@ -68,7 +68,7 @@ export default function PaymentScreen(): JSX.Element {
     const { error: sheetError } = await presentPaymentSheet();
     setPaying(false);
     if (sheetError) {
-      setError(sheetError.code === "Canceled" ? "Payment cancelled. You can try again." : sheetError.message);
+      setError(sheetError.code === "Canceled" ? "Payment canceled. You can try again." : sheetError.message);
       return;
     }
     // Wait briefly for the server to confirm, then show the trip.

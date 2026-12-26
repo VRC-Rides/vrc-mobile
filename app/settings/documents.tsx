@@ -33,7 +33,7 @@ function LicenceForm({ existing, onDone }: { existing: ReviewRecord | null; onDo
 
   async function submit(): Promise<void> {
     if (!f.legal_name || !f.license_number || !f.issuing_region || !f.expiry_date || !f.date_of_birth || !front)
-      return action.setError("Fill in every field and add a photo of the front of the licence.");
+      return action.setError("Fill in every field and add a photo of the front of the license.");
     const fd = buildForm(f, { front_image: front, back_image: back });
     const send = existing?.status === "rejected" ? identity.resubmitLicence : identity.submitLicence;
     if (await action.run(() => send(fd))) onDone();
@@ -41,8 +41,8 @@ function LicenceForm({ existing, onDone }: { existing: ReviewRecord | null; onDo
   return (
     <>
       <Text style={ui.muted}>Needed to rent a car. Reviewed by our team; stored privately.</Text>
-      <TextField label="Name on licence" value={f.legal_name} onChangeText={(v) => set({ legal_name: v })} />
-      <TextField label="Licence number" value={f.license_number} onChangeText={(v) => set({ license_number: v })} autoCapitalize="characters" />
+      <TextField label="Name on license" value={f.legal_name} onChangeText={(v) => set({ legal_name: v })} />
+      <TextField label="License number" value={f.license_number} onChangeText={(v) => set({ license_number: v })} autoCapitalize="characters" />
       <Segmented
         options={[
           { value: "US", label: "United States" },
@@ -54,10 +54,10 @@ function LicenceForm({ existing, onDone }: { existing: ReviewRecord | null; onDo
       <TextField label="State / province (2 letters)" value={f.issuing_region} onChangeText={(v) => set({ issuing_region: v.toUpperCase() })} maxLength={2} autoCapitalize="characters" />
       <DateField label="Expiry date" value={f.expiry_date} onChange={(v) => set({ expiry_date: v })} minimumDate={new Date()} />
       <DateField label="Date of birth" value={f.date_of_birth} onChange={(v) => set({ date_of_birth: v })} maximumDate={new Date()} />
-      <FileField label="Front of licence" file={front} onChange={setFront} allowDocument={false} />
-      <FileField label="Back of licence (optional)" file={back} onChange={setBack} allowDocument={false} />
+      <FileField label="Front of license" file={front} onChange={setFront} allowDocument={false} />
+      <FileField label="Back of license (optional)" file={back} onChange={setBack} allowDocument={false} />
       <ErrorText message={action.error} />
-      <Button label={existing?.status === "rejected" ? "Resubmit licence" : "Submit licence"} onPress={submit} loading={action.busy} />
+      <Button label={existing?.status === "rejected" ? "Resubmit license" : "Submit license"} onPress={submit} loading={action.busy} />
     </>
   );
 }
@@ -80,7 +80,7 @@ function OwnerForm({ existing, onDone }: { existing: ReviewRecord | null; onDone
       <TextField label="Legal name" value={f.legal_name} onChangeText={(v) => setF({ ...f, legal_name: v })} />
       <Segmented
         options={[
-          { value: "drivers_license", label: "Licence" },
+          { value: "drivers_license", label: "License" },
           { value: "passport", label: "Passport" },
           { value: "state_id", label: "State ID" },
         ]}
@@ -155,7 +155,7 @@ export default function DocumentsScreen(): JSX.Element {
     <Screen scroll>
       <Segmented<Tab>
         options={[
-          { value: "licence", label: "Licence" },
+          { value: "licence", label: "License" },
           { value: "owner", label: "Owner ID" },
           { value: "insurance", label: "Insurance" },
         ]}

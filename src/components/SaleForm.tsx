@@ -161,7 +161,7 @@ export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): J
       />
       <TextField label="State / province (2 letters)" value={d.state} onChangeText={(v) => set({ state: v.toUpperCase() })} maxLength={2} autoCapitalize="characters" />
       <TextField label="City" value={d.city} onChangeText={(v) => set({ city: v })} />
-      <TextField label="Odometer" value={d.mileage} onChangeText={(v) => set({ mileage: v })} keyboardType="number-pad" />
+      <TextField label="Mileage" value={d.mileage} onChangeText={(v) => set({ mileage: v })} keyboardType="number-pad" />
       <Choice
         label="Transmission"
         options={[

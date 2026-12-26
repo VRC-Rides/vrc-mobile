@@ -19,6 +19,11 @@ const useStyles = makeStyles((t) => ({
   barSub: { ...t.typography.small, color: palette.textMuted },
 }));
 
+/** A typed offer must be a plain number above zero, with at most two decimals. */
+function validAmount(text: string): boolean {
+  return /^\d+(\.\d{1,2})?$/.test(text.trim()) && Number(text) > 0;
+}
+
 /** The offer step: amount and message. Logging in is asked only when the offer is sent. */
 export default function OfferScreen(): JSX.Element {
   const ui = useUi();
@@ -32,16 +37,18 @@ export default function OfferScreen(): JSX.Element {
   const [sent, setSent] = useState(false);
   const action = useAction();
 
+  const canSend = !!listing && (!listing.negotiable || validAmount(amount));
+
   async function send(): Promise<void> {
-    if (!listing) return;
+    if (!listing || !canSend) return;
     if (!user) {
       router.push({
         pathname: "/(auth)/login",
-        params: { next: `/offer/new?listing=${listing.id}${amount ? `&amount=${amount}` : ""}` },
+        params: { next: `/offer/new?listing=${listing.id}${listing.negotiable && amount ? `&amount=${encodeURIComponent(amount.trim())}` : ""}` },
       });
       return;
     }
-    const ok = await action.run(() => market.makeOffer(listing.id, amount || listing.asking_price, message.trim()));
+    const ok = await action.run(() => market.makeOffer(listing.id, listing.negotiable ? amount.trim() : listing.asking_price, message.trim()));
     if (ok) setSent(true);
   }
 
@@ -69,9 +76,10 @@ export default function OfferScreen(): JSX.Element {
               <Text style={styles.barSub}>{listing.negotiable ? "Asking price, open to offers" : "Asking price, fixed"}</Text>
             </>
           }
-          label="Send offer"
+          label={listing.negotiable ? "Send offer" : `Offer the asking price, ${money(listing.asking_price, listing.currency)}`}
           onPress={send}
           loading={action.busy}
+          disabled={!canSend}
         />
       }
     >

@@ -109,6 +109,7 @@ export default function ListingScreen(): JSX.Element {
       label={listing.title}
       saved={fav.saved}
       onToggleSave={fav.toggle}
+      saveMessage={fav.message}
       footer={
         <BottomBar
           lead={
@@ -140,8 +141,8 @@ export default function ListingScreen(): JSX.Element {
       ) : null}
 
       <View style={styles.facts}>
-        {listing.mileage ? <Fact label="Odometer" value={`${listing.mileage.toLocaleString()} ${listing.distance_unit}`} /> : null}
-        {gearbox ? <Fact label="Gearbox" value={gearbox} /> : null}
+        {listing.mileage ? <Fact label="Mileage" value={`${listing.mileage.toLocaleString()} ${listing.distance_unit}`} /> : null}
+        {gearbox ? <Fact label="Transmission" value={gearbox} /> : null}
         <Fact label="Title" value={titleStatus} />
         <Fact label="VIN" value={listing.vin_masked || "Not given"} />
       </View>

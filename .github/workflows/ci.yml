@@ -25,6 +25,8 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      - name: Unit tests
+        run: npm test
       - name: Expo dependency versions match SDK 52
         run: npx expo install --check
       - name: Bundle Android and iOS (Expo export)

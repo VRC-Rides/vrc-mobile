@@ -11,7 +11,7 @@ import { makeStyles, palette } from "@/theme/tokens";
 
 const ROWS: { key: keyof NotificationSettings; label: string; hint: string }[] = [
   { key: "push_booking_requests", label: "Booking requests", hint: "Someone asks to book your car." },
-  { key: "push_booking_updates", label: "Booking approvals and updates", hint: "Approved, declined, cancelled, confirmed." },
+  { key: "push_booking_updates", label: "Booking approvals and updates", hint: "Approved, declined, canceled, confirmed." },
   { key: "push_messages", label: "Messages", hint: "A new message in your inbox." },
   { key: "push_offers", label: "Offers", hint: "Offers and counter-offers on cars for sale." },
   { key: "push_trip_reminders", label: "Trip reminders", hint: "Pickup and return reminders." },

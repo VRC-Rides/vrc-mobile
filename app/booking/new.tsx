@@ -33,29 +33,32 @@ export default function BookingDatesScreen(): JSX.Element {
   const [start, setStart] = useState(params.start || addDays(today, 7));
   const [end, setEnd] = useState(params.end || addDays(today, 9));
   const [message, setMessage] = useState("");
-  const [quote, setQuote] = useState<Quote | null>(null);
+  // The quote is kept with the dates it was made for, so a quote for other dates is never shown.
+  const [fetched, setFetched] = useState<{ key: string; quote: Quote } | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const action = useAction();
+  const datesKey = `${start}|${end}`;
+  const quote = fetched && fetched.key === datesKey ? fetched.quote : null;
 
   useEffect(() => {
     if (!car || end <= start) {
-      setQuote(null);
+      setFetched(null);
       return;
     }
     let alive = true;
     setQuoteError(null);
     cars
       .quote({ vehicle: car.id, start_date: start, end_date: end })
-      .then((q) => alive && setQuote(q))
+      .then((q) => alive && setFetched({ key: datesKey, quote: q }))
       .catch((err) => {
         if (!alive) return;
-        setQuote(null);
+        setFetched(null);
         setQuoteError(errorMessage(err));
       });
     return () => {
       alive = false;
     };
-  }, [car, start, end]);
+  }, [car, start, end, datesKey]);
 
   async function book(): Promise<void> {
     if (!car) return;
@@ -77,6 +80,8 @@ export default function BookingDatesScreen(): JSX.Element {
     }
   }
 
+  const updating = !quote && !quoteError && !!car && end > start;
+
   if (loading && !car) return <Loading />;
   if (error || !car) return <ErrorState message={error ?? "Car not found."} onRetry={reload} />;
 
@@ -95,7 +100,7 @@ export default function BookingDatesScreen(): JSX.Element {
                 </Text>
               </>
             ) : (
-              <Text style={styles.barSub}>Pick dates to see the price</Text>
+              <Text style={styles.barSub}>{updating ? "Updating price" : "Pick dates to see the price"}</Text>
             )
           }
           label={car.instant_book ? "Book now" : "Request to book"}

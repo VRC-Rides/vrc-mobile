@@ -1,4 +1,4 @@
-import { usePathname, useRouter, useSegments } from "expo-router";
+import { useGlobalSearchParams, usePathname, useRouter, useSegments } from "expo-router";
 import {
   createContext,
   useCallback,
@@ -20,6 +20,7 @@ import {
 import { setSessionExpiredHandler } from "@/api/client";
 import { getAccessToken } from "@/auth/storage";
 import { unregisterPush } from "@/lib/push";
+import { currentPath } from "@/lib/safeNext";
 import type { UserMe } from "@/types/api";
 
 interface AuthContextValue {
@@ -39,6 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
   const router = useRouter();
   const segments = useSegments();
   const pathname = usePathname();
+  const params = useGlobalSearchParams();
+  const here = currentPath(pathname, params);
   const initialized = useRef(false);
 
   const refresh = useCallback(async () => {
@@ -82,9 +85,9 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
       ["booking", "messages", "settings", "car", "sell", "offers"].includes(first ?? "") &&
       !(first === "booking" && second === "new");
     if (!user && privateRoute) {
-      router.replace({ pathname: "/(auth)/login", params: { next: pathname } });
+      router.replace({ pathname: "/(auth)/login", params: { next: here } });
     }
-  }, [user, loading, segments, router, pathname]);
+  }, [user, loading, segments, router, here]);
 
   const login = useCallback(
     async (email: string, password: string) => {

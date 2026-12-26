@@ -101,7 +101,7 @@ export function validateCar(d: CarDraft, regionCodes?: string[]): string | null 
   if (year < 1885 || year > new Date().getFullYear() + 1) return "Check the year.";
   if (!d.transmission) return "Choose the transmission.";
   if (!Number(d.seats)) return "Choose the number of seats.";
-  if (!d.registration_number.trim()) return "Add the licence plate (it stays private).";
+  if (!d.registration_number.trim()) return "Add the license plate (it stays private).";
   if (!d.state.trim() || !d.city.trim()) return "Choose the state or province and city.";
   if (regionCodes?.length && !regionCodes.includes(d.state.trim().toUpperCase()))
     return d.country === "CA" ? "Use the two-letter province code, like ON." : "Use the two-letter state code, like ID.";
@@ -187,9 +187,9 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
         value={d.seats}
         onChange={(v) => set({ seats: v })}
       />
-      <TextField label="Odometer (optional)" value={d.mileage} onChangeText={(v) => set({ mileage: v })} keyboardType="number-pad" />
+      <TextField label="Mileage (optional)" value={d.mileage} onChangeText={(v) => set({ mileage: v })} keyboardType="number-pad" />
       <TextField
-        label="Licence plate"
+        label="License plate"
         value={d.registration_number}
         onChangeText={(v) => set({ registration_number: v })}
         autoCapitalize="characters"

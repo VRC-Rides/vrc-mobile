@@ -94,6 +94,7 @@ export default function VehicleScreen(): JSX.Element {
       label={title}
       saved={fav.saved}
       onToggleSave={fav.toggle}
+      saveMessage={fav.message}
       footer={
         <BottomBar
           lead={
@@ -118,9 +119,9 @@ export default function VehicleScreen(): JSX.Element {
       </Text>
 
       <View style={styles.facts}>
-        {car.transmission ? <Fact label="Gearbox" value={cap(car.transmission)} /> : null}
+        {car.transmission ? <Fact label="Transmission" value={cap(car.transmission)} /> : null}
         <Fact label="Seats" value={String(car.seats)} />
-        {car.mileage != null ? <Fact label="Odometer" value={`${car.mileage.toLocaleString()} ${car.distance_unit}`} /> : null}
+        {car.mileage != null ? <Fact label="Mileage" value={`${car.mileage.toLocaleString()} ${car.distance_unit}`} /> : null}
       </View>
 
       {car.description ? <Text style={styles.body}>{car.description}</Text> : null}

@@ -1,0 +1,58 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+
+import OfferScreen from "../app/offer/new";
+import { resetRouter, setRoute } from "../test-utils/routerMock";
+
+jest.mock("@/auth/AuthContext", () => ({ useAuth: () => ({ user: { id: 1 } }) }));
+
+const mockMakeOffer = jest.fn(async () => ({ id: 1 }));
+let mockNegotiable = true;
+jest.mock("@/api/vrc", () => ({
+  ...jest.requireActual("@/api/vrc"),
+  market: {
+    get: jest.fn(async () => ({
+      id: 9, title: "1969 Camaro", city: "Dallas", state: "TX", asking_price: "14900", currency: "USD",
+      negotiable: mockNegotiable,
+    })),
+    makeOffer: (...a: unknown[]) => (mockMakeOffer as (...x: unknown[]) => unknown)(...a),
+  },
+}));
+
+beforeEach(() => {
+  resetRouter();
+  setRoute("/offer/new", { listing: "9" });
+  mockMakeOffer.mockClear();
+});
+
+test("negotiable car: an empty box cannot be sent and never sends the asking price", async () => {
+  mockNegotiable = true;
+  render(<OfferScreen />);
+  const send = await screen.findByRole("button", { name: "Send offer" });
+  expect(send.props.accessibilityState.disabled).toBe(true);
+  fireEvent.press(send);
+  expect(mockMakeOffer).not.toHaveBeenCalled();
+
+  for (const bad of ["0", "0.00", "-5", "abc", " "]) {
+    fireEvent.changeText(screen.getByPlaceholderText("14900"), bad);
+    expect(screen.getByRole("button", { name: "Send offer" }).props.accessibilityState.disabled).toBe(true);
+  }
+});
+
+test("negotiable car: a valid amount is sent", async () => {
+  mockNegotiable = true;
+  render(<OfferScreen />);
+  fireEvent.changeText(await screen.findByPlaceholderText("14900"), "13500");
+  const send = screen.getByRole("button", { name: "Send offer" });
+  expect(send.props.accessibilityState.disabled).toBe(false);
+  fireEvent.press(send);
+  await waitFor(() => expect(mockMakeOffer).toHaveBeenCalledWith(9, "13500", ""));
+});
+
+test("fixed price car: the button names the asking price and sends it", async () => {
+  mockNegotiable = false;
+  render(<OfferScreen />);
+  const send = await screen.findByRole("button", { name: "Offer the asking price, $14,900" });
+  expect(send.props.accessibilityState.disabled).toBe(false);
+  fireEvent.press(send);
+  await waitFor(() => expect(mockMakeOffer).toHaveBeenCalledWith(9, "14900", ""));
+});

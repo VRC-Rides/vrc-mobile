@@ -48,8 +48,8 @@ function SignedOut(): JSX.Element {
     <ScrollView contentContainerStyle={styles.content}>
       <Text style={styles.intro}>Log in to book, message owners and manage your cars.</Text>
       <View style={styles.buttons}>
-        <Button label="Log in" onPress={() => router.push("/(auth)/login")} />
-        <Button label="Create an account" variant="secondary" onPress={() => router.push("/(auth)/signup")} />
+        <Button label="Log in" onPress={() => router.push({ pathname: "/(auth)/login", params: { next: "/(tabs)/account" } })} />
+        <Button label="Create an account" variant="secondary" onPress={() => router.push({ pathname: "/(auth)/signup", params: { next: "/(tabs)/account" } })} />
       </View>
       <View style={styles.list}>
         <ListRow title="How renting works" onPress={() => openWeb("/help")} />
@@ -87,7 +87,7 @@ function SignedIn(): JSX.Element {
         <ListRow title="Payouts" subtitle="Set up in your browser" onPress={() => openWeb("/dashboard/payouts")} />
         <ListRow
           title="Identity"
-          subtitle={`Licence: ${statusText(data?.licence, "not added")}. Owner: ${statusText(data?.owner, "not started")}`}
+          subtitle={`License: ${statusText(data?.licence, "not added")}. Owner: ${statusText(data?.owner, "not started")}`}
           onPress={() => router.push("/settings/documents")}
         />
         <ListRow title="Settings" subtitle="Notifications, password, your data" onPress={() => router.push("/settings")} />

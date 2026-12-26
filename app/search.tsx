@@ -151,7 +151,7 @@ export default function SearchScreen(): JSX.Element {
         ) : null}
         <View style={styles.field}>
           <TextField
-            label={rent ? "Highest price a day" : "Highest price"}
+            label={`${rent ? "Highest price a day" : "Highest price"} (${f.country === "CA" ? "CA$" : "$"})`}
             value={f.maxPrice}
             onChangeText={(maxPrice) => set({ maxPrice: maxPrice.replace(/[^0-9]/g, "") })}
             keyboardType="number-pad"

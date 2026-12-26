@@ -89,7 +89,7 @@ export default function BookingScreen(): JSX.Element {
           {blockers.length ? (
             <>
               <Notice tone="warning">Before paying: {blockers.join(" ")}</Notice>
-              <Button label="Add my driver licence" variant="secondary" onPress={() => router.push("/settings/documents")} />
+              <Button label="Add my driver license" variant="secondary" onPress={() => router.push("/settings/documents")} />
               <InsuranceProofForm bookingId={b.id} onDone={reload} />
             </>
           ) : null}
