@@ -41,11 +41,14 @@ export function OfferCard({ o, onChange }: { o: Offer; onChange: () => void }): 
       { text: "Accept offer", onPress: () => void act(() => market.respond(o.id, "accept")) },
     ]);
   const mineToWithdraw = o.status === "pending" && o.made_by === o.viewer_party;
+  // A pending offer is either waiting on the viewer or on the other side; say which.
+  const other = o.viewer_party === "seller" ? "buyer" : "seller";
+  const turnLabel = o.status !== "pending" ? undefined : mineToWithdraw ? `Waiting for ${other}` : "Your answer";
   return (
     <Card>
       <View style={styles.between}>
         <Text style={[ui.h3, styles.flex]}>{o.listing_title}</Text>
-        <Badge status={o.status} />
+        <Badge status={o.status} label={turnLabel} />
       </View>
       <Text style={ui.body}>
         {o.made_by === "buyer" ? (o.viewer_party === "buyer" ? "Your offer" : `Offer from ${o.buyer_name}`) : "Seller's counter-offer"}:{" "}

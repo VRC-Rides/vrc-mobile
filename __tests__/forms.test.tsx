@@ -225,6 +225,18 @@ describe("documents and offers", () => {
     }
   });
 
+  test("a pending offer's badge says whose turn it is", () => {
+    const base = {
+      id: 6, listing_title: "1969 Camaro", status: "pending", amount: "28000", currency: "USD", made_by: "seller",
+      buyer_name: "Riley", can_respond: true, expires_at: "2031-01-01T00:00:00Z", message: "",
+    };
+    const { unmount } = render(<OfferCard o={{ ...base, viewer_party: "buyer" } as never} onChange={jest.fn()} />);
+    expect(screen.getByText("Your answer")).toBeTruthy();
+    unmount();
+    render(<OfferCard o={{ ...base, viewer_party: "seller" } as never} onChange={jest.fn()} />);
+    expect(screen.getByText("Waiting for buyer")).toBeTruthy();
+  });
+
   test("a bad counter-offer is explained under the counter box", () => {
     const o = {
       id: 5, listing_title: "1969 Camaro", status: "pending", amount: "14000", currency: "USD", made_by: "buyer",
