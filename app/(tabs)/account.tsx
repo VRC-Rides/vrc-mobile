@@ -6,6 +6,7 @@ import { identity, type ReviewRecord } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
 import { PageHeader } from "@/components/Chrome";
+import { TodoList, useTodo, visibleTodo } from "@/components/TodoList";
 import { VerifyBanner } from "@/components/VerifyBanner";
 import { ListRow } from "@/components/UI";
 import { useLoad } from "@/hooks/useLoad";
@@ -21,6 +22,7 @@ const useStyles = makeStyles((t) => ({
   name: { ...t.typography.h2, color: palette.text },
   email: { ...t.typography.small, color: palette.textMuted },
   list: { marginTop: t.px(1.4), borderTopWidth: 1, borderTopColor: palette.border },
+  nothing: { ...t.typography.body, color: palette.textMuted, paddingTop: t.spacing.sm },
   out: { marginTop: t.px(1) },
 }));
 
@@ -72,7 +74,9 @@ function SignedIn(): JSX.Element {
     const [licence, owner] = await Promise.all([identity.myLicence(), identity.myVerification()]);
     return { licence, owner };
   }, [user?.id]);
+  const todo = useTodo();
   if (!user) return <View />;
+  const none = todo.loaded && visibleTodo(todo.items).length === 0;
   const name = `${user.first_name} ${user.last_name}`.trim() || "Your account";
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -81,10 +85,13 @@ function SignedIn(): JSX.Element {
         <Text style={styles.email}>{user.email}</Text>
       </View>
       <VerifyBanner />
+      <TodoList items={todo.items} />
+      {none ? <Text style={styles.nothing}>Nothing needs you right now. Find a car to rent, or list yours.</Text> : null}
       <View style={styles.list}>
         <ListRow title="Renting" subtitle="Your trips" onPress={() => router.push("/(tabs)/trips")} />
         <ListRow title="Buying" subtitle="Offers you made" onPress={() => router.push("/offers")} />
         <ListRow title="My cars" subtitle="Cars to rent or sell, and offers received" onPress={() => router.push("/(tabs)/sell")} />
+        <ListRow title="Calendar" subtitle="Bookings and blocked days of your cars" onPress={() => router.push("/calendar" as never)} />
         <ListRow title="Payouts" subtitle="Set up in your browser" onPress={() => openWeb("/dashboard/payouts")} />
         <ListRow
           title="Identity"

@@ -140,7 +140,41 @@ export type CarPayload = Partial<
   > & { capacity: number }
 >;
 
+/** One thing that needs the signed-in person now (GET /api/me/todo/). Only items with a count above zero come back. */
+export interface TodoItem {
+  kind: string;
+  count: number;
+  label: string;
+  ids?: number[];
+  web_path?: string;
+  app_path: string;
+  due_at?: string | null;
+}
+export const me = {
+  todo: () => apiGet<{ items: TodoItem[] }>("/api/me/todo/"),
+};
+
+/** One booking or blocked stretch on the owner calendar. Dates are inclusive, in the car's time zone. */
+export interface CalendarEntry {
+  vehicle_id: number;
+  kind: "booking" | "blocked";
+  start_date: string;
+  end_date: string;
+  status?: string;
+  booking_id?: number;
+  block_id?: number;
+  renter_first_name?: string;
+}
+export interface OwnerCalendar {
+  cars: { id: number; name: string; timezone: string }[];
+  entries: CalendarEntry[];
+}
+
 export const cars = {
+  ownerCalendar: (start: string, end: string) =>
+    apiGet<OwnerCalendar>(`/api/vehicles/owner_calendar/${qs({ start, end })}`),
+  reorderImages: (id: number, order: number[]) =>
+    apiPost<{ id: number; url: string; position: number }[]>(`/api/vehicles/${id}/images/reorder/`, { order }),
   search: (p: SearchParams) => apiGet<Paged<Vehicle>>(`/api/vehicles/${qs(p)}`),
   get: (id: number | string) => apiGet<Vehicle>(`/api/vehicles/${id}/`),
   mine: () => apiGet<OwnerVehicle[]>("/api/vehicles/mine/"),
@@ -388,6 +422,8 @@ export const market = {
   action: (id: number, name: "publish" | "withdraw" | "reopen" | "mark_sold") =>
     apiPost<OwnerSaleListing>(`/api/sale-listings/${id}/${name}/`),
   addImage: (id: number, fd: FormData) => upload(`/api/sale-listings/${id}/add_image/`, fd),
+  reorderImages: (id: number, order: number[]) =>
+    apiPost<{ id: number; url: string; position: number }[]>(`/api/sale-listings/${id}/images/reorder/`, { order }),
   removeImage: (id: number, imageId: number) => apiPost(`/api/sale-listings/${id}/images/${imageId}/remove/`),
   documents: (id: number) =>
     apiGet<{ id: number; kind: string; label: string; created_at: string }[]>(`/api/sale-listings/${id}/documents/`),
