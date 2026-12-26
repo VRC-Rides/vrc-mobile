@@ -7,6 +7,20 @@ import { currentPath } from "@/lib/safeNext";
 
 const PENDING = -1;
 
+// Many cards on one screen share one request for the saved list.
+let inflight: ReturnType<typeof saved.favorites> | null = null;
+function favoritesOnce(): ReturnType<typeof saved.favorites> {
+  if (!inflight) {
+    const p = saved.favorites();
+    inflight = p;
+    const clear = (): void => {
+      if (inflight === p) inflight = null;
+    };
+    p.then(clear, clear);
+  }
+  return inflight;
+}
+
 /** Save (heart) state for one car or sale listing. Logged-out people are sent to log in, then come back. */
 export function useSaved(target: { vehicle?: number; sale_listing?: number }): { saved: boolean; toggle: () => void; message: string | null } {
   const { user } = useAuth();
@@ -25,8 +39,7 @@ export function useSaved(target: { vehicle?: number; sale_listing?: number }): {
       return;
     }
     let alive = true;
-    saved
-      .favorites()
+    favoritesOnce()
       .then((r) => {
         if (!alive) return;
         const hit = rows(r).find((f) => (vehicle != null ? f.vehicle === vehicle : f.sale_listing === listing));

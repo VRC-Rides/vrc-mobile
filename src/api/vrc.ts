@@ -72,6 +72,8 @@ export interface Vehicle {
   owner: OwnerSummary | null;
   addons: Addon[];
   for_sale_listing_id: number | null;
+  /** Only when searching near a place. */
+  distance_km?: number | null;
 }
 /** `label` is true when ticked; `todo` is the action shown when not done. */
 export interface ChecklistItem {
@@ -113,6 +115,13 @@ export interface Quote {
 }
 export type SearchParams = Record<string, string | undefined>;
 
+/** A stretch of days a car cannot be booked: someone has it, or the owner blocked it. */
+export interface BusyRange {
+  start_date: string;
+  end_date: string;
+  kind: "booked" | "blocked";
+}
+
 export interface BlockedDate {
   id: number;
   start_date: string;
@@ -142,6 +151,7 @@ export const cars = {
   addImage: (id: number, fd: FormData) =>
     apiRequest<VehicleImage>(`/api/vehicles/${id}/add_image/`, { method: "POST", formData: fd }),
   removeImage: (id: number, imageId: number) => apiPost(`/api/vehicles/${id}/images/${imageId}/remove/`),
+  calendar: (id: number | string) => apiGet<BusyRange[]>(`/api/vehicles/${id}/calendar/`),
   blockedDates: (id: number) => apiGet<BlockedDate[]>(`/api/vehicles/${id}/blocked_dates/`),
   addBlockedDate: (id: number, body: { start_date: string; end_date: string; reason?: string }) =>
     apiPost(`/api/vehicles/${id}/blocked_dates/`, body),
@@ -332,6 +342,8 @@ export interface SaleListing {
   images: { id: number; url: string; position: number }[];
   seller: { first_name: string; verified: boolean; rating: number | null; review_count: number };
   is_seller: boolean;
+  /** Only when searching near a place. */
+  distance_km?: number | null;
 }
 export interface OwnerSaleListing extends SaleListing {
   open_offer_count: number;
@@ -449,3 +461,24 @@ export function errorMessage(err: unknown, fallback = "Something went wrong. Ple
   }
   return e?.message && e.message !== "Request failed." ? e.message : fallback;
 }
+
+/* ---------- Search (counts, places, help when nothing matches) ---------- */
+export interface SearchHelp {
+  /** Nearest cars, nearest first, each with distance_km. */
+  nearest: (Vehicle | SaleListing)[];
+  other_mode: { mode: "rent" | "buy"; count: number } | null;
+  drop: { filter: string; keys: string[]; count: number }[];
+}
+export interface SearchSummary {
+  mode: "rent" | "buy";
+  total: number;
+  place: { city: string; country: string; unit: "mi" | "km" } | null;
+  unit: "mi" | "km" | null;
+  terms: string[];
+  makes: { make: string; count: number }[];
+  cities: { city: string; state: string; country: string; count: number }[];
+  help?: SearchHelp;
+}
+export const searchApi = {
+  run: (mode: "rent" | "buy", p: SearchParams) => apiGet<SearchSummary>(`/api/search/${qs({ ...p, mode })}`),
+};

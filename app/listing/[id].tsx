@@ -5,9 +5,9 @@ import { Pressable, Text, View } from "react-native";
 import { inbox, market, mediaUrl, type SaleListing } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
 import { BottomBar, StackHeader } from "@/components/Chrome";
-import { DetailShell } from "@/components/DetailShell";
+import { DetailShell, DetailSkeleton } from "@/components/DetailShell";
 import { ErrorState } from "@/components/ErrorState";
-import { Badge, ErrorText, Loading, Notice } from "@/components/UI";
+import { Badge, ErrorText, Notice } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { useSaved } from "@/hooks/useSaved";
 import { money } from "@/lib/format";
@@ -81,14 +81,7 @@ export default function ListingScreen(): JSX.Element {
     if (convo) router.push({ pathname: "/messages/[id]", params: { id: String(convo.id) } });
   }
 
-  if (loading && !listing) {
-    return (
-      <View style={{ flex: 1, backgroundColor: palette.bg }}>
-        <StackHeader title="For sale" canGoBack />
-        <Loading />
-      </View>
-    );
-  }
+  if (loading && !listing) return <DetailSkeleton />;
   if (error || !listing) {
     return (
       <View style={{ flex: 1, backgroundColor: palette.bg }}>
@@ -110,6 +103,7 @@ export default function ListingScreen(): JSX.Element {
       saved={fav.saved}
       onToggleSave={fav.toggle}
       saveMessage={fav.message}
+      priceText={money(listing.asking_price, listing.currency)}
       footer={
         <BottomBar
           lead={

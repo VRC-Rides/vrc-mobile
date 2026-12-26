@@ -1,0 +1,379 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { searchApi, type SearchSummary } from "@/api/vrc";
+import { Button } from "@/components/Button";
+import { Chip } from "@/components/UI";
+import { NO_FILTERS, filterQuery, radiusChoices, type Filters } from "@/lib/filters";
+import { makeStyles, palette, useTokens } from "@/theme/tokens";
+
+/** Full-height sheet: title and Close at the top, content that scrolls, a fixed bottom row. */
+export function Sheet({ visible, title, onClose, footer, children, scroll = true }: {
+  visible: boolean;
+  title: string;
+  onClose: () => void;
+  footer?: ReactNode;
+  children: ReactNode;
+  scroll?: boolean;
+}): JSX.Element {
+  const styles = useStyles();
+  const insets = useSafeAreaInsets();
+  const t = useTokens();
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <View style={[styles.root, { paddingTop: insets.top }]}>
+        <View style={styles.head}>
+          <Text style={styles.title} accessibilityRole="header">
+            {title}
+          </Text>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={`Close ${title}`} style={styles.closeBtn}>
+            <Text style={styles.link}>Close</Text>
+          </Pressable>
+        </View>
+        {scroll ? (
+          <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
+        ) : (
+          <View style={styles.body}>{children}</View>
+        )}
+        {footer ? <View style={[styles.foot, { paddingBottom: Math.max(insets.bottom, t.spacing.md) }]}>{footer}</View> : null}
+      </View>
+    </Modal>
+  );
+}
+
+export interface PickOption {
+  value: string;
+  label: string;
+  count?: number;
+}
+
+/** A list that filters as you type: cities for Where, makes for Make. Typed words can be used as they are. */
+export function PickerSheet({ visible, title, placeholder, options, selected, anyLabel, allowTyped, onPick, onClose }: {
+  visible: boolean;
+  title: string;
+  placeholder: string;
+  options: PickOption[];
+  selected: string;
+  /** Row that clears the choice, such as "Anywhere". */
+  anyLabel: string;
+  allowTyped?: boolean;
+  onPick: (value: string) => void;
+  onClose: () => void;
+}): JSX.Element {
+  const styles = useStyles();
+  const [text, setText] = useState("");
+  useEffect(() => {
+    if (visible) setText("");
+  }, [visible]);
+  const shown = useMemo(() => {
+    const needle = text.trim().toLowerCase();
+    return needle ? options.filter((o) => o.label.toLowerCase().includes(needle) || o.value.toLowerCase().includes(needle)) : options;
+  }, [options, text]);
+  const typed = text.trim();
+  const exact = options.some((o) => o.value.toLowerCase() === typed.toLowerCase());
+  return (
+    <Sheet visible={visible} title={title} onClose={onClose} scroll={false}>
+      <View style={styles.searchBox}>
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          placeholder={placeholder}
+          placeholderTextColor={palette.textMuted}
+          style={styles.input}
+          autoCapitalize="words"
+          autoCorrect={false}
+          accessibilityLabel={placeholder}
+        />
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.listContent}>
+        {!typed ? (
+          <Pressable onPress={() => onPick("")} accessibilityRole="button" style={styles.rowItem}>
+            <Text style={[styles.rowText, !selected ? styles.rowOn : null]}>{anyLabel}</Text>
+          </Pressable>
+        ) : null}
+        {allowTyped && typed && !exact ? (
+          <Pressable onPress={() => onPick(typed)} accessibilityRole="button" style={styles.rowItem}>
+            <Text style={styles.rowText}>Use “{typed}”</Text>
+          </Pressable>
+        ) : null}
+        {shown.map((o) => (
+          <Pressable
+            key={o.value}
+            onPress={() => onPick(o.value)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: o.value === selected }}
+            style={styles.rowItem}
+          >
+            <Text style={[styles.rowText, o.value === selected ? styles.rowOn : null]}>{o.label}</Text>
+            {o.count != null ? <Text style={styles.count}>{o.count}</Text> : null}
+          </Pressable>
+        ))}
+        {!shown.length && !(allowTyped && typed) ? <Text style={styles.none}>Nothing matches “{typed}”.</Text> : null}
+      </ScrollView>
+    </Sheet>
+  );
+}
+
+const SORTS = [
+  { value: "", label: "Newest" },
+  { value: "price", label: "Price, low to high" },
+  { value: "-price", label: "Price, high to low" },
+  { value: "-year", label: "Year, newest first" },
+  { value: "year", label: "Year, oldest first" },
+];
+export const sortLabel = (v: string): string => SORTS.find((s) => s.value === (v === "newest" ? "" : v))?.label ?? "Newest";
+
+export function SortSheet({ visible, value, onPick, onClose }: { visible: boolean; value: string; onPick: (v: string) => void; onClose: () => void }): JSX.Element {
+  const styles = useStyles();
+  const t = useTokens();
+  return (
+    <Sheet visible={visible} title="Sort" onClose={onClose}>
+      {SORTS.map((s) => (
+        <Pressable
+          key={s.value || "newest"}
+          onPress={() => onPick(s.value)}
+          accessibilityRole="button"
+          accessibilityState={{ selected: s.value === value }}
+          style={styles.rowItem}
+        >
+          <Text style={[styles.rowText, s.value === value ? styles.rowOn : null]}>{s.label}</Text>
+          {s.value === value ? <Ionicons name="checkmark-outline" size={t.iconSmall} color={palette.primary} /> : null}
+        </Pressable>
+      ))}
+    </Sheet>
+  );
+}
+
+const ERAS = [
+  { value: "", label: "Any" },
+  { value: "vintage", label: "Vintage" },
+  { value: "classic", label: "Classic" },
+  { value: "retro", label: "Retro" },
+];
+const GEARBOXES = [
+  { value: "", label: "Any" },
+  { value: "automatic", label: "Automatic" },
+  { value: "manual", label: "Manual" },
+];
+const YEARS: { label: string; min: string; max: string }[] = [
+  { label: "Before 1960", min: "", max: "1959" },
+  { label: "1960s", min: "1960", max: "1969" },
+  { label: "1970s", min: "1970", max: "1979" },
+  { label: "1980s and newer", min: "1980", max: "" },
+];
+
+function priceChoices(rent: boolean): { label: string; min: string; max: string }[] {
+  return rent
+    ? [
+        { label: "Under 100", min: "", max: "99" },
+        { label: "100 to 200", min: "100", max: "200" },
+        { label: "Over 200", min: "201", max: "" },
+      ]
+    : [
+        { label: "Under 20,000", min: "", max: "19999" },
+        { label: "20,000 to 50,000", min: "20000", max: "50000" },
+        { label: "Over 50,000", min: "50001", max: "" },
+      ];
+}
+
+/** Make, year, price, gearbox, era, instant book and distance. The button shows how many cars match right now. */
+export function FilterSheet({ visible, filters, unit, onApply, onClose }: {
+  visible: boolean;
+  filters: Filters;
+  unit: "mi" | "km";
+  onApply: (f: Filters) => void;
+  onClose: () => void;
+}): JSX.Element {
+  const styles = useStyles();
+  const [draft, setDraft] = useState<Filters>(filters);
+  const [total, setTotal] = useState<number | null>(null);
+  const [makes, setMakes] = useState<SearchSummary["makes"]>([]);
+  const set = (patch: Partial<Filters>): void => setDraft((d) => ({ ...d, ...patch }));
+  const rent = draft.mode === "rent";
+  const cur = unit === "km" ? "CA$" : "$";
+
+  useEffect(() => {
+    if (visible) setDraft(filters);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible) return;
+    let alive = true;
+    setTotal(null);
+    const timer = setTimeout(() => {
+      searchApi
+        .run(draft.mode, filterQuery(draft))
+        .then((r) => {
+          if (!alive) return;
+          setTotal(r.total);
+          setMakes(r.makes);
+        })
+        .catch(() => alive && setTotal(null));
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [draft, visible]);
+
+  const label = total === null ? "Show cars" : `Show ${total} ${total === 1 ? "car" : "cars"}`;
+  const numeric = (v: string): string => v.replace(/[^0-9]/g, "");
+
+  const pair = (a: { label: string; value: string; on: (v: string) => void }, b: { label: string; value: string; on: (v: string) => void }): JSX.Element => (
+    <View style={styles.pair}>
+      {[a, b].map((x) => (
+        <View key={x.label} style={styles.pairCell}>
+          <Text style={styles.label}>{x.label}</Text>
+          <TextInput
+            value={x.value}
+            onChangeText={(v) => x.on(numeric(v))}
+            keyboardType="number-pad"
+            placeholder="Any"
+            placeholderTextColor={palette.textMuted}
+            style={styles.input}
+            accessibilityLabel={x.label}
+          />
+        </View>
+      ))}
+    </View>
+  );
+
+  return (
+    <Sheet
+      visible={visible}
+      title="Filters"
+      onClose={onClose}
+      footer={
+        <View style={styles.footRow}>
+          <Pressable onPress={() => setDraft({ ...NO_FILTERS, mode: draft.mode, city: draft.city, q: draft.q, start: draft.start, end: draft.end, sort: draft.sort })} accessibilityRole="button" style={styles.closeBtn}>
+            <Text style={styles.link}>Clear</Text>
+          </Pressable>
+          <View style={styles.showBtn}>
+            <Button label={label} onPress={() => onApply(draft)} />
+          </View>
+        </View>
+      }
+    >
+      <Text style={styles.group}>Make</Text>
+      <View style={styles.chips}>
+        <Chip label="Any" selected={!draft.make} onPress={() => set({ make: "" })} />
+        {makes.map((m) => (
+          <Chip key={m.make} label={`${m.make} (${m.count})`} selected={draft.make === m.make} onPress={() => set({ make: m.make })} />
+        ))}
+      </View>
+
+      <Text style={styles.group}>Year</Text>
+      {pair(
+        { label: "From", value: draft.yearMin, on: (v) => set({ yearMin: v }) },
+        { label: "To", value: draft.yearMax, on: (v) => set({ yearMax: v }) },
+      )}
+      <View style={styles.chips}>
+        {YEARS.map((y) => (
+          <Chip key={y.label} label={y.label} selected={draft.yearMin === y.min && draft.yearMax === y.max} onPress={() => set({ yearMin: y.min, yearMax: y.max })} />
+        ))}
+      </View>
+
+      <Text style={styles.group}>{rent ? `Price a day (${cur})` : `Price (${cur})`}</Text>
+      {pair(
+        { label: "From", value: draft.priceMin, on: (v) => set({ priceMin: v }) },
+        { label: "To", value: draft.maxPrice, on: (v) => set({ maxPrice: v }) },
+      )}
+      <View style={styles.chips}>
+        {priceChoices(rent).map((p) => (
+          <Chip key={p.label} label={p.label} selected={draft.priceMin === p.min && draft.maxPrice === p.max} onPress={() => set({ priceMin: p.min, maxPrice: p.max })} />
+        ))}
+      </View>
+
+      <Text style={styles.group}>Transmission</Text>
+      <View style={styles.chips}>
+        {GEARBOXES.map((g) => (
+          <Chip key={g.value || "any"} label={g.label} selected={draft.transmission === g.value} onPress={() => set({ transmission: g.value })} />
+        ))}
+      </View>
+
+      <Text style={styles.group}>Era</Text>
+      <View style={styles.chips}>
+        {ERAS.map((e) => (
+          <Chip key={e.value || "any"} label={e.label} selected={draft.era === e.value} onPress={() => set({ era: e.value })} />
+        ))}
+      </View>
+
+      {draft.city.trim() ? (
+        <>
+          <Text style={styles.group}>Distance from {draft.city.trim()}</Text>
+          <View style={styles.chips}>
+            {radiusChoices(unit).map((r) => (
+              <Chip key={r.label} label={r.label} selected={draft.radius === String(r.km)} onPress={() => set({ radius: String(r.km) })} />
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      {rent ? (
+        <View style={styles.switchRow}>
+          <View style={styles.rowFlex}>
+            <Text style={styles.rowText}>Instant book</Text>
+            <Text style={styles.small}>Book at once, no wait for the owner.</Text>
+          </View>
+          <Switch
+            value={draft.instant}
+            onValueChange={(instant) => set({ instant })}
+            trackColor={{ true: palette.primary, false: palette.borderStrong }}
+            accessibilityLabel="Instant book"
+          />
+        </View>
+      ) : null}
+    </Sheet>
+  );
+}
+
+const useStyles = makeStyles((t) => ({
+  root: { flex: 1, backgroundColor: palette.bg },
+  head: { flexDirection: "row", alignItems: "center", paddingHorizontal: t.gutter, minHeight: t.controlTall, gap: t.spacing.md },
+  title: { ...t.typography.h1, color: palette.text, flex: 1 },
+  closeBtn: { minHeight: t.control, justifyContent: "center" },
+  link: { ...t.typography.body, color: palette.text, textDecorationLine: "underline" },
+  body: { flex: 1 },
+  bodyContent: { paddingHorizontal: t.gutter, paddingBottom: t.spacing.lg },
+  foot: { borderTopWidth: 1, borderTopColor: palette.border, paddingHorizontal: t.gutter, paddingTop: t.spacing.md, backgroundColor: palette.bg },
+  footRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.spacing.md },
+  showBtn: { flexGrow: 1, flexShrink: 1, flexBasis: t.px(10) },
+  searchBox: { paddingHorizontal: t.gutter, paddingBottom: t.spacing.sm },
+  input: {
+    minHeight: t.controlTall,
+    borderWidth: 1,
+    borderColor: palette.borderStrong,
+    borderRadius: t.radius.md,
+    paddingHorizontal: t.spacing.md,
+    color: palette.text,
+    backgroundColor: palette.surface,
+    ...t.typography.body,
+  },
+  listContent: { paddingHorizontal: t.gutter, paddingBottom: t.spacing.lg },
+  rowItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: t.spacing.md,
+    minHeight: t.controlTall,
+    borderBottomWidth: 1,
+    borderBottomColor: palette.border,
+  },
+  rowText: { ...t.typography.body, color: palette.text },
+  rowOn: { fontFamily: t.typography.bodyStrong.fontFamily, color: palette.primary },
+  rowFlex: { flex: 1 },
+  count: { ...t.typography.small, color: palette.textMuted },
+  none: { ...t.typography.body, color: palette.textMuted, paddingVertical: t.spacing.md },
+  group: { ...t.typography.h3, color: palette.text, marginTop: t.spacing.lg, marginBottom: t.spacing.sm },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: t.spacing.sm, marginTop: t.spacing.sm },
+  pair: { flexDirection: "row", gap: t.spacing.sm },
+  pairCell: { flex: 1, gap: t.spacing.xs },
+  label: { ...t.typography.smallStrong, color: palette.text },
+  small: { ...t.typography.small, color: palette.textMuted },
+  switchRow: { flexDirection: "row", alignItems: "center", gap: t.spacing.md, marginTop: t.spacing.lg, borderTopWidth: 1, borderTopColor: palette.border, paddingTop: t.spacing.md },
+}));

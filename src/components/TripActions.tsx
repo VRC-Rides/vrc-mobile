@@ -97,7 +97,7 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
   async function submit(): Promise<void> {
     if (!kind) return;
     if (!/^\d+$/.test(odometer)) {
-      action.setError("Enter the mileage reading.");
+      action.setError("Enter the odometer reading.");
       return;
     }
     const fd = new FormData();
@@ -125,17 +125,17 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
       <Text style={ui.h3}>Check-in and check-out</Text>
       {checks?.map((c) => (
         <Text key={c.id} style={ui.muted}>
-          {c.kind === "check_in" ? "Check-in" : "Check-out"} by {c.party}: mileage {c.odometer.toLocaleString()}, fuel {c.fuel_level}%
+          {c.kind === "check_in" ? "Check-in" : "Check-out"} by {c.party}: odometer {c.odometer.toLocaleString()}, fuel {c.fuel_level}%
         </Text>
       ))}
       {kind && !mine ? (
         <>
           <Text style={ui.muted}>
             {kind === "check_in"
-              ? "Opens 24 hours before pickup. Take photos of every side, the interior and the mileage."
+              ? "Opens 24 hours before pickup. Take photos of every side, the interior and the odometer."
               : "Record the return. The trip completes when the owner checks out."}
           </Text>
-          <TextField label="Mileage" value={odometer} onChangeText={setOdometer} keyboardType="number-pad" />
+          <TextField label="Odometer reading" value={odometer} onChangeText={setOdometer} keyboardType="number-pad" />
           <Text style={styles.label}>Fuel</Text>
           <View style={ui.row}>
             {FUEL.map((f) => (

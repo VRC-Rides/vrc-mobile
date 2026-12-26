@@ -5,9 +5,8 @@ import { Pressable, Text, View } from "react-native";
 
 import { cars, mediaUrl, type Vehicle } from "@/api/vrc";
 import { BottomBar, StackHeader } from "@/components/Chrome";
-import { DetailShell } from "@/components/DetailShell";
+import { DetailShell, DetailSkeleton } from "@/components/DetailShell";
 import { ErrorState } from "@/components/ErrorState";
-import { Loading } from "@/components/UI";
 import { useLoad } from "@/hooks/useLoad";
 import { useSaved } from "@/hooks/useSaved";
 import { POLICY_TEXT, money } from "@/lib/format";
@@ -60,20 +59,13 @@ function cap(s: string): string {
 export default function VehicleScreen(): JSX.Element {
   const styles = useStyles();
   const t = useTokens();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, start, end } = useLocalSearchParams<{ id: string; start?: string; end?: string }>();
   const router = useRouter();
   const { data: car, loading, error, reload } = useLoad<Vehicle>(() => cars.get(id), [id]);
   const fav = useSaved({ vehicle: Number(id) });
   const [rulesOpen, setRulesOpen] = useState(false);
 
-  if (loading && !car) {
-    return (
-      <View style={{ flex: 1, backgroundColor: palette.bg }}>
-        <StackHeader title="Car" canGoBack />
-        <Loading />
-      </View>
-    );
-  }
+  if (loading && !car) return <DetailSkeleton />;
   if (error || !car) {
     return (
       <View style={{ flex: 1, backgroundColor: palette.bg }}>
@@ -95,6 +87,7 @@ export default function VehicleScreen(): JSX.Element {
       saved={fav.saved}
       onToggleSave={fav.toggle}
       saveMessage={fav.message}
+      priceText={car.daily_rate ? `${money(car.daily_rate, car.currency)} a day` : undefined}
       footer={
         <BottomBar
           lead={
@@ -107,7 +100,7 @@ export default function VehicleScreen(): JSX.Element {
             </>
           }
           label="Choose dates"
-          onPress={() => router.push({ pathname: "/booking/new", params: { vehicle: String(car.id) } })}
+          onPress={() => router.push({ pathname: "/booking/new", params: { vehicle: String(car.id), ...(start && end ? { start, end } : {}) } })}
         />
       }
     >

@@ -24,3 +24,23 @@ jest.mock("@/components/DateField", () => {
     ),
   };
 });
+
+jest.mock("@/components/DateRangeFields", () => {
+  const { View, Pressable, Text } = require("react-native");
+  return {
+    // A test taps Pickup or Return with { date: "YYYY-MM-DD" } to pick that day.
+    DateRangeFields: ({ start, end, onChange }: { start: string; end: string; onChange: (s: string, e: string) => void }) => (
+      <View>
+        <Pressable testID="date-Pickup" onPress={(e: { date: string }) => onChange(e.date, end)}>
+          <Text>{`Pickup ${start}`}</Text>
+        </Pressable>
+        <Pressable testID="date-Return" onPress={(e: { date: string }) => onChange(start, e.date)}>
+          <Text>{`Return ${end}`}</Text>
+        </Pressable>
+      </View>
+    ),
+  };
+});
+
+// Icons need the font loader, which is not there in tests.
+jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));

@@ -5,7 +5,7 @@ import { Text } from "react-native";
 import { bookings, cars, errorMessage, type Quote, type Vehicle } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
 import { BottomBar } from "@/components/Chrome";
-import { DateField } from "@/components/DateField";
+import { DateRangeFields } from "@/components/DateRangeFields";
 import { ErrorState } from "@/components/ErrorState";
 import { PriceLines } from "@/components/PriceLines";
 import { Screen } from "@/components/Screen";
@@ -114,16 +114,15 @@ export default function BookingDatesScreen(): JSX.Element {
       <Text style={ui.muted}>
         {car.city}, {car.state}. Dates are in the car&apos;s local time ({car.timezone}).
       </Text>
-      <DateField
-        label="Pickup"
-        value={start}
-        onChange={(v) => {
-          setStart(v);
-          if (end <= v) setEnd(addDays(v, Math.max(car.min_days, 1)));
+      <DateRangeFields
+        start={start}
+        end={end}
+        carId={car.id}
+        onChange={(s, e) => {
+          setStart(s);
+          setEnd(e > s ? e : addDays(s, Math.max(car.min_days, 1)));
         }}
-        minimumDate={new Date()}
       />
-      <DateField label="Return" value={end} onChange={setEnd} minimumDate={new Date(`${addDays(start, 1)}T00:00:00`)} />
       {quote ? <PriceLines q={quote} /> : null}
       <ErrorText message={quoteError} />
       {!car.instant_book ? (

@@ -1,9 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { FlatList, Image, Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { Image, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { CarPhotos } from "@/components/CarPhotos";
+import { PhotoViewer } from "@/components/PhotoViewer";
 import { ErrorText } from "@/components/UI";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
@@ -26,9 +28,6 @@ const useStyles = makeStyles((t) => ({
   rootWide: { flexDirection: "row" },
   photoCol: { backgroundColor: palette.surfaceAlt, justifyContent: "center" },
   photoColWide: { flex: 1 },
-  photo: { backgroundColor: palette.surfaceAlt },
-  noPhoto: { alignItems: "center", justifyContent: "center", backgroundColor: palette.surfaceAlt },
-  noPhotoText: { ...t.typography.small, color: palette.textMuted },
   over: {
     position: "absolute",
     left: 0,
@@ -45,9 +44,6 @@ const useStyles = makeStyles((t) => ({
     alignItems: "center",
     justifyContent: "center",
   },
-  dots: { position: "absolute", left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: t.spacing.xs },
-  dot: { width: t.px(0.4), height: t.px(0.4), borderRadius: t.px(0.2), backgroundColor: "rgba(255,255,255,0.6)" },
-  dotOn: { backgroundColor: "#FFFFFF" },
   main: { flex: 1 },
   scroll: { flexGrow: 1 },
   body: { paddingHorizontal: t.gutter, paddingVertical: t.px(1.1), width: "100%", maxWidth: t.px(42), alignSelf: "center" },
@@ -61,6 +57,8 @@ interface Props {
   onToggleSave: () => void;
   /** Short plain message when saving failed. */
   saveMessage?: string | null;
+  /** Price shown over the full-screen photos. */
+  priceText?: string;
   children: ReactNode;
   footer: ReactNode;
 }
@@ -69,13 +67,12 @@ interface Props {
  * Car page frame: photo to the top edge with square Back and Save buttons, the details below, a fixed
  * bar at the bottom. When the screen is wider than tall (phones and tablets on their side) the photo takes the left half.
  */
-export function DetailShell({ photos, label, saved, onToggleSave, saveMessage, children, footer }: Props): JSX.Element {
+export function DetailShell({ photos, label, saved, onToggleSave, saveMessage, priceText, children, footer }: Props): JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [page, setPage] = useState(0);
-  const listRef = useRef<FlatList<string>>(null);
+  const [viewer, setViewer] = useState<number | null>(null);
 
   // Side by side only when the screen is wider than tall (phones and tablets on their side).
   const split = t.wide && t.width > t.height;
@@ -86,37 +83,7 @@ export function DetailShell({ photos, label, saved, onToggleSave, saveMessage, c
 
   const gallery = (
     <View style={[styles.photoCol, split ? styles.photoColWide : { height: photoH }]}>
-      {photos.length ? (
-        <FlatList
-          ref={listRef}
-          data={photos}
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          keyExtractor={(u, i) => `${i}-${u}`}
-          onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / photoW))}
-          getItemLayout={(_, index) => ({ length: photoW, offset: photoW * index, index })}
-          renderItem={({ item, index }) => (
-            <Image
-              source={{ uri: item }}
-              resizeMode="contain"
-              style={[styles.photo, { width: photoW, height: photoH }]}
-              accessibilityLabel={`${label}, photo ${index + 1} of ${photos.length}`}
-            />
-          )}
-        />
-      ) : (
-        <View style={[styles.noPhoto, { width: photoW, height: photoH }]}>
-          <Text style={styles.noPhotoText}>No photos yet</Text>
-        </View>
-      )}
-      {photos.length > 1 ? (
-        <View style={[styles.dots, { bottom: t.spacing.sm }]} pointerEvents="none">
-          {photos.map((_, i) => (
-            <View key={i} style={[styles.dot, i === page ? styles.dotOn : null]} />
-          ))}
-        </View>
-      ) : null}
+      <CarPhotos photos={photos} label={label} width={photoW} height={photoH} onOpen={(i) => setViewer(i)} />
       <View style={[styles.over, { top }]} pointerEvents="box-none">
         <Pressable onPress={() => router.back()} style={styles.square} accessibilityRole="button" accessibilityLabel="Back">
           <Ionicons name="chevron-back-outline" size={t.icon} color={palette.text} />
@@ -145,6 +112,14 @@ export function DetailShell({ photos, label, saved, onToggleSave, saveMessage, c
     <View style={[styles.root, split ? styles.rootWide : null]}>
       {gallery}
       {content}
+      <PhotoViewer
+        visible={viewer !== null}
+        photos={photos}
+        start={viewer ?? 0}
+        title={label}
+        price={priceText}
+        onClose={() => setViewer(null)}
+      />
       {split ? (
         <View style={[styles.over, { top, left: t.width / 2 }]} pointerEvents="box-none">
           <View />
@@ -168,5 +143,23 @@ function SaveButton({ saved, onPress }: { saved: boolean; onPress: () => void })
     >
       <Ionicons name={saved ? "heart" : "heart-outline"} size={t.icon} color={saved ? palette.primary : palette.text} />
     </Pressable>
+  );
+}
+
+/** Grey blocks in the shape of the car page (photo, name, price, facts), shown while it loads. */
+export function DetailSkeleton(): JSX.Element {
+  const t = useTokens();
+  const insets = useSafeAreaInsets();
+  const block = { backgroundColor: palette.surfaceAlt, borderRadius: t.radius.sm } as const;
+  return (
+    <View style={{ flex: 1, backgroundColor: palette.bg }} accessibilityLabel="Loading the car">
+      <View style={[block, { height: t.width / 1.5 + insets.top, borderRadius: 0 }]} />
+      <View style={{ padding: t.gutter, gap: t.spacing.md }}>
+        <View style={[block, { height: t.px(1.6), width: "70%" }]} />
+        <View style={[block, { height: t.px(1), width: "40%" }]} />
+        <View style={[block, { height: t.px(4), marginTop: t.spacing.md }]} />
+        <View style={[block, { height: t.px(6) }]} />
+      </View>
+    </View>
   );
 }
