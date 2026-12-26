@@ -1,3 +1,4 @@
+import type { Booking } from "@/api/vrc";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Alert } from "react-native";
 
@@ -10,7 +11,7 @@ import { OwnerCalendar } from "@/components/OwnerCalendar";
 import { PhotoManager } from "@/components/PhotoManager";
 import { TodoList, visibleTodo } from "@/components/TodoList";
 import { dayMap, kindsPresent, monthGrid } from "@/lib/ownerCalendar";
-import { nextStep, tripStages } from "@/lib/tripStages";
+import { liveFirst, nextStep, tripStages } from "@/lib/tripStages";
 import { resetRouter, router, setRoute } from "../test-utils/routerMock";
 
 jest.mock("@/auth/AuthContext", () => ({
@@ -264,6 +265,19 @@ describe("owner calendar", () => {
     expect([g.first, g.last, g.cells.filter((c) => c === null).length]).toEqual(["2027-01-01", "2027-01-31", 5]);
   });
 
+  test("an empty month points to the next booking and can jump to it", async () => {
+    jest.useFakeTimers({ now: new Date("2027-01-15T12:00:00Z"), doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+    const car = { id: 3, name: "1977 Chevrolet Caprice", timezone: "America/Boise" };
+    const march = { kind: "booking", vehicle_id: 3, booking_id: 50, start_date: "2027-03-04", end_date: "2027-03-06", status: "confirmed", renter_first_name: "Riley" };
+    mockOwnerCal.mockImplementation(async (start: string) => ({ cars: [car], entries: start === "2027-01-01" ? [] : [march] }));
+    render(<OwnerCalendar carId={3} />);
+    expect(await screen.findByText(/Next booking: Mar 4, 2027/)).toBeTruthy();
+    expect(mockOwnerCal).toHaveBeenCalledWith("2027-02-01", "2027-07-30");
+    fireEvent.press(screen.getByRole("button", { name: "Go to that month" }));
+    await waitFor(() => expect(mockOwnerCal).toHaveBeenCalledWith("2027-03-01", "2027-03-31"));
+    await act(async () => jest.useRealTimers());
+  });
+
   test("the screen lists bookings and blocks for the car and keys only what appears", async () => {
     jest.useFakeTimers({ now: new Date("2027-01-15T12:00:00Z"), doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
     mockOwnerCal.mockResolvedValue({
@@ -279,4 +293,12 @@ describe("owner calendar", () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: "/booking/[id]", params: { id: "41" } });
     await act(async () => jest.useRealTimers());
   });
+});
+
+test("trips that are still going come before ended ones, otherwise in the server's order", () => {
+  const list = [
+    { id: 1, status: "cancelled" }, { id: 2, status: "requested" }, { id: 3, status: "declined" },
+    { id: 4, status: "confirmed" }, { id: 5, status: "completed" }, { id: 6, status: "in_progress" },
+  ];
+  expect(liveFirst(list as Booking[]).map((b) => b.id)).toEqual([2, 4, 6, 1, 3, 5]);
 });

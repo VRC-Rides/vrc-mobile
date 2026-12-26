@@ -86,3 +86,10 @@ export function nextStep(b: Booking, otherFirst: string, now: Date = new Date())
       return { text: "", kind: "none" };
   }
 }
+
+const ENDED = new Set(["cancelled", "declined", "expired", "completed"]);
+
+/** Trips still going (waiting, to pay, booked, on the road) first; ended ones after. Otherwise the order given. */
+export function liveFirst<T extends Pick<Booking, "status">>(list: T[]): T[] {
+  return [...list.filter((b) => !ENDED.has(b.status)), ...list.filter((b) => ENDED.has(b.status))];
+}

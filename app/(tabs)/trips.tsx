@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { TodoList, useTodo, visibleTodo } from "@/components/TodoList";
 import { Empty, Loading, Notice, Segmented } from "@/components/UI";
 import { useLoad, useReloadOnFocus } from "@/hooks/useLoad";
+import { liveFirst } from "@/lib/tripStages";
 import { makeStyles, palette } from "@/theme/tokens";
 
 type Side = "renter" | "owner";
@@ -56,8 +57,9 @@ function TripsList(): JSX.Element {
   const [side, setSide] = useState<Side>("renter");
   const { data, loading, error, reload } = useLoad<Booking[]>(async () => {
     const list = rows(await bookings.list({ as: side }));
-    // Owners answer waiting requests first; the rest keep the order the server gave.
-    return side === "owner" ? [...list].sort((a, b) => Number(b.status === "requested") - Number(a.status === "requested")) : list;
+    // Owners answer waiting requests first; then trips still going, then ended ones.
+    const live = liveFirst(list);
+    return side === "owner" ? [...live].sort((a, b) => Number(b.status === "requested") - Number(a.status === "requested")) : live;
   }, [side]);
   // Requests on my cars that wait for my answer, shown also on the Renting side so they are not missed.
   const waiting = useLoad<number>(

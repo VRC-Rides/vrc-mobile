@@ -8,7 +8,7 @@ import { DateField } from "@/components/DateField";
 import { TextField } from "@/components/TextField";
 import { Card, Chip, Empty, ErrorText, Loading, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { isoDay } from "@/lib/format";
+import { addDays, isoDay } from "@/lib/format";
 import { dayMap, ENTRY_STATUS, kindsPresent, monthGrid } from "@/lib/ownerCalendar";
 import { fonts, makeStyles, palette } from "@/theme/tokens";
 
@@ -56,6 +56,17 @@ export function OwnerCalendar({ carId }: { carId?: number }): JSX.Element {
   const list = data?.cars ?? [];
   const current = carId ?? picked ?? list[0]?.id ?? null;
   const entries = (data?.entries ?? []).filter((e) => e.vehicle_id === current);
+  // An empty month: look up to 180 days ahead for the next booking, so the owner can jump to it.
+  const emptyMonth = !!data && current != null && entries.length === 0;
+  const ahead = useLoad(
+    async () => (emptyMonth ? cars.ownerCalendar(addDays(grid.last, 1), addDays(grid.last, 180)) : null),
+    [grid.last, emptyMonth, current],
+  );
+  const nextBooking = emptyMonth
+    ? (ahead.data?.entries ?? [])
+        .filter((e) => e.vehicle_id === current && e.kind === "booking")
+        .sort((a, b) => a.start_date.localeCompare(b.start_date))[0]
+    : undefined;
   const days = current != null ? dayMap(data?.entries ?? [], current) : {};
   const kinds = current != null ? kindsPresent(data?.entries ?? [], current) : [];
 
@@ -146,7 +157,21 @@ export function OwnerCalendar({ carId }: { carId?: number }): JSX.Element {
               ) : null}
             </View>
           ) : (
-            <Text style={ui.muted}>Nothing booked or blocked this month.</Text>
+            <View>
+              <Text style={ui.muted}>
+                Nothing booked or blocked this month.
+                {nextBooking
+                  ? ` Next booking: ${new Date(`${nextBooking.start_date}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}.`
+                  : ""}
+              </Text>
+              {nextBooking ? (
+                <Button
+                  label="Go to that month"
+                  variant="ghost"
+                  onPress={() => setYm({ y: Number(nextBooking.start_date.slice(0, 4)), m: Number(nextBooking.start_date.slice(5, 7)) - 1 })}
+                />
+              ) : null}
+            </View>
           )}
           {entries.map((e) => (
             <Card key={`${e.kind}-${e.booking_id ?? e.block_id}-${e.start_date}`}>
