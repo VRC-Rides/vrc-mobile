@@ -86,7 +86,12 @@ export function OwnerCalendar({ carId }: { carId?: number }): JSX.Element {
           ))}
         </View>
       ) : null}
-      {error && !data ? <ErrorText message={error} /> : null}
+      {error && !data ? (
+        <>
+          <ErrorText message="The calendar could not be loaded." />
+          <Button label="Try again" variant="secondary" onPress={reload} />
+        </>
+      ) : null}
       {loading && !data ? <Loading /> : null}
       {data && !list.length ? <Empty title="No cars yet" body="Bookings and blocked days show here once you list a car." /> : null}
       {data && list.length ? (

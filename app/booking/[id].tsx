@@ -114,7 +114,7 @@ export default function BookingScreen(): JSX.Element {
         {otherFirst ? <Line label={owner ? "Renter" : "Owner"} value={otherFirst} /> : null}
         {b.expires_at && ["requested", "awaiting_payment"].includes(b.status) ? (
           <Text style={ui.muted}>
-            {b.status === "requested" ? "Owner must answer by " : "Pay by "}
+            {b.status === "requested" ? (owner ? "You must answer by " : "The owner must answer by ") : "Pay by "}
             {localDate(b.expires_at, b.timezone, true)}
           </Text>
         ) : null}

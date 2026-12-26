@@ -17,7 +17,7 @@ export function CarPreview({ car }: { car: OwnerVehicle }): JSX.Element {
   const cover = car.images?.[0];
   const uri = mediaUrl(cover?.url);
   const missing = (car.checklist ?? []).filter((c) => !c.done);
-  const facts = [car.transmission, car.seats ? `${car.seats} seats` : "", car.mileage != null ? `${car.mileage.toLocaleString("en-US")} ${car.distance_unit ?? "mi"}` : ""].filter(Boolean);
+  const facts = [car.transmission ? car.transmission[0]?.toUpperCase() + car.transmission.slice(1) : "", car.seats ? `${car.seats} seats` : "", car.mileage != null ? `${car.mileage.toLocaleString("en-US")} ${car.distance_unit ?? "mi"}` : ""].filter(Boolean);
   return (
     <View style={styles.wrap}>
       <Notice>{car.is_listed ? "This is how renters see your car now." : "This is how renters will see your car once it is live."}</Notice>

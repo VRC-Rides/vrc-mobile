@@ -89,13 +89,11 @@ export default function SellScreen(): JSX.Element {
               <View style={styles.addButton}>
                 <Button label="List another car for sale" variant="secondary" onPress={toSell} />
               </View>
-            </View>
-            <TodoList items={todo.items} kinds={SELL_KINDS} />
-            <View style={[styles.pad, styles.addRow]}>
               <View style={styles.addButton}>
                 <Button label="Calendar of your cars" variant="secondary" onPress={() => router.push("/calendar" as never)} />
               </View>
             </View>
+            <TodoList items={todo.items} kinds={SELL_KINDS} />
             {data.offers.length ? (
               <>
                 <Text style={styles.sectionHead}>Offers received</Text>
@@ -119,9 +117,11 @@ export default function SellScreen(): JSX.Element {
                           ? c.daily_rate
                             ? `${money(c.daily_rate, c.currency)} a day`
                             : "No price yet"
-                          : `Continue: ${(c.checklist ?? []).find((x) => !x.done)?.todo ?? "finish the details"}`
+                          : c.is_active === false
+                            ? "Paused. Turn the listing on when you are ready."
+                            : `Continue: ${(c.checklist ?? []).find((x) => !x.done)?.todo ?? "finish the details"}`
                       }
-                      right={<Badge status={c.is_listed ? "active" : "draft"} label={c.is_listed ? "Listed" : "Draft"} />}
+                      right={<Badge status={c.is_listed ? "active" : "draft"} label={c.is_listed ? "Listed" : c.is_active === false ? "Paused" : "Draft"} />}
                       onPress={() => router.push({ pathname: "/car/[id]", params: { id: String(c.id) } })}
                     />
                   ))}
