@@ -80,7 +80,7 @@ describe("useForm", () => {
     expect(ok).toBe(false);
     expect(result.current.errors).toEqual({ year: "Enter the year.", make: "Enter the make." });
     expect(scrollTo).toHaveBeenCalledTimes(1);
-    expect(scrollTo).toHaveBeenCalledWith({ y: 284, animated: true });
+    expect(scrollTo).toHaveBeenCalledWith({ y: 268, animated: true });
     expect(focusYear).toHaveBeenCalledTimes(1);
     expect(focusMake).not.toHaveBeenCalled();
     act(() => result.current.clear("year"));

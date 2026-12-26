@@ -58,7 +58,7 @@ export function useForm(apiNames: Record<string, string> = {}): FormApi {
     if (s && content && f.view) {
       f.view.measureLayout(
         content,
-        (_x, y) => s.scrollRef.current?.scrollTo({ y: Math.max(0, y - 16), animated: true }),
+        (_x, y) => s.scrollRef.current?.scrollTo({ y: Math.max(0, y - 32), animated: true }),
         () => undefined,
       );
     }
