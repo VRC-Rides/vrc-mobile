@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { Alert } from "react-native";
 
 import BookingScreen from "../app/booking/[id]";
+import OwnerCarScreen from "../app/car/[id]";
 import SellScreen from "../app/(tabs)/sell";
 import TripsScreen from "../app/(tabs)/trips";
 import { CarForm, EMPTY_CAR } from "@/components/CarForm";
@@ -21,6 +22,7 @@ const mockMarketMine = jest.fn(async () => [] as unknown[]);
 const mockMyOffers = jest.fn(async () => [] as unknown[]);
 const mockCarsMine = jest.fn(async () => [] as unknown[]);
 let mockBooking: Record<string, unknown> = {};
+let mockOwnerCar: Record<string, unknown> = {};
 
 jest.mock("@/api/vrc", () => ({
   ...jest.requireActual("@/api/vrc"),
@@ -34,6 +36,7 @@ jest.mock("@/api/vrc", () => ({
   },
   cars: {
     mine: () => mockCarsMine(),
+    mineOne: async () => mockOwnerCar,
     regions: async () => ({ US: [{ code: "ID", name: "Idaho" }], CA: [] }),
     create: jest.fn(),
     update: jest.fn(),
@@ -271,5 +274,44 @@ describe("choosing the town when listing a car", () => {
     fireEvent.press(await screen.findByText("83642, Meridian, ID"));
     expect(screen.getByLabelText("City").props.value).toBe("Meridian");
     expect(screen.getByLabelText("State (2 letters)").props.value).toBe("ID");
+  });
+});
+
+describe("owner car page", () => {
+  const base = { id: 1, year: 1964, make: "Ford", model: "Falcon", images: [], addons: [] };
+
+  test("a car that is not live yet has no Pause button, only what is left to do", async () => {
+    mockOwnerCar = { ...base, is_listed: false, is_active: true,
+      checklist: [{ code: "photos", label: "Photos added", todo: "Add photos", done: false }] };
+    setRoute("/car/1", { id: "1" });
+    render(<OwnerCarScreen />);
+    expect(await screen.findByText("To go live")).toBeTruthy();
+    expect(screen.queryByText("Pause listing")).toBeNull();
+  });
+
+  test("a live car can be paused and does not repeat the checklist", async () => {
+    mockOwnerCar = { ...base, is_listed: true, is_active: true,
+      checklist: [{ code: "photos", label: "Photos added", todo: "Add photos", done: true }] };
+    setRoute("/car/1", { id: "1" });
+    render(<OwnerCarScreen />);
+    expect(await screen.findByText("Pause listing")).toBeTruthy();
+    expect(screen.queryByText("Photos added")).toBeNull();
+  });
+
+  test("a paused car can be turned back on", async () => {
+    mockOwnerCar = { ...base, is_listed: false, is_active: false, checklist: [] };
+    setRoute("/car/1", { id: "1" });
+    render(<OwnerCarScreen />);
+    expect(await screen.findByText("Turn listing on")).toBeTruthy();
+  });
+});
+
+describe("who drives", () => {
+  test("each choice says in plain words what it means", () => {
+    render(<CarForm initial={EMPTY_CAR} submitLabel="Save" onSaved={jest.fn()} />);
+    fireEvent.press(screen.getByText("I drive"));
+    expect(screen.getByText("You drive the renter in your car.")).toBeTruthy();
+    fireEvent.press(screen.getByText("Renter drives"));
+    expect(screen.getByText("The renter drives your car themselves.")).toBeTruthy();
   });
 });

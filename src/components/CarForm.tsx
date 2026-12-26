@@ -291,6 +291,9 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
         value={d.drive_mode}
         onChange={(v) => set({ drive_mode: v })}
       />
+      <Text style={ui.muted}>
+        {d.drive_mode === "chauffeur_only" ? "You drive the renter in your car." : "The renter drives your car themselves."}
+      </Text>
       {d.drive_mode === "self_drive" ? (
         <TextField label="Minimum renter age" value={d.min_renter_age} onChangeText={(v) => set({ min_renter_age: v })} keyboardType="number-pad" maxLength={2} />
       ) : null}

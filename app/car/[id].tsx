@@ -45,7 +45,7 @@ export default function EditCarScreen(): JSX.Element {
         ) : (
           <Notice>Not listed yet.</Notice>
         )}
-        {checklist.map((c) => (
+        {(car.is_listed ? [] : checklist).map((c) => (
           <View key={c.code} style={styles.checkRow}>
             <Text style={[styles.mark, c.done ? styles.markDone : null]} accessibilityElementsHidden>
               {c.done ? "\u2713" : "\u25CB"}
@@ -58,17 +58,20 @@ export default function EditCarScreen(): JSX.Element {
             </Text>
           </View>
         ))}
-        <View>
-          <Button
-            label={car.is_active === false ? "Turn listing on" : "Pause listing"}
-            variant="secondary"
-            loading={toggle.busy}
-            onPress={async () => {
-              if (await toggle.run(() => cars.update(car.id, { is_active: car.is_active === false }))) await reload();
-            }}
-          />
-          <ErrorText message={toggle.error} />
-        </View>
+        {/* Pausing only makes sense for a live car; a paused one can be turned back on. */}
+        {car.is_listed || car.is_active === false ? (
+          <View>
+            <Button
+              label={car.is_active === false ? "Turn listing on" : "Pause listing"}
+              variant="secondary"
+              loading={toggle.busy}
+              onPress={async () => {
+                if (await toggle.run(() => cars.update(car.id, { is_active: car.is_active === false }))) await reload();
+              }}
+            />
+            <ErrorText message={toggle.error} />
+          </View>
+        ) : null}
       </Card>
       <Segmented<Tab>
         options={[
