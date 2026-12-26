@@ -5,6 +5,9 @@ import { StyleSheet, useWindowDimensions, type ImageStyle, type TextStyle, type 
  * Design tokens. Colours and font names are fixed. Every SIZE (text, line height, space,
  * radius, icon, button, field) comes from one base size worked out from the window width,
  * with the same formula as the design's app.css:  html{font-size:calc(79.3% + .853vw)}.
+ * The width used is the shorter side of the window, so turning a phone or tablet on its side
+ * keeps the upright sizes and uses the extra width for layout (more cards, side by side)
+ * instead of blowing the text up. Split screen and folding still change it at once.
  * Nothing else in app/ or src/ may write a fixed font size (npm run lint checks this).
  */
 export const palette = {
@@ -58,7 +61,7 @@ export function baseSize(width: number): number {
 const WIDE_AT = 42 * 16;
 
 export function makeTokens(width: number, height: number) {
-  const rem = baseSize(width);
+  const rem = baseSize(Math.min(width, height));
   const r = (n: number): number => n * rem;
   const heading = (size: number, line: number) => ({
     fontFamily: fonts.heading,
