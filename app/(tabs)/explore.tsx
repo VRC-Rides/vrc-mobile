@@ -10,6 +10,7 @@ import { DidYouMean } from "@/components/DidYouMean";
 import { ErrorState } from "@/components/ErrorState";
 import { NoMatch } from "@/components/NoMatch";
 import { FilterSheet, SortSheet, sortLabel } from "@/components/SearchSheets";
+import { Button } from "@/components/Button";
 import { Segmented } from "@/components/UI";
 import { VerifyBanner } from "@/components/VerifyBanner";
 import { useLoad } from "@/hooks/useLoad";
@@ -70,12 +71,25 @@ const useStyles = makeStyles((t) => ({
   gap: { height: t.px(1.5) },
   row: { gap: t.px(1.25), paddingHorizontal: t.gutter },
   cell: { flex: 1 },
+  more: { paddingHorizontal: t.gutter, marginTop: t.px(1.5), gap: t.spacing.sm, alignItems: "center" },
+  moreError: { ...t.typography.small, color: palette.text },
 }));
+
+type Item = Vehicle | SaleListing;
+type Page = { results: Item[]; count?: number } | Item[];
 
 interface Result {
   key: string;
-  items: (Vehicle | SaleListing)[];
+  items: Item[];
+  /** Matches in all; the list loads 24 at a time. */
+  total: number;
   summary: SearchSummary | null;
+}
+
+const PAGE = 24;
+
+function pageTotal(page: Page, shown: number): number {
+  return !Array.isArray(page) && typeof page.count === "number" ? page.count : shown;
 }
 
 /** Results: search summary, filter and sort buttons, removable tags, then photo cards. The full search opens from the summary box. */
@@ -91,14 +105,38 @@ export default function ExploreScreen(): JSX.Element {
     setFilters(parseFilters(params.f, params.mode));
   }, [params.f, params.mode]);
 
+  const [extra, setExtra] = useState<{ key: string; items: Item[] }>({ key: "", items: [] });
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
+
   const { data, loading, error, reload } = useLoad<Result>(async () => {
-    const q = filterQuery(filters);
+    const q = { ...filterQuery(filters), limit: String(PAGE), offset: "0" };
     const [list, summary] = await Promise.all([
       filters.mode === "rent" ? cars.search(q) : market.search(q),
-      searchApi.run(filters.mode, q).catch(() => null),
+      searchApi.run(filters.mode, filterQuery(filters)).catch(() => null),
     ]);
-    return { key: JSON.stringify(filters), items: rows(list as { results: (Vehicle | SaleListing)[] } | (Vehicle | SaleListing)[]), summary };
+    const first = rows(list as Page);
+    setExtra({ key: "", items: [] });
+    return { key: JSON.stringify(filters), items: first, total: pageTotal(list as Page, first.length), summary };
   }, [JSON.stringify(filters)]);
+
+  async function showMore(): Promise<void> {
+    if (!data || loadingMore) return;
+    const key = JSON.stringify(filters);
+    const have = extra.key === key ? extra.items : [];
+    setLoadingMore(true);
+    setMoreFailed(false);
+    try {
+      const q = { ...filterQuery(filters), limit: String(PAGE), offset: String(data.items.length + have.length) };
+      const next = rows((filters.mode === "rent" ? await cars.search(q) : await market.search(q)) as Page);
+      const seen = new Set([...data.items, ...have].map((i) => i.id));
+      setExtra({ key, items: [...have, ...next.filter((i) => !seen.has(i.id))] });
+    } catch {
+      setMoreFailed(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   // Cards per row follow the width: as many as fit at least 17rem each, like .cars in app.css.
   const gap = t.px(1.25);
@@ -106,6 +144,7 @@ export default function ExploreScreen(): JSX.Element {
   const cols = Math.max(1, Math.floor((inner + gap) / (t.px(17) + gap)));
   // Results of an earlier search are not shown under new choices.
   const fresh = data && data.key === JSON.stringify(filters) ? data : null;
+  const items = fresh ? [...fresh.items, ...(extra.key === fresh.key ? extra.items : [])] : [];
   const unit = fresh?.summary?.unit ?? "mi";
   const place = fresh?.summary?.place ?? null;
   const makeLabel = fresh?.summary?.make_label ?? null;
@@ -204,7 +243,7 @@ export default function ExploreScreen(): JSX.Element {
       ) : null}
       {fresh && fresh.items.length ? (
         <Text style={styles.total}>
-          {fresh.items.length} {fresh.items.length === 1 ? "car" : "cars"}
+          {fresh.total} {fresh.total === 1 ? "car" : "cars"}
         </Text>
       ) : (
         <View style={{ height: t.spacing.md }} />
@@ -265,11 +304,22 @@ export default function ExploreScreen(): JSX.Element {
         contentContainerStyle={styles.content}
         numColumns={cols}
         columnWrapperStyle={cols > 1 ? styles.row : undefined}
-        data={fresh?.items ?? []}
+        data={items}
         keyExtractor={(item) => `${filters.mode}-${item.id}`}
         ListHeaderComponent={header}
         refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={reload} />}
         ListEmptyComponent={empty}
+        ListFooterComponent={
+          fresh && items.length < fresh.total ? (
+            <View style={styles.more}>
+              <Text style={styles.total}>
+                Showing {items.length} of {fresh.total}
+              </Text>
+              {moreFailed ? <Text style={styles.moreError}>We couldn’t load more cars. Try again.</Text> : null}
+              <Button label="Show more" variant="secondary" onPress={() => void showMore()} loading={loadingMore} />
+            </View>
+          ) : null
+        }
         renderItem={({ item }) => (
           <View style={[styles.cell, cols === 1 ? styles.pad : null]}>
             {filters.mode === "rent" ? (

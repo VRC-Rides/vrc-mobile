@@ -52,6 +52,8 @@ const useStyles = makeStyles((t) => ({
 interface Props {
   /** Photo URLs, first one shown first. */
   photos: string[];
+  /** Larger copies for the full-screen viewer; the gallery's own photos when left out. */
+  full?: string[];
   label: string;
   saved: boolean;
   onToggleSave: () => void;
@@ -67,7 +69,7 @@ interface Props {
  * Car page frame: photo to the top edge with square Back and Save buttons, the details below, a fixed
  * bar at the bottom. When the screen is wider than tall (phones and tablets on their side) the photo takes the left half.
  */
-export function DetailShell({ photos, label, saved, onToggleSave, saveMessage, priceText, children, footer }: Props): JSX.Element {
+export function DetailShell({ photos, full, label, saved, onToggleSave, saveMessage, priceText, children, footer }: Props): JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const router = useRouter();
@@ -114,7 +116,7 @@ export function DetailShell({ photos, label, saved, onToggleSave, saveMessage, p
       {content}
       <PhotoViewer
         visible={viewer !== null}
-        photos={photos}
+        photos={full ?? photos}
         start={viewer ?? 0}
         title={label}
         price={priceText}

@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
-import { inbox, market, mediaUrl, type SaleListing } from "@/api/vrc";
+import { inbox, market, type SaleListing } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
 import { BottomBar, StackHeader } from "@/components/Chrome";
 import { DetailShell, DetailSkeleton } from "@/components/DetailShell";
@@ -11,6 +11,7 @@ import { Badge, ErrorText, Notice } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { useSaved } from "@/hooks/useSaved";
 import { money } from "@/lib/format";
+import { fullPhotos, sizedPhotos } from "@/lib/photos";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 /** Car for sale. VRC Rides only connects buyer and seller: no payment or escrow in the app. */
@@ -94,13 +95,14 @@ export default function ListingScreen(): JSX.Element {
   }
 
   const open = listing.status === "active";
-  const photos = listing.images.map((i) => mediaUrl(i.url)).filter((u): u is string => !!u);
+  const photos = sizedPhotos(listing.images, t.width);
   const gearbox = listing.transmission ? listing.transmission.charAt(0).toUpperCase() + listing.transmission.slice(1) : "";
   const titleStatus = TITLE_LABEL[listing.title_status] ?? (listing.title_status.replace(/_/g, " ") || "Not given");
 
   return (
     <DetailShell
       photos={photos}
+      full={fullPhotos(listing.images)}
       label={listing.title}
       saved={fav.saved}
       onToggleSave={fav.toggle}

@@ -2,13 +2,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { mediaUrl, type SaleListing, type Vehicle } from "@/api/vrc";
+import type { SaleListing, Vehicle } from "@/api/vrc";
 import { CarPhotos } from "@/components/CarPhotos";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { Badge } from "@/components/UI";
 import { useSaved } from "@/hooks/useSaved";
 import { distanceText } from "@/lib/filters";
 import { cityRegion, money } from "@/lib/format";
+import { fullPhotos, sizedPhotos } from "@/lib/photos";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 interface Place {
@@ -23,6 +24,8 @@ interface CardProps {
   where: string;
   facts: string;
   photos: string[];
+  /** Larger copies for the full-screen viewer. */
+  full?: string[];
   target: { vehicle?: number; sale_listing?: number };
   badge?: "under_offer" | null;
   onOpen: () => void;
@@ -46,7 +49,7 @@ function Heart({ target, label }: { target: CardProps["target"]; label: string }
 }
 
 /** Photos you can step through, then name, price, place and facts. The photo opens the viewer; the text opens the car. */
-function Card({ title, price, priceUnit, where, facts, photos, target, badge, onOpen }: CardProps): JSX.Element {
+function Card({ title, price, priceUnit, where, facts, photos, full, target, badge, onOpen }: CardProps): JSX.Element {
   const styles = useStyles();
   const [viewer, setViewer] = useState<number | null>(null);
   return (
@@ -71,7 +74,7 @@ function Card({ title, price, priceUnit, where, facts, photos, target, badge, on
       </Pressable>
       <PhotoViewer
         visible={viewer !== null}
-        photos={photos}
+        photos={full ?? photos}
         start={viewer ?? 0}
         title={title}
         price={`${price}${priceUnit ? ` ${priceUnit}` : ""}`}
@@ -88,6 +91,7 @@ function Card({ title, price, priceUnit, where, facts, photos, target, badge, on
 const cap = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 
 export function CarCard({ car, place, unit, onPress }: { car: Vehicle; onPress: () => void } & Place): JSX.Element {
+  const width = useTokens().width;
   const title = `${car.year} ${car.make} ${car.model}`.trim() || car.name;
   const near = distanceText(car.distance_km, car.city, place, unit ?? "mi");
   const seats = car.seats ? `${car.seats} seats` : "";
@@ -98,7 +102,8 @@ export function CarCard({ car, place, unit, onPress }: { car: Vehicle; onPress: 
       priceUnit={car.daily_rate ? "a day" : undefined}
       where={near ?? cityRegion(car.city, car.state, car.country)}
       facts={[cap(car.transmission), seats].filter(Boolean).join(", ")}
-      photos={car.images.map((i) => mediaUrl(i.url ?? i.image)).filter((u): u is string => !!u)}
+      photos={sizedPhotos(car.images, width)}
+      full={fullPhotos(car.images)}
       target={{ vehicle: car.id }}
       onOpen={onPress}
     />
@@ -106,6 +111,7 @@ export function CarCard({ car, place, unit, onPress }: { car: Vehicle; onPress: 
 }
 
 export function ListingCard({ listing, place, unit, onPress }: { listing: SaleListing; onPress: () => void } & Place): JSX.Element {
+  const width = useTokens().width;
   const near = distanceText(listing.distance_km, listing.city, place, unit ?? "mi");
   const miles = listing.mileage != null ? `${listing.mileage.toLocaleString()} ${listing.distance_unit}` : "";
   return (
@@ -114,7 +120,8 @@ export function ListingCard({ listing, place, unit, onPress }: { listing: SaleLi
       price={money(listing.asking_price, listing.currency)}
       where={near ?? cityRegion(listing.city, listing.state, listing.country)}
       facts={[cap(listing.transmission), miles].filter(Boolean).join(", ")}
-      photos={listing.images.map((i) => mediaUrl(i.url)).filter((u): u is string => !!u)}
+      photos={sizedPhotos(listing.images, width)}
+      full={fullPhotos(listing.images)}
       target={{ sale_listing: listing.id }}
       badge={listing.status === "under_offer" ? "under_offer" : null}
       onOpen={onPress}

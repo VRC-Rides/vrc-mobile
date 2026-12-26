@@ -24,6 +24,11 @@ export interface VehicleImage {
   id: number;
   url?: string;
   image?: string;
+  /** Smaller copies the API makes (480, 960 and 1600 px wide); the original when none exist. */
+  thumb?: string;
+  medium?: string;
+  large?: string;
+  srcset?: string;
   position: number;
 }
 export interface OwnerSummary {
