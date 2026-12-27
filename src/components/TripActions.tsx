@@ -8,7 +8,7 @@ import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { Card, ErrorText, Line, Notice, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { money } from "@/lib/format";
+import { localDate, money } from "@/lib/format";
 import { appendFile } from "@/lib/upload";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
@@ -74,7 +74,11 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
   const ui = useUi();
   const styles = useStyles();
   const { data: checks, reload } = useLoad<TripCheck[]>(() => bookings.checks(b.id), [b.id, b.status]);
-  const kind = b.status === "confirmed" ? "check_in" : b.status === "in_progress" ? "check_out" : null;
+  // The backend opens check-in 24 hours before pickup (trips.services.record_check); the website uses the same rule.
+  const opensAt = new Date(b.start_at).getTime() - 24 * 3600 * 1000;
+  const [now] = useState(() => Date.now());
+  const waitingForWindow = b.status === "confirmed" && now < opensAt;
+  const kind = b.status === "confirmed" && !waitingForWindow ? "check_in" : b.status === "in_progress" ? "check_out" : null;
   const [odometer, setOdometer] = useState("");
   const [fuel, setFuel] = useState(100);
   const [notes, setNotes] = useState("");
@@ -91,7 +95,7 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
     setPhotos([]);
   }, [kind]);
 
-  if (!kind && !checks?.length) return null;
+  if (!kind && !waitingForWindow && !checks?.length) return null;
 
   async function pick(): Promise<void> {
     const res = await ImagePicker.launchImageLibraryAsync({
@@ -147,11 +151,16 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
           {c.kind === "check_in" ? "Check-in" : "Check-out"} by {c.party}: odometer {c.odometer.toLocaleString()}, fuel {c.fuel_level}%
         </Text>
       ))}
+      {waitingForWindow ? (
+        <Text style={ui.body}>
+          Check-in opens {localDate(new Date(opensAt).toISOString(), b.timezone, true)}, 24 hours before pickup.
+        </Text>
+      ) : null}
       {kind && !mine ? (
         <>
           <Text style={ui.muted}>
             {kind === "check_in"
-              ? "Opens 24 hours before pickup. Take photos of every side, the interior and the odometer."
+              ? "Take photos of every side, the interior and the odometer."
               : "Record the return. The trip completes when the owner checks out."}
           </Text>
           <TextField label="Odometer reading" value={odometer} onChangeText={setOdometer} keyboardType="number-pad" />

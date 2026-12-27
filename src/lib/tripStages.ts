@@ -9,7 +9,7 @@ export interface Stage {
 const FULL = ["Requested", "Accepted", "Paid", "Pickup", "On trip", "Returned", "Closed"];
 
 /** Where the trip is, from request to return. Instant bookings skip the two request steps. */
-export function tripStages(b: Pick<Booking, "status" | "instant_book" | "start_at">, now: Date = new Date()): Stage[] {
+export function tripStages(b: Pick<Booking, "status" | "instant_book">): Stage[] {
   const skip = b.instant_book ? 2 : 0;
   const labels = FULL.slice(skip);
   let at: number;
@@ -22,7 +22,8 @@ export function tripStages(b: Pick<Booking, "status" | "instant_book" | "start_a
       at = 1;
       break;
     case "confirmed":
-      at = new Date(b.start_at).getTime() <= now.getTime() ? 3 : 2;
+      // Paid is done; the next step is Pickup, before and after pickup time (the website says the same).
+      at = 3;
       break;
     case "in_progress":
       at = 4;

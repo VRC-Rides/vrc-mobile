@@ -135,7 +135,8 @@ describe("trip stages", () => {
   test("each status lands on its step", () => {
     expect(current(at("requested"))).toBe("Requested");
     expect(current(at("awaiting_payment"))).toBe("Accepted");
-    expect(current(at("confirmed"))).toBe("Paid");
+    // Deliberate wording change: a confirmed trip is at Pickup (Paid is done), as the badge and the website say.
+    expect(current(at("confirmed"))).toBe("Pickup");
     expect(current(at("confirmed", { start_at: "2000-01-01T00:00:00Z" }))).toBe("Pickup");
     expect(current(at("in_progress"))).toBe("On trip");
     expect(at("completed").every((s) => s.state === "done")).toBe(true);
@@ -145,7 +146,8 @@ describe("trip stages", () => {
   test("an instant booking has no request steps", () => {
     const s = at("confirmed", { instant_book: true });
     expect(s.map((x) => x.label)).toEqual(["Paid", "Pickup", "On trip", "Returned", "Closed"]);
-    expect(current(s)).toBe("Paid");
+    expect(current(s)).toBe("Pickup");
+    expect(s[0]?.state).toBe("done");
   });
 
   test("without a first name the next step says 'the owner' in lower case mid-sentence", () => {

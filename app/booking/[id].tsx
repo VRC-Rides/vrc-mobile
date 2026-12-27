@@ -159,13 +159,23 @@ export default function BookingScreen(): React.JSX.Element {
         </Card>
       ) : null}
 
-      {b.pickup && (b.pickup.address_line || b.pickup.pickup_instructions) ? (
+      {b.pickup && (b.pickup.address_line || b.pickup.instructions || ["confirmed", "in_progress"].includes(b.status)) ? (
         <Card>
           <Text style={ui.h3}>Pickup</Text>
-          <Text style={ui.body}>
-            {b.pickup.address_line} {b.pickup.postal_code}
-          </Text>
-          {b.pickup.pickup_instructions ? <Text style={ui.muted}>{b.pickup.pickup_instructions}</Text> : null}
+          {b.pickup.address_line ? (
+            <Text style={ui.body}>
+              {b.pickup.address_line} {b.pickup.postal_code}
+            </Text>
+          ) : (
+            <Text style={ui.muted}>
+              {owner
+                ? "You have not added a pickup address to this car. Add it on the car's page."
+                : b.viewer_role === "admin"
+                  ? "This car has no pickup address."
+                  : "The owner has not added the pickup address yet. Message them."}
+            </Text>
+          )}
+          {b.pickup.instructions ? <Text style={ui.muted}>{b.pickup.instructions}</Text> : null}
         </Card>
       ) : null}
 
