@@ -11,9 +11,9 @@ import path from "node:path";
 const mode = process.argv[2] === "dev" ? "dev" : "test";
 const root = path.resolve(import.meta.dirname, "..");
 // Windows stops at 260-character paths and the native build (CMake) goes past it in a deep folder.
-// Keep the project in a short folder such as C:\\vrc\\app when you build on Windows.
-if (process.platform === "win32" && root.length > 30) {
-  throw new Error(`The project path is too long for the native build (${root.length} characters). Move it to a short folder such as C:\\vrc\\app.`);
+// Keep the project in a short folder such as C:\\a when you build on Windows.
+if (process.platform === "win32" && root.length > 12) {
+  throw new Error(`The project path is too long for the native build (${root.length} characters). Move it to a short folder such as C:\\a.`);
 }
 const android = path.join(root, "android");
 const apiUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://10.0.2.2:8010";
@@ -33,6 +33,7 @@ const env = {
   EXPO_PUBLIC_ENVIRONMENT: "development",
   VRC_ALLOW_CLEARTEXT: "1",
   CI: "1",
+  ...(process.platform === "win32" ? { VRC_CXX_DIR: "C:/cx" } : {}),
   SENTRY_DISABLE_AUTO_UPLOAD: "true", // no source map upload from a local test build
 };
 const run = (cmd, cwd = root) => execSync(cmd, { cwd, env, stdio: "inherit" });
@@ -44,7 +45,7 @@ run("npx expo prebuild -p android --clean --no-install");
 writeFileSync(pkgPath, pkgBefore);
 // Point Gradle at the SDK without writing a machine path into anything that is committed (android/ is ignored).
 writeFileSync(path.join(android, "local.properties"), `sdk.dir=${sdk.replace(/\\/g, "/")}\n`);
-const abis = process.env.VRC_ABIS ?? "x86_64,arm64-v8a";
+const abis = process.env.VRC_ABIS ?? "x86_64";
 const gradlew = process.platform === "win32" ? ".\\gradlew.bat" : "./gradlew";
 const task = mode === "dev" ? "assembleDebug" : "assembleRelease";
 // Skip the release lint check: it tries to fetch a Stripe-only Google Pay dependency that is not public.

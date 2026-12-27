@@ -10,6 +10,7 @@ const suffix = environment === "production" ? "" : environment === "staging" ? "
 const idSuffix = environment === "production" ? "" : `.${environment}`;
 // Plain HTTP is allowed only in the local test build (npm run android:test-build sets this); never in production.
 const allowCleartext = env.VRC_ALLOW_CLEARTEXT === "1" && environment !== "production";
+const shortCxxDir = env.VRC_CXX_DIR; // set by the Windows test build only
 const projectId = env.EXPO_PUBLIC_EAS_PROJECT_ID ?? "";
 
 const config: ExpoConfig = {
@@ -41,7 +42,16 @@ const config: ExpoConfig = {
   plugins: [
     "expo-router",
     "expo-secure-store",
-    ["expo-build-properties", { android: { usesCleartextTraffic: allowCleartext } }],
+    [
+      "expo-build-properties",
+      {
+        android: {
+          usesCleartextTraffic: allowCleartext,
+          // The Stripe module refers to its Google Pay card-push classes, which are not shipped. We do not use them.
+          extraProguardRules: "-dontwarn com.stripe.android.pushProvisioning.**",
+        },
+      },
+    ],
     [
       "expo-splash-screen",
       { image: "./assets/splash-icon.png", resizeMode: "contain", backgroundColor: "#5A1217", imageWidth: 200 },
@@ -69,6 +79,7 @@ const config: ExpoConfig = {
       },
     ],
     "@sentry/react-native",
+    ...(shortCxxDir ? [["./plugins/shortCxxDir", { dir: shortCxxDir }] as [string, { dir: string }]] : []),
   ],
   experiments: { typedRoutes: true },
   extra: {
