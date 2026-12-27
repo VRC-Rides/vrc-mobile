@@ -9,7 +9,7 @@ import { DetailShell, DetailSkeleton } from "@/components/DetailShell";
 import { ErrorState } from "@/components/ErrorState";
 import { useLoad } from "@/hooks/useLoad";
 import { useSaved } from "@/hooks/useSaved";
-import { POLICY_TEXT, money, zoneName } from "@/lib/format";
+import { POLICY_TEXT, money, reviewsLine, zoneName } from "@/lib/format";
 import { fullPhotos, sizedPhotos } from "@/lib/photos";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
@@ -133,7 +133,7 @@ export default function VehicleScreen(): React.JSX.Element {
             <Text style={styles.itemTitle}>{car.owner.name}</Text>
             <Text style={styles.itemSub}>
               {car.owner.approved ? "Owner, identity verified" : "Owner, verification pending"}
-              {car.owner.rating ? `, ${car.owner.rating.toFixed(1)} from ${car.owner.review_count} reviews` : ""}
+              {car.owner.rating ? `, ${reviewsLine(car.owner.rating, car.owner.review_count)}` : ""}
             </Text>
           </View>
         </View>

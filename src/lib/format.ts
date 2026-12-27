@@ -48,6 +48,11 @@ export function zoneName(zone: string | null | undefined): string {
   return `${city} time`;
 }
 
+/** "4.5 from 12 reviews", "5.0 from 1 review". */
+export function reviewsLine(rating: number, count: number): string {
+  return `${rating.toFixed(1)} from ${count} ${count === 1 ? "review" : "reviews"}`;
+}
+
 /** A calendar day (YYYY-MM-DD) as "Dec 30, 2026", the same style as every other date in the app. */
 export function dayLabel(day: string): string {
   return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });

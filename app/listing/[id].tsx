@@ -10,7 +10,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { Badge, ErrorText, Notice } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { useSaved } from "@/hooks/useSaved";
-import { money } from "@/lib/format";
+import { money, reviewsLine } from "@/lib/format";
 import { fullPhotos, sizedPhotos } from "@/lib/photos";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
@@ -168,7 +168,7 @@ export default function ListingScreen(): React.JSX.Element {
           <Text style={styles.itemTitle}>{listing.seller.first_name}</Text>
           <Text style={styles.itemSub}>
             {listing.seller.verified ? "Seller, identity verified" : "Seller"}
-            {listing.seller.rating ? `, ${listing.seller.rating.toFixed(1)} from ${listing.seller.review_count} reviews` : ""}
+            {listing.seller.rating ? `, ${reviewsLine(listing.seller.rating, listing.seller.review_count)}` : ""}
           </Text>
         </View>
       </View>
