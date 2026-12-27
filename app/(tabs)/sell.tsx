@@ -1,4 +1,5 @@
 import { useRouter } from "expo-router";
+import { useCallback } from "react";
 import { Image, RefreshControl, ScrollView, Text, View } from "react-native";
 
 import { cars, market, rows, type Offer, type OwnerSaleListing, type OwnerVehicle } from "@/api/vrc";
@@ -58,8 +59,13 @@ export default function SellScreen(): React.JSX.Element {
     return { cars: mine, listings, offers: rows(offers) };
   }, [user?.id]);
 
-  useReloadOnFocus(reload);
   const todo = useTodo();
+  const todoReload = todo.reload;
+  // After an action (answering an offer) the list and "Needs you now" both change.
+  const reloadAll = useCallback(async () => {
+    await Promise.all([reload(), todoReload()]);
+  }, [reload, todoReload]);
+  useReloadOnFocus(reload);
   const toSell = (): void => {
     if (user) router.push("/sell/new");
     else router.push({ pathname: "/(auth)/login", params: { next: "/sell/new" } });
@@ -102,7 +108,7 @@ export default function SellScreen(): React.JSX.Element {
                 <Text style={styles.sectionHead}>Offers received</Text>
                 <View style={styles.offers}>
                   {data.offers.map((o) => (
-                    <OfferCard key={o.id} o={o} onChange={reload} />
+                    <OfferCard key={o.id} o={o} onChange={reloadAll} />
                   ))}
                 </View>
               </>

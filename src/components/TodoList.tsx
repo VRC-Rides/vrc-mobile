@@ -30,10 +30,10 @@ export function visibleTodo(items: TodoItem[] | null | undefined, kinds?: string
 }
 
 /** The todo list, loaded on focus. `failed` is true when the server cannot say, so a screen can use its own cue. */
-export function useTodo(): { items: TodoItem[]; loaded: boolean; failed: boolean } {
+export function useTodo(): { items: TodoItem[]; loaded: boolean; failed: boolean; reload: () => Promise<void> } {
   const { data, error, reload } = useLoad<TodoItem[]>(async () => (await me.todo()).items ?? [], []);
   useReloadOnFocus(reload);
-  return { items: data ?? [], loaded: !!data, failed: !!error && !data };
+  return { items: data ?? [], loaded: !!data, failed: !!error && !data, reload };
 }
 
 const useStyles = makeStyles((t) => ({
