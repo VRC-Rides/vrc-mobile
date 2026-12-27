@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -10,7 +11,7 @@ import { Card, Chip, Empty, ErrorText, Loading, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { addDays, isoDay } from "@/lib/format";
 import { dayMap, ENTRY_STATUS, kindsPresent, monthGrid } from "@/lib/ownerCalendar";
-import { fonts, makeStyles, palette } from "@/theme/tokens";
+import { fonts, makeStyles, palette, useTokens } from "@/theme/tokens";
 
 const WEEK = ["S", "M", "T", "W", "T", "F", "S"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -27,6 +28,7 @@ const useStyles = makeStyles((t) => ({
   booked: { backgroundColor: palette.primary },
   blocked: { backgroundColor: palette.surfaceAlt, borderWidth: 1, borderColor: palette.borderStrong },
   dayText: { ...t.typography.body, color: palette.text },
+  pastText: { color: "#B9B2AD" },
   bookedText: { color: palette.primaryFg, fontFamily: fonts.semibold },
   key: { flexDirection: "row", gap: t.spacing.lg, flexWrap: "wrap" },
   keyItem: { flexDirection: "row", gap: t.spacing.sm, alignItems: "center" },
@@ -42,8 +44,10 @@ function when(e: CalendarEntry): string {
 export function OwnerCalendar({ carId }: { carId?: number }): JSX.Element {
   const ui = useUi();
   const styles = useStyles();
+  const t = useTokens();
   const router = useRouter();
   const now = new Date();
+  const today = isoDay(now);
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const [picked, setPicked] = useState<number | null>(carId ?? null);
   const grid = monthGrid(ym.y, ym.m);
@@ -109,13 +113,13 @@ export function OwnerCalendar({ carId }: { carId?: number }): JSX.Element {
         <>
           <View style={styles.nav}>
             <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => step(-1)} style={styles.navBtn}>
-              <Text style={styles.dayText}>{"<"}</Text>
+              <Ionicons name="chevron-back-outline" size={t.icon} color={palette.text} />
             </Pressable>
             <Text style={styles.month} accessibilityRole="header">
               {MONTHS[ym.m]} {ym.y}
             </Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Next month" onPress={() => step(1)} style={styles.navBtn}>
-              <Text style={styles.dayText}>{">"}</Text>
+              <Ionicons name="chevron-forward-outline" size={t.icon} color={palette.text} />
             </Pressable>
           </View>
           <View style={styles.grid}>
@@ -126,15 +130,16 @@ export function OwnerCalendar({ carId }: { carId?: number }): JSX.Element {
             ))}
             {grid.cells.map((day, i) => {
               const e = day ? days[day] : undefined;
+              const past = !!day && !e && day < today;
               return (
                 <View key={i} style={styles.cell}>
                   {day ? (
                     <View
                       style={[styles.dayBox, e?.kind === "booking" ? styles.booked : null, e?.kind === "blocked" ? styles.blocked : null]}
                       accessible
-                      accessibilityLabel={`${day}${e ? (e.kind === "booking" ? ", booked" : ", blocked") : ""}`}
+                      accessibilityLabel={`${day}${e ? (e.kind === "booking" ? ", booked" : ", blocked") : past ? ", past" : ""}`}
                     >
-                      <Text style={[styles.dayText, e?.kind === "booking" ? styles.bookedText : null]}>{Number(day.slice(8))}</Text>
+                      <Text style={[styles.dayText, past ? styles.pastText : null, e?.kind === "booking" ? styles.bookedText : null]}>{Number(day.slice(8))}</Text>
                     </View>
                   ) : null}
                 </View>
