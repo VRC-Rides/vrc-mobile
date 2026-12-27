@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { FlatList, Image, Modal, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -44,6 +45,7 @@ export function PhotoViewer({ visible, photos, start = 0, title, price, onViewCa
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={[styles.root, { paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, t.spacing.md) }]}>
+        <StatusBar style="light" />
         <View style={styles.head}>
           <View style={styles.headText}>
             <Text style={styles.title}>

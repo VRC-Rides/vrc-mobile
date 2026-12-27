@@ -5,6 +5,7 @@ import { Image, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CarPhotos } from "@/components/CarPhotos";
+import { LightStatusBar } from "@/components/LightStatusBar";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { ErrorText } from "@/components/UI";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
@@ -112,6 +113,7 @@ export function DetailShell({ photos, full, label, saved, onToggleSave, saveMess
 
   return (
     <View style={[styles.root, split ? styles.rootWide : null]}>
+      <LightStatusBar />
       {gallery}
       {content}
       <PhotoViewer
