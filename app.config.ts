@@ -17,7 +17,6 @@ const config: ExpoConfig = {
   version: "0.1.0",
   orientation: "default",
   userInterfaceStyle: "automatic",
-  newArchEnabled: true,
   icon: "./assets/icon.png",
   splash: {
     image: "./assets/splash-icon.png",
