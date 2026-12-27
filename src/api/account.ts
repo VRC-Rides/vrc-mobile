@@ -12,7 +12,7 @@ export const forgotPassword = (email: string) =>
 
 /**
  * Change the password. The API signs out every other session and returns fresh
- * tokens for this one: store them so this device stays signed in.
+ * tokens for this one: store them so this device stays logged in.
  */
 export async function changePassword(currentPassword: string, newPassword: string): Promise<Detail> {
   const res = await apiPost<Detail & { access?: string; refresh?: string }>("/api/auth/password/change/", {

@@ -9,13 +9,16 @@ import { CarForm, draftFromCar } from "@/components/CarForm";
 import { ErrorState } from "@/components/ErrorState";
 import { PhotoManager } from "@/components/PhotoManager";
 import { Screen } from "@/components/Screen";
-import { Card, ErrorText, Loading, Notice, Segmented, ui } from "@/components/UI";
+import { Card, ErrorText, Loading, Notice, Segmented, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
+import { makeStyles, palette } from "@/theme/tokens";
 
 type Tab = "details" | "photos" | "calendar";
 
 /** Edit a car: details and price, photos, and the availability calendar. */
 export default function EditCarScreen(): JSX.Element {
+  const ui = useUi();
+  const styles = useStyles();
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string; tab?: string }>();
   const id = Number(params.id);
@@ -27,7 +30,7 @@ export default function EditCarScreen(): JSX.Element {
   if (loading && !car) return <Screen><Loading /></Screen>;
   if (error || !car) return <ErrorState message={error ?? undefined} onRetry={reload} />;
 
-  const open = car.checklist?.filter((c) => !c.done) ?? [];
+  const checklist = car.checklist ?? [];
 
   return (
     <Screen scroll>
@@ -37,29 +40,38 @@ export default function EditCarScreen(): JSX.Element {
       <Card>
         {car.is_listed ? (
           <Notice tone="success">Live: renters can find and book this car.</Notice>
-        ) : open.length ? (
-          <>
-            <Text style={ui.h3}>To go live</Text>
-            {open.map((c) => (
-              <Text key={c.code} style={ui.body}>
-                {"\u2022"} {c.label}
-              </Text>
-            ))}
-          </>
+        ) : checklist.length ? (
+          <Text style={ui.h3}>To go live</Text>
         ) : (
           <Notice>Not listed yet.</Notice>
         )}
-        <View>
-          <Button
-            label={car.is_active === false ? "Turn listing on" : "Pause listing"}
-            variant="secondary"
-            loading={toggle.busy}
-            onPress={async () => {
-              if (await toggle.run(() => cars.update(car.id, { is_active: car.is_active === false }))) await reload();
-            }}
-          />
-          <ErrorText message={toggle.error} />
-        </View>
+        {(car.is_listed ? [] : checklist).map((c) => (
+          <View key={c.code} style={styles.checkRow}>
+            <Text style={[styles.mark, c.done ? styles.markDone : null]} accessibilityElementsHidden>
+              {c.done ? "\u2713" : "\u25CB"}
+            </Text>
+            <Text
+              style={[ui.body, c.done ? styles.doneText : null, styles.checkText]}
+              accessibilityLabel={`${c.done ? "Done" : "To do"}: ${c.done ? c.label : (c.todo ?? c.label)}`}
+            >
+              {c.done ? c.label : (c.todo ?? c.label)}
+            </Text>
+          </View>
+        ))}
+        {/* Pausing only makes sense for a live car; a paused one can be turned back on. */}
+        {car.is_listed || car.is_active === false ? (
+          <View>
+            <Button
+              label={car.is_active === false ? "Turn listing on" : "Pause listing"}
+              variant="secondary"
+              loading={toggle.busy}
+              onPress={async () => {
+                if (await toggle.run(() => cars.update(car.id, { is_active: car.is_active === false }))) await reload();
+              }}
+            />
+            <ErrorText message={toggle.error} />
+          </View>
+        ) : null}
       </Card>
       <Segmented<Tab>
         options={[
@@ -97,3 +109,11 @@ export default function EditCarScreen(): JSX.Element {
     </Screen>
   );
 }
+
+const useStyles = makeStyles((t) => ({
+  checkRow: { flexDirection: "row", gap: t.spacing.sm, alignItems: "flex-start" },
+  checkText: { flex: 1 },
+  mark: { width: t.iconSmall, ...t.typography.body, color: palette.textMuted, textAlign: "center" },
+  markDone: { color: palette.success },
+  doneText: { color: palette.textMuted },
+}));

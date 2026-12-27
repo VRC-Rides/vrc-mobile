@@ -72,7 +72,17 @@ export interface Vehicle {
   owner: OwnerSummary | null;
   addons: Addon[];
   for_sale_listing_id: number | null;
+  /** Only when searching near a place. */
+  distance_km?: number | null;
 }
+/** `label` is true when ticked; `todo` is the action shown when not done. */
+export interface ChecklistItem {
+  code: string;
+  label: string;
+  done: boolean;
+  todo?: string;
+}
+
 export interface OwnerVehicle extends Vehicle {
   is_listed: boolean;
   is_active?: boolean;
@@ -82,7 +92,7 @@ export interface OwnerVehicle extends Vehicle {
   address_line?: string;
   postal_code?: string;
   pickup_instructions?: string;
-  checklist: { code: string; label: string; done: boolean }[];
+  checklist: ChecklistItem[];
 }
 export interface Quote {
   currency: string;
@@ -104,6 +114,13 @@ export interface Quote {
   timezone: string;
 }
 export type SearchParams = Record<string, string | undefined>;
+
+/** A stretch of days a car cannot be booked: someone has it, or the owner blocked it. */
+export interface BusyRange {
+  start_date: string;
+  end_date: string;
+  kind: "booked" | "blocked";
+}
 
 export interface BlockedDate {
   id: number;
@@ -134,6 +151,7 @@ export const cars = {
   addImage: (id: number, fd: FormData) =>
     apiRequest<VehicleImage>(`/api/vehicles/${id}/add_image/`, { method: "POST", formData: fd }),
   removeImage: (id: number, imageId: number) => apiPost(`/api/vehicles/${id}/images/${imageId}/remove/`),
+  calendar: (id: number | string) => apiGet<BusyRange[]>(`/api/vehicles/${id}/calendar/`),
   blockedDates: (id: number) => apiGet<BlockedDate[]>(`/api/vehicles/${id}/blocked_dates/`),
   addBlockedDate: (id: number, body: { start_date: string; end_date: string; reason?: string }) =>
     apiPost(`/api/vehicles/${id}/blocked_dates/`, body),
@@ -304,6 +322,7 @@ export interface SaleListing {
   year: number;
   make: string;
   model: string;
+  trim?: string;
   era: string;
   description: string;
   mileage: number | null;
@@ -323,6 +342,8 @@ export interface SaleListing {
   images: { id: number; url: string; position: number }[];
   seller: { first_name: string; verified: boolean; rating: number | null; review_count: number };
   is_seller: boolean;
+  /** Only when searching near a place. */
+  distance_km?: number | null;
 }
 export interface OwnerSaleListing extends SaleListing {
   open_offer_count: number;
@@ -440,3 +461,77 @@ export function errorMessage(err: unknown, fallback = "Something went wrong. Ple
   }
   return e?.message && e.message !== "Request failed." ? e.message : fallback;
 }
+
+/* ---------- Search (counts, places, help when nothing matches) ---------- */
+export interface SearchHelp {
+  /** Nearest cars, nearest first, each with distance_km. */
+  nearest: (Vehicle | SaleListing)[];
+  other_mode: { mode: "rent" | "buy"; count: number } | null;
+  drop: { filter: string; keys: string[]; count: number }[];
+}
+export interface PlaceChoice {
+  label: string;
+  near: string;
+  country: string;
+}
+/** What a typed Where was understood as: a town, a ZIP or postal area, or a whole state or province. */
+export interface SearchPlace {
+  city: string | null;
+  state?: string | null;
+  label?: string;
+  kind?: "town" | "postal" | "state" | null;
+  country: string | null;
+  unit: "mi" | "km" | null;
+  unknown?: boolean;
+  ambiguous?: boolean;
+  choices?: PlaceChoice[];
+}
+export interface PlaceSuggestion {
+  label: string;
+  near: string;
+  country: string;
+  count: number;
+  kind: "city" | "town" | "postal" | "state";
+}
+export interface EraFacet {
+  code: string;
+  label: string;
+  years: string;
+  year_min: number | null;
+  year_max: number | null;
+  count?: number;
+}
+export interface RangeFacet {
+  label: string;
+  year_min?: number;
+  year_max?: number;
+  price_min?: string;
+  price_max?: string;
+  count: number;
+}
+export interface SearchFacets {
+  era: EraFacet[];
+  year: RangeFacet[];
+  price: RangeFacet[];
+  transmission: { value: string; label: string; count: number }[];
+}
+export interface SearchSummary {
+  mode: "rent" | "buy";
+  total: number;
+  place: SearchPlace | null;
+  unit: "mi" | "km" | null;
+  terms: string[];
+  makes: { make: string; count: number }[];
+  cities: { city: string; state: string; country: string; count: number }[];
+  /** The proper name of the make searched ("Chevrolet" for "chevy"), or null. */
+  make_label?: string | null;
+  /** Choices for era, year, price and transmission, from the cars listed, each with its count. */
+  facets?: SearchFacets;
+  help?: SearchHelp;
+}
+export const placesApi = {
+  suggest: (q: string, mode: "rent" | "buy") => apiGet<PlaceSuggestion[]>(`/api/places/${qs({ q, mode })}`),
+};
+export const searchApi = {
+  run: (mode: "rent" | "buy", p: SearchParams) => apiGet<SearchSummary>(`/api/search/${qs({ ...p, mode })}`),
+};

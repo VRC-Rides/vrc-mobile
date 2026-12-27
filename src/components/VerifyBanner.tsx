@@ -1,15 +1,17 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { resendVerification } from "@/api/account";
 import { errorMessage } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
-import { Card, Notice, ui } from "@/components/UI";
-import { spacing } from "@/theme/tokens";
+import { Card, Notice, useUi } from "@/components/UI";
+import { makeStyles } from "@/theme/tokens";
 
 /** Shown to signed-in users whose email is not verified yet. Renders nothing otherwise. */
 export function VerifyBanner(): JSX.Element | null {
+  const ui = useUi();
+  const styles = useStyles();
   const { user, refresh } = useAuth();
   const [message, setMessage] = useState<string | null>(null);
   if (!user || user.email_verified !== false) return null;
@@ -39,7 +41,7 @@ export function VerifyBanner(): JSX.Element | null {
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  row: { flexDirection: "row", gap: t.spacing.sm },
   flex: { flex: 1 },
-});
+}));

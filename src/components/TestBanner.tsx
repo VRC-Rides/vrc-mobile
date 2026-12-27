@@ -1,8 +1,8 @@
 import Constants from "expo-constants";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { palette, typography } from "@/theme/tokens";
+import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 export function appEnvironment(): string {
   const env = process.env.EXPO_PUBLIC_ENVIRONMENT;
@@ -11,27 +11,31 @@ export function appEnvironment(): string {
   return extra?.environment ?? "development";
 }
 
-/** Shown on every non-production build so test data is never mistaken for real. */
+/** Shown on every non-production build so test data is never mistaken for real. Sits in the status bar, between the clock and the camera. */
 export function TestBanner(): JSX.Element | null {
+  const styles = useStyles();
+  const t = useTokens();
   const insets = useSafeAreaInsets();
   const env = appEnvironment();
   if (env === "production") return null;
   return (
-    <View pointerEvents="none" style={[styles.bar, { top: insets.top }]} accessibilityRole="alert">
-      <Text style={styles.text}>TEST · {env}</Text>
+    <View pointerEvents="none" style={[styles.bar, { top: Math.max(0, (insets.top - t.typography.micro.lineHeight) / 2 - 1) }]} accessibilityRole="alert">
+      <Text style={styles.text} maxFontSizeMultiplier={1.2}>TEST {env}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   bar: {
     position: "absolute",
-    right: 8,
+    left: t.px(6.6),
     zIndex: 100,
-    backgroundColor: palette.accent,
-    borderRadius: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
+    backgroundColor: palette.surfaceAlt,
+    borderWidth: 1,
+    borderColor: palette.border,
+    borderRadius: t.radius.sm,
+    paddingHorizontal: t.spacing.xs + 2,
+    paddingVertical: t.px(0.06),
   },
-  text: { ...typography.small, color: palette.text, fontWeight: "700", letterSpacing: 1 },
-});
+  text: { ...t.typography.micro, color: palette.text, letterSpacing: t.px(0.06) },
+}));

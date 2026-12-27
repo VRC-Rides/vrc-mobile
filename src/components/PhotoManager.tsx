@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, Pressable, Text, View } from "react-native";
 
 import { errorMessage, mediaUrl } from "@/api/vrc";
 import { Button } from "@/components/Button";
-import { ErrorText, ui } from "@/components/UI";
+import { ErrorText, useUi } from "@/components/UI";
 import { appendFile, pickPhoto } from "@/lib/upload";
-import { palette, radius, spacing } from "@/theme/tokens";
+import { makeStyles, palette } from "@/theme/tokens";
 
 interface Photo {
   id: number;
@@ -23,6 +23,8 @@ interface Props {
 
 /** Add (camera or library) and remove photos. The API resizes them and strips location data. */
 export function PhotoManager({ photos, upload, remove, onChange, max = 12 }: Props): JSX.Element {
+  const ui = useUi();
+  const styles = useStyles();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -103,12 +105,12 @@ export function PhotoManager({ photos, upload, remove, onChange, max = 12 }: Pro
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: spacing.md },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  thumbWrap: { width: "31%", gap: 2 },
-  thumb: { width: "100%", aspectRatio: 1, borderRadius: radius.md, backgroundColor: palette.border },
-  remove: { fontSize: 12, color: palette.danger, textAlign: "center" },
-  row: { flexDirection: "row", gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  wrap: { gap: t.spacing.md },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: t.spacing.sm },
+  thumbWrap: { width: "31%", gap: t.px(0.12) },
+  thumb: { width: "100%", aspectRatio: 1, borderRadius: t.radius.md, backgroundColor: palette.border },
+  remove: { ...t.typography.small, color: palette.danger, textAlign: "center" },
+  row: { flexDirection: "row", gap: t.spacing.sm },
   flex: { flex: 1 },
-});
+}));

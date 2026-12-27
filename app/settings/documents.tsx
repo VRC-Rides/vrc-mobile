@@ -7,13 +7,14 @@ import { DateField } from "@/components/DateField";
 import { FileField } from "@/components/FileField";
 import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
-import { Badge, Card, Chip, ErrorText, Notice, Segmented, ui } from "@/components/UI";
+import { Badge, Card, Chip, ErrorText, Notice, Segmented, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { buildForm, type PickedFile } from "@/lib/upload";
 
 type Tab = "licence" | "owner" | "insurance";
 
 function Status({ record, empty }: { record: ReviewRecord | null | undefined; empty: string }): JSX.Element {
+  const ui = useUi();
   return (
     <Card>
       <Badge status={record ? record.status : "not_started"} label={record ? undefined : empty} />
@@ -23,6 +24,7 @@ function Status({ record, empty }: { record: ReviewRecord | null | undefined; em
 }
 
 function LicenceForm({ existing, onDone }: { existing: ReviewRecord | null; onDone: () => void }): JSX.Element {
+  const ui = useUi();
   const [f, setF] = useState({ legal_name: "", license_number: "", issuing_country: "US", issuing_region: "", expiry_date: "", date_of_birth: "" });
   const [front, setFront] = useState<PickedFile | null>(null);
   const [back, setBack] = useState<PickedFile | null>(null);
@@ -31,7 +33,7 @@ function LicenceForm({ existing, onDone }: { existing: ReviewRecord | null; onDo
 
   async function submit(): Promise<void> {
     if (!f.legal_name || !f.license_number || !f.issuing_region || !f.expiry_date || !f.date_of_birth || !front)
-      return action.setError("Fill in every field and add a photo of the front of the licence.");
+      return action.setError("Fill in every field and add a photo of the front of the license.");
     const fd = buildForm(f, { front_image: front, back_image: back });
     const send = existing?.status === "rejected" ? identity.resubmitLicence : identity.submitLicence;
     if (await action.run(() => send(fd))) onDone();
@@ -39,8 +41,8 @@ function LicenceForm({ existing, onDone }: { existing: ReviewRecord | null; onDo
   return (
     <>
       <Text style={ui.muted}>Needed to rent a car. Reviewed by our team; stored privately.</Text>
-      <TextField label="Name on licence" value={f.legal_name} onChangeText={(v) => set({ legal_name: v })} />
-      <TextField label="Licence number" value={f.license_number} onChangeText={(v) => set({ license_number: v })} autoCapitalize="characters" />
+      <TextField label="Name on license" value={f.legal_name} onChangeText={(v) => set({ legal_name: v })} />
+      <TextField label="License number" value={f.license_number} onChangeText={(v) => set({ license_number: v })} autoCapitalize="characters" />
       <Segmented
         options={[
           { value: "US", label: "United States" },
@@ -52,15 +54,16 @@ function LicenceForm({ existing, onDone }: { existing: ReviewRecord | null; onDo
       <TextField label="State / province (2 letters)" value={f.issuing_region} onChangeText={(v) => set({ issuing_region: v.toUpperCase() })} maxLength={2} autoCapitalize="characters" />
       <DateField label="Expiry date" value={f.expiry_date} onChange={(v) => set({ expiry_date: v })} minimumDate={new Date()} />
       <DateField label="Date of birth" value={f.date_of_birth} onChange={(v) => set({ date_of_birth: v })} maximumDate={new Date()} />
-      <FileField label="Front of licence" file={front} onChange={setFront} allowDocument={false} />
-      <FileField label="Back of licence (optional)" file={back} onChange={setBack} allowDocument={false} />
+      <FileField label="Front of license" file={front} onChange={setFront} allowDocument={false} />
+      <FileField label="Back of license (optional)" file={back} onChange={setBack} allowDocument={false} />
       <ErrorText message={action.error} />
-      <Button label={existing?.status === "rejected" ? "Resubmit licence" : "Submit licence"} onPress={submit} loading={action.busy} />
+      <Button label={existing?.status === "rejected" ? "Resubmit license" : "Submit license"} onPress={submit} loading={action.busy} />
     </>
   );
 }
 
 function OwnerForm({ existing, onDone }: { existing: ReviewRecord | null; onDone: () => void }): JSX.Element {
+  const ui = useUi();
   const [f, setF] = useState({ legal_name: "", document_type: "drivers_license", document_number: "" });
   const [id, setId] = useState<PickedFile | null>(null);
   const [proof, setProof] = useState<PickedFile | null>(null);
@@ -77,7 +80,7 @@ function OwnerForm({ existing, onDone }: { existing: ReviewRecord | null; onDone
       <TextField label="Legal name" value={f.legal_name} onChangeText={(v) => setF({ ...f, legal_name: v })} />
       <Segmented
         options={[
-          { value: "drivers_license", label: "Licence" },
+          { value: "drivers_license", label: "License" },
           { value: "passport", label: "Passport" },
           { value: "state_id", label: "State ID" },
         ]}
@@ -94,6 +97,7 @@ function OwnerForm({ existing, onDone }: { existing: ReviewRecord | null; onDone
 }
 
 function InsuranceForm({ myCars, onDone }: { myCars: OwnerVehicle[]; onDone: () => void }): JSX.Element {
+  const ui = useUi();
   const [f, setF] = useState({ provider_name: "", policy_number: "", coverage_amount: "", active_from: "", active_to: "" });
   const [vehicle, setVehicle] = useState<number | null>(null);
   const [doc, setDoc] = useState<PickedFile | null>(null);
@@ -130,6 +134,7 @@ function InsuranceForm({ myCars, onDone }: { myCars: OwnerVehicle[]; onDone: () 
 
 /** Driver's licence, owner ID and insurance uploads: camera, photo library or PDF. */
 export default function DocumentsScreen(): JSX.Element {
+  const ui = useUi();
   const [tab, setTab] = useState<Tab>("licence");
   const [done, setDone] = useState(false);
   const { data, reload } = useLoad(async () => {
@@ -150,7 +155,7 @@ export default function DocumentsScreen(): JSX.Element {
     <Screen scroll>
       <Segmented<Tab>
         options={[
-          { value: "licence", label: "Licence" },
+          { value: "licence", label: "License" },
           { value: "owner", label: "Owner ID" },
           { value: "insurance", label: "Insurance" },
         ]}

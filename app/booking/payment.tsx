@@ -1,22 +1,24 @@
 import { useStripe } from "@stripe/stripe-react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text } from "react-native";
+import { Text } from "react-native";
 
 import { bookings, errorMessage, payments, type Booking } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { ErrorState } from "@/components/ErrorState";
 import { PriceLines } from "@/components/PriceLines";
 import { Screen } from "@/components/Screen";
-import { Card, ErrorText, Loading, Notice, Title, ui } from "@/components/UI";
+import { Card, ErrorText, Loading, Notice, useUi } from "@/components/UI";
 import { localDate, POLICY_TEXT } from "@/lib/format";
-import { spacing } from "@/theme/tokens";
+import { makeStyles } from "@/theme/tokens";
 
 /**
  * Checkout with the Stripe Payment Sheet. Card details go straight to Stripe.
  * The booking is confirmed by the server (webhook or status check), never by the app.
  */
 export default function PaymentScreen(): JSX.Element {
+  const ui = useUi();
+  const styles = useStyles();
   const router = useRouter();
   const { bookingId } = useLocalSearchParams<{ bookingId?: string }>();
   const { initPaymentSheet, presentPaymentSheet } = useStripe();
@@ -66,7 +68,7 @@ export default function PaymentScreen(): JSX.Element {
     const { error: sheetError } = await presentPaymentSheet();
     setPaying(false);
     if (sheetError) {
-      setError(sheetError.code === "Canceled" ? "Payment cancelled. You can try again." : sheetError.message);
+      setError(sheetError.code === "Canceled" ? "Payment canceled. You can try again." : sheetError.message);
       return;
     }
     // Wait briefly for the server to confirm, then show the trip.
@@ -85,9 +87,8 @@ export default function PaymentScreen(): JSX.Element {
 
   return (
     <Screen scroll>
-      <Title>Checkout</Title>
       <Text style={ui.muted}>
-        {booking.vehicle_name} · {localDate(booking.start_at, booking.timezone)} – {localDate(booking.end_at, booking.timezone)}
+        {booking.vehicle_name}, {localDate(booking.start_at, booking.timezone)} to {localDate(booking.end_at, booking.timezone)}
       </Text>
       <Card>
         <PriceLines
@@ -117,4 +118,4 @@ export default function PaymentScreen(): JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({ note: { marginTop: spacing.sm } });
+const useStyles = makeStyles((t) => ({ note: { marginTop: t.spacing.sm } }));

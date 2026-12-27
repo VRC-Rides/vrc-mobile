@@ -1,17 +1,19 @@
+import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 
 import { bookings, type Booking, type CancelPreview, type Review, type TripCheck } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
-import { Card, ErrorText, Line, Notice, ui } from "@/components/UI";
+import { Card, ErrorText, Line, Notice, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { money } from "@/lib/format";
-import { palette, spacing, typography } from "@/theme/tokens";
+import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 /** Cancel with the exact refund shown first (policy, timing, who cancels). */
 export function CancelPanel({ b, onDone }: { b: Booking; onDone: () => void }): JSX.Element | null {
+  const ui = useUi();
   const [preview, setPreview] = useState<CancelPreview | null>(null);
   const [reason, setReason] = useState("");
   const action = useAction();
@@ -68,6 +70,8 @@ const FUEL = [0, 25, 50, 75, 100];
 
 /** Check-in (starts the trip) and check-out (owner's check-out completes it), with photos. */
 export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): JSX.Element | null {
+  const ui = useUi();
+  const styles = useStyles();
   const { data: checks, reload } = useLoad<TripCheck[]>(() => bookings.checks(b.id), [b.id, b.status]);
   const kind = b.status === "confirmed" ? "check_in" : b.status === "in_progress" ? "check_out" : null;
   const [odometer, setOdometer] = useState("");
@@ -121,8 +125,7 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
       <Text style={ui.h3}>Check-in and check-out</Text>
       {checks?.map((c) => (
         <Text key={c.id} style={ui.muted}>
-          {c.kind === "check_in" ? "Check-in" : "Check-out"} by {c.party}: {c.odometer.toLocaleString()} on the
-          odometer, fuel {c.fuel_level}%
+          {c.kind === "check_in" ? "Check-in" : "Check-out"} by {c.party}: odometer {c.odometer.toLocaleString()}, fuel {c.fuel_level}%
         </Text>
       ))}
       {kind && !mine ? (
@@ -132,7 +135,7 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
               ? "Opens 24 hours before pickup. Take photos of every side, the interior and the odometer."
               : "Record the return. The trip completes when the owner checks out."}
           </Text>
-          <TextField label="Odometer" value={odometer} onChangeText={setOdometer} keyboardType="number-pad" />
+          <TextField label="Odometer reading" value={odometer} onChangeText={setOdometer} keyboardType="number-pad" />
           <Text style={styles.label}>Fuel</Text>
           <View style={ui.row}>
             {FUEL.map((f) => (
@@ -159,6 +162,8 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
 
 /** Two-way reviews after a completed trip. */
 export function ReviewPanel({ b }: { b: Booking }): JSX.Element | null {
+  const ui = useUi();
+  const t = useTokens();
   const { data: reviews, reload } = useLoad<Review[]>(() => bookings.reviews(b.id), [b.id]);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
@@ -172,7 +177,7 @@ export function ReviewPanel({ b }: { b: Booking }): JSX.Element | null {
       <Text style={ui.h3}>Reviews</Text>
       {reviews?.map((r) => (
         <Text key={r.id} style={ui.body}>
-          {"★".repeat(r.rating)} {r.author_name}: {r.comment}
+          {r.author_name}, {r.rating} of 5: {r.comment}
         </Text>
       ))}
       {!mine ? (
@@ -187,7 +192,7 @@ export function ReviewPanel({ b }: { b: Booking }): JSX.Element | null {
                 accessibilityState={{ checked: rating === n }}
                 hitSlop={8}
               >
-                <Text style={[styles.star, n <= rating ? styles.starOn : null]}>★</Text>
+                <Ionicons name={n <= rating ? "star" : "star-outline"} size={t.px(2)} color={n <= rating ? palette.primary : palette.borderStrong} />
               </Pressable>
             ))}
           </View>
@@ -209,21 +214,19 @@ export function ReviewPanel({ b }: { b: Booking }): JSX.Element | null {
   );
 }
 
-const styles = StyleSheet.create({
-  label: { ...typography.small, color: palette.text, fontWeight: "600" },
+const useStyles = makeStyles((t) => ({
+  label: { ...t.typography.smallStrong, color: palette.text },
   fuel: {
-    minHeight: 40,
-    minWidth: 52,
+    minHeight: t.control,
+    minWidth: t.px(3.25),
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 999,
+    borderRadius: t.radius.md,
     borderWidth: 1,
     borderColor: palette.border,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: t.spacing.sm,
   },
   fuelOn: { backgroundColor: palette.primary, borderColor: palette.primary },
   fuelText: { color: palette.text },
   fuelTextOn: { color: palette.primaryFg },
-  star: { fontSize: 32, color: palette.border },
-  starOn: { color: palette.accent },
-});
+}));

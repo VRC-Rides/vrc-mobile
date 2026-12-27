@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { cars, type CarPayload, type OwnerVehicle } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
-import { ErrorText, Segmented, ui } from "@/components/UI";
+import { TownSuggest } from "@/components/TownSuggest";
+import { Choice, ErrorText, Segmented, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { spacing } from "@/theme/tokens";
+import { makeStyles } from "@/theme/tokens";
 
 /** Text-field draft of a car: everything is a string until it is sent. */
 export interface CarDraft {
@@ -36,14 +37,16 @@ export interface CarDraft {
   daily_distance_limit: string;
 }
 
+const SEATS = ["1", "2", "3", "4", "5", "6", "7", "8"].map((n) => ({ value: n, label: n }));
+
 export const EMPTY_CAR: CarDraft = {
-  year: "1977",
+  year: "",
   make: "",
   model: "",
   trim: "",
   description: "",
-  transmission: "manual",
-  seats: "4",
+  transmission: "",
+  seats: "",
   mileage: "",
   registration_number: "",
   country: "US",
@@ -70,8 +73,8 @@ export function draftFromCar(c: OwnerVehicle): CarDraft {
     model: c.model ?? "",
     trim: c.trim ?? "",
     description: c.description ?? "",
-    transmission: c.transmission ?? "manual",
-    seats: String(c.seats ?? 4),
+    transmission: c.transmission ?? "",
+    seats: c.seats != null ? String(c.seats) : "",
     mileage: c.mileage != null ? String(c.mileage) : "",
     registration_number: c.registration_number ?? "",
     country: c.country,
@@ -97,7 +100,9 @@ export function validateCar(d: CarDraft, regionCodes?: string[]): string | null 
   const year = Number(d.year);
   if (!d.make.trim() || !d.model.trim() || !year) return "Fill in year, make and model.";
   if (year < 1885 || year > new Date().getFullYear() + 1) return "Check the year.";
-  if (!d.registration_number.trim()) return "Add the licence plate (it stays private).";
+  if (!d.transmission) return "Choose the transmission.";
+  if (!Number(d.seats)) return "Choose the number of seats.";
+  if (!d.registration_number.trim()) return "Add the license plate (it stays private).";
   if (!d.state.trim() || !d.city.trim()) return "Choose the state or province and city.";
   if (regionCodes?.length && !regionCodes.includes(d.state.trim().toUpperCase()))
     return d.country === "CA" ? "Use the two-letter province code, like ON." : "Use the two-letter state code, like ID.";
@@ -114,7 +119,7 @@ export function carPayload(d: CarDraft): CarPayload {
     trim: d.trim.trim(),
     description: d.description,
     transmission: d.transmission,
-    capacity: Number(d.seats) || 2,
+    capacity: Number(d.seats),
     mileage: num(d.mileage),
     registration_number: d.registration_number.trim(),
     country: d.country,
@@ -145,8 +150,11 @@ interface Props {
 
 /** Details, location, price and rules in one scrolling form. Create (no carId) or edit. */
 export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.Element {
+  const ui = useUi();
+  const styles = useStyles();
   const [d, setD] = useState<CarDraft>(initial);
   const set = (patch: Partial<CarDraft>): void => setD((x) => ({ ...x, ...patch }));
+  const [lookup, setLookup] = useState<{ field: "city" | "zip"; text: string }>({ field: "city", text: "" });
   const action = useAction();
   const regions = useLoad(() => cars.regions(), []);
   const codes = regions.data?.[d.country]?.map((r) => r.code);
@@ -162,22 +170,28 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
   return (
     <View style={styles.form}>
       <Text style={ui.h3}>Your car</Text>
-      <TextField label="Year" value={d.year} onChangeText={(v) => set({ year: v })} keyboardType="number-pad" maxLength={4} />
+      <TextField label="Year" value={d.year} onChangeText={(v) => set({ year: v })} keyboardType="number-pad" maxLength={4} placeholder="1964" />
       <TextField label="Make" value={d.make} onChangeText={(v) => set({ make: v })} placeholder="Chevrolet" />
       <TextField label="Model" value={d.model} onChangeText={(v) => set({ model: v })} placeholder="Corvette" />
       <TextField label="Trim (optional)" value={d.trim} onChangeText={(v) => set({ trim: v })} />
-      <Segmented
+      <Choice
+        label="Transmission"
         options={[
           { value: "manual", label: "Manual" },
           { value: "automatic", label: "Automatic" },
         ]}
-        value={d.transmission === "automatic" ? "automatic" : "manual"}
+        value={d.transmission}
         onChange={(v) => set({ transmission: v })}
       />
-      <TextField label="Seats" value={d.seats} onChangeText={(v) => set({ seats: v })} keyboardType="number-pad" maxLength={2} />
-      <TextField label="Odometer (optional)" value={d.mileage} onChangeText={(v) => set({ mileage: v })} keyboardType="number-pad" />
+      <Choice
+        label="Seats"
+        options={SEATS}
+        value={d.seats}
+        onChange={(v) => set({ seats: v })}
+      />
+      <TextField label="Mileage (optional)" value={d.mileage} onChangeText={(v) => set({ mileage: v })} keyboardType="number-pad" />
       <TextField
-        label="Licence plate"
+        label="License plate"
         value={d.registration_number}
         onChangeText={(v) => set({ registration_number: v })}
         autoCapitalize="characters"
@@ -202,11 +216,32 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
         maxLength={2}
         placeholder={d.country === "CA" ? "ON" : "ID"}
       />
-      <TextField label="City" value={d.city} onChangeText={(v) => set({ city: v })} />
+      {lookup.field === "city" ? (
+        <TownSuggest query={lookup.text} country={d.country} onPick={(t) => set({ city: t.city, state: t.state })} />
+      ) : null}
+      <TextField
+        label="City"
+        value={d.city}
+        onChangeText={(v) => {
+          set({ city: v });
+          setLookup({ field: "city", text: v });
+        }}
+        helper="Start typing and pick your town from the list above."
+      />
+      {lookup.field === "zip" ? (
+        <TownSuggest
+          query={lookup.text}
+          country={d.country}
+          onPick={(t) => set({ city: t.city, state: t.state, postal_code: t.postal ?? d.postal_code })}
+        />
+      ) : null}
       <TextField
         label={d.country === "CA" ? "Postal code" : "ZIP code"}
         value={d.postal_code}
-        onChangeText={(v) => set({ postal_code: v })}
+        onChangeText={(v) => {
+          set({ postal_code: v });
+          setLookup({ field: "zip", text: v });
+        }}
         autoCapitalize="characters"
         helper="Private."
       />
@@ -256,6 +291,9 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
         value={d.drive_mode}
         onChange={(v) => set({ drive_mode: v })}
       />
+      <Text style={ui.muted}>
+        {d.drive_mode === "chauffeur_only" ? "You drive the renter in your car." : "The renter drives your car themselves."}
+      </Text>
       {d.drive_mode === "self_drive" ? (
         <TextField label="Minimum renter age" value={d.min_renter_age} onChangeText={(v) => set({ min_renter_age: v })} keyboardType="number-pad" maxLength={2} />
       ) : null}
@@ -273,7 +311,7 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
   );
 }
 
-const styles = StyleSheet.create({
-  form: { gap: spacing.md },
-  multiline: { minHeight: 90, textAlignVertical: "top" },
-});
+const useStyles = makeStyles((t) => ({
+  form: { gap: t.spacing.md },
+  multiline: { minHeight: t.multiline, textAlignVertical: "top" },
+}));

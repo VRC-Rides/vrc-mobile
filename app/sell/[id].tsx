@@ -10,7 +10,7 @@ import { PhotoManager } from "@/components/PhotoManager";
 import { Screen } from "@/components/Screen";
 import { draftFromListing, SaleForm } from "@/components/SaleForm";
 import { TextField } from "@/components/TextField";
-import { Badge, Card, ErrorText, Loading, Notice, Segmented, ui } from "@/components/UI";
+import { Badge, Card, ErrorText, Loading, Notice, Segmented, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { buildForm, type PickedFile } from "@/lib/upload";
 
@@ -24,6 +24,7 @@ const KINDS = [
 
 /** Edit a sale listing: details, photos, private paperwork, and publish / withdraw / mark sold. */
 export default function EditSaleScreen(): JSX.Element {
+  const ui = useUi();
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string; tab?: string }>();
   const id = Number(params.id);

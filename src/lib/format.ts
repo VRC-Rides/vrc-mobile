@@ -1,3 +1,5 @@
+import type { EraFacet } from "@/api/vrc";
+
 /** Money, date and status formatting. Currency always comes from the API (USD or CAD). */
 
 export function money(amount: string | number | null | undefined, currency = "USD"): string {
@@ -37,6 +39,11 @@ export function addDays(day: string, n: number): string {
   return isoDay(d);
 }
 
+/** What a booking's badge says to the person looking at it: an owner is asked to answer, not told to wait. */
+export function bookingBadgeLabel(b: { status: string; viewer_role?: string | null }): string | undefined {
+  return b.status === "requested" && b.viewer_role === "owner" ? "Needs your answer" : undefined;
+}
+
 export const BOOKING_STATUS: Record<
   string,
   { label: string; tone: "default" | "success" | "warning" | "danger" }
@@ -46,7 +53,7 @@ export const BOOKING_STATUS: Record<
   confirmed: { label: "Confirmed", tone: "success" },
   in_progress: { label: "On trip", tone: "success" },
   completed: { label: "Completed", tone: "default" },
-  cancelled: { label: "Cancelled", tone: "danger" },
+  cancelled: { label: "Canceled", tone: "danger" },
   expired: { label: "Expired", tone: "danger" },
   declined: { label: "Declined", tone: "danger" },
   created: { label: "Awaiting payment", tone: "warning" },
@@ -71,15 +78,19 @@ export const BOOKING_STATUS: Record<
   refunded: { label: "Refunded", tone: "default" },
   partially_refunded: { label: "Partly refunded", tone: "default" },
   failed: { label: "Failed", tone: "danger" },
-  canceled: { label: "Cancelled", tone: "default" },
+  canceled: { label: "Canceled", tone: "default" },
 };
 
-export const ERA_LABEL: Record<string, string> = {
-  vintage: "Vintage (before 1946)",
-  classic: "Classic (1946–1979)",
-  retro: "Retro (1980–2000)",
-  modern: "Modern",
-};
+/**
+ * The eras, as the backend defines them (vrcrides/geo.py ERAS). Search results come with the same
+ * list and counts; this copy is only the fallback while they load.
+ */
+export const ERAS: EraFacet[] = [
+  { code: "vintage", label: "Vintage", years: "Before 1946", year_min: null, year_max: 1945 },
+  { code: "classic", label: "Classic", years: "1946 to 1979", year_min: 1946, year_max: 1979 },
+  { code: "retro", label: "Retro", years: "1980 to 2000", year_min: 1980, year_max: 2000 },
+  { code: "modern", label: "Modern", years: "2001 and newer", year_min: 2001, year_max: null },
+];
 
 export const POLICY_TEXT: Record<string, string> = {
   flexible: "Flexible: full refund until 24 hours before pickup, then 50%. No refund after pickup.",

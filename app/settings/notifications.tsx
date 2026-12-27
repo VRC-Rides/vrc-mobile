@@ -1,23 +1,25 @@
 import { useState } from "react";
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { Switch, Text, View } from "react-native";
 
 import { notificationSettings, type NotificationSettings } from "@/api/account";
 import { errorMessage } from "@/api/vrc";
 import { ErrorState } from "@/components/ErrorState";
 import { Screen } from "@/components/Screen";
-import { Card, ErrorText, Loading, ui } from "@/components/UI";
+import { Card, ErrorText, Loading, useUi } from "@/components/UI";
 import { useLoad } from "@/hooks/useLoad";
-import { palette, spacing } from "@/theme/tokens";
+import { makeStyles, palette } from "@/theme/tokens";
 
 const ROWS: { key: keyof NotificationSettings; label: string; hint: string }[] = [
   { key: "push_booking_requests", label: "Booking requests", hint: "Someone asks to book your car." },
-  { key: "push_booking_updates", label: "Booking approvals and updates", hint: "Approved, declined, cancelled, confirmed." },
+  { key: "push_booking_updates", label: "Booking approvals and updates", hint: "Approved, declined, canceled, confirmed." },
   { key: "push_messages", label: "Messages", hint: "A new message in your inbox." },
   { key: "push_offers", label: "Offers", hint: "Offers and counter-offers on cars for sale." },
   { key: "push_trip_reminders", label: "Trip reminders", hint: "Pickup and return reminders." },
 ];
 
 export default function NotificationSettingsScreen(): JSX.Element {
+  const ui = useUi();
+  const styles = useStyles();
   const { data, loading, error, reload } = useLoad(() => notificationSettings.get(), []);
   const [overrides, setOverrides] = useState<Partial<NotificationSettings>>({});
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -63,7 +65,7 @@ export default function NotificationSettingsScreen(): JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xs },
+const useStyles = makeStyles((t) => ({
+  row: { flexDirection: "row", alignItems: "center", gap: t.spacing.sm, paddingVertical: t.spacing.xs },
   flex: { flex: 1 },
-});
+}));

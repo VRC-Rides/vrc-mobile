@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { forgotPassword } from "@/api/account";
 import { Button } from "@/components/Button";
@@ -7,10 +7,11 @@ import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { Notice } from "@/components/UI";
 import { useAction } from "@/hooks/useLoad";
-import { palette, spacing, typography } from "@/theme/tokens";
+import { makeStyles, palette } from "@/theme/tokens";
 
 /** Always the same neutral answer: it never says whether an email has an account. */
 export default function ForgotPasswordScreen(): JSX.Element {
+  const styles = useStyles();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const action = useAction();
@@ -54,8 +55,8 @@ export default function ForgotPasswordScreen(): JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
-  header: { gap: spacing.xs, paddingTop: spacing.md },
-  title: { ...typography.h1, color: palette.text },
-  subtitle: { ...typography.body, color: palette.textMuted },
-});
+const useStyles = makeStyles((t) => ({
+  header: { gap: t.spacing.xs, paddingTop: t.spacing.md },
+  title: { ...t.typography.h1, color: palette.text },
+  subtitle: { ...t.typography.body, color: palette.textMuted },
+}));

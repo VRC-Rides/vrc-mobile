@@ -1,3 +1,4 @@
+import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { errorMessage } from "@/api/vrc";
@@ -55,4 +56,18 @@ export function useAction(): {
     }
   }, []);
   return { busy, error, setError, run };
+}
+
+/** Reload when the screen comes back into view (after a form, a back press or a tab switch). Skips the first show. */
+export function useReloadOnFocus(reload: () => Promise<void>): void {
+  const first = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (first.current) {
+        first.current = false;
+        return;
+      }
+      void reload();
+    }, [reload]),
+  );
 }

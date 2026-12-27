@@ -1,6 +1,6 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, Switch, Text, View } from "react-native";
 
 import { errorMessage } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
@@ -9,12 +9,15 @@ import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { ErrorText, Segmented } from "@/components/UI";
 import { openWeb } from "@/lib/links";
-import { palette, spacing, typography } from "@/theme/tokens";
+import { safeNext } from "@/lib/safeNext";
+import { makeStyles, palette } from "@/theme/tokens";
 import type { Country } from "@/types/api";
 
 /** One signup for everything: renting, listing your car, selling and buying. */
 export default function SignupScreen(): JSX.Element {
+  const styles = useStyles();
   const router = useRouter();
+  const { next } = useLocalSearchParams<{ next?: string }>();
   const { register } = useAuth();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -47,7 +50,7 @@ export default function SignupScreen(): JSX.Element {
         phone_number: phone.trim() || undefined,
         accept_terms: true,
       });
-      router.replace("/(tabs)/explore");
+      router.replace(safeNext(next) ?? "/(tabs)/explore");
     } catch (err) {
       setError(errorMessage(err, "Could not create your account."));
     } finally {
@@ -123,22 +126,22 @@ export default function SignupScreen(): JSX.Element {
 
       <ErrorText message={error} />
       <Button label="Create account" onPress={handleSubmit} loading={submitting} />
-      <Pressable onPress={() => router.replace("/(auth)/login")} accessibilityRole="link">
+      <Pressable onPress={() => router.replace({ pathname: "/(auth)/login", params: next ? { next } : {} })} accessibilityRole="link">
         <Text style={[styles.small, styles.center]}>Already have an account? Log in</Text>
       </Pressable>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  header: { gap: spacing.xs, paddingTop: spacing.md },
-  title: { ...typography.h1, color: palette.text },
-  subtitle: { ...typography.body, color: palette.textMuted },
-  row: { flexDirection: "row", gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  header: { gap: t.spacing.xs, paddingTop: t.spacing.md },
+  title: { ...t.typography.h1, color: palette.text },
+  subtitle: { ...t.typography.body, color: palette.textMuted },
+  row: { flexDirection: "row", gap: t.spacing.sm },
   col: { flex: 1 },
-  label: { ...typography.small, color: palette.text, fontWeight: "600" },
-  terms: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  small: { ...typography.small, color: palette.text, flexShrink: 1 },
+  label: { ...t.typography.smallStrong, color: palette.text },
+  terms: { flexDirection: "row", alignItems: "center", gap: t.spacing.sm },
+  small: { ...t.typography.small, color: palette.text, flexShrink: 1 },
   link: { color: palette.primary, textDecorationLine: "underline" },
-  center: { textAlign: "center", padding: spacing.sm },
-});
+  center: { textAlign: "center", padding: t.spacing.sm },
+}));

@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Platform, Text, TextInput, View } from "react-native";
 
 import { inbox, type Message } from "@/api/vrc";
 import { Button } from "@/components/Button";
@@ -8,9 +8,10 @@ import { ErrorState } from "@/components/ErrorState";
 import { ErrorText, Loading, Notice } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { localDate } from "@/lib/format";
-import { palette, radius, spacing, typography } from "@/theme/tokens";
+import { makeStyles, palette } from "@/theme/tokens";
 
 export default function ThreadScreen(): JSX.Element {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, loading, error, reload } = useLoad(async () => {
     const [conversation, messages] = await Promise.all([inbox.get(id), inbox.messages(id)]);
@@ -42,9 +43,9 @@ export default function ThreadScreen(): JSX.Element {
         keyExtractor={(m) => String(m.id)}
         renderItem={({ item: m }) => (
           <View style={[styles.bubble, m.is_mine ? styles.mine : styles.theirs]}>
-            <Text style={m.is_mine ? styles.mineText : styles.text}>{m.body}</Text>
-            <Text style={[styles.time, m.is_mine ? styles.mineText : null]}>
-              {m.is_mine ? "You" : m.sender_name} · {localDate(m.created_at, undefined, true)}
+            <Text style={styles.text}>{m.body}</Text>
+            <Text style={styles.time}>
+              {m.is_mine ? "You" : m.sender_name}, {localDate(m.created_at, undefined, true)}
             </Text>
           </View>
         )}
@@ -71,30 +72,30 @@ export default function ThreadScreen(): JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: palette.bg, padding: spacing.md, gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  page: { flex: 1, backgroundColor: palette.bg, paddingHorizontal: t.gutter, paddingVertical: t.spacing.md, gap: t.spacing.sm },
   flex: { flex: 1 },
-  subject: { ...typography.h3, color: palette.text },
-  messages: { gap: spacing.sm, paddingVertical: spacing.sm },
-  bubble: { maxWidth: "85%", borderRadius: radius.lg, padding: spacing.sm, gap: 2 },
-  mine: { alignSelf: "flex-end", backgroundColor: palette.primary },
+  subject: { ...t.typography.h3, color: palette.text },
+  messages: { gap: t.spacing.sm, paddingVertical: t.spacing.sm },
+  bubble: { maxWidth: "85%", borderRadius: t.radius.md, padding: t.spacing.sm, gap: t.px(0.12) },
+  mine: { alignSelf: "flex-end", backgroundColor: palette.surfaceAlt },
   theirs: { alignSelf: "flex-start", backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border },
-  text: { ...typography.body, color: palette.text },
-  mineText: { color: palette.primaryFg },
-  time: { ...typography.small, color: palette.textMuted },
-  composer: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-end" },
+  text: { ...t.typography.body, color: palette.text },
+  time: { ...t.typography.small, color: palette.textMuted },
+  composer: { flexDirection: "row", gap: t.spacing.sm, alignItems: "flex-end" },
   input: {
     flex: 1,
-    minHeight: 48,
-    maxHeight: 120,
+    minHeight: t.controlTall,
+    maxHeight: t.px(7.5),
+    textAlignVertical: "top",
     borderWidth: 1,
-    borderColor: palette.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    borderColor: palette.borderStrong,
+    borderRadius: t.radius.md,
+    paddingHorizontal: t.spacing.md,
+    paddingVertical: t.spacing.sm,
     backgroundColor: palette.surface,
     color: palette.text,
-    ...typography.body,
+    ...t.typography.body,
   },
-  hint: { ...typography.small, color: palette.textMuted },
-});
+  hint: { ...t.typography.small, color: palette.textMuted },
+}));

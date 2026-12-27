@@ -34,7 +34,7 @@ export function safeNotificationPath(data: unknown): string | null {
   return url;
 }
 
-/** Ask permission (once signed in), get the Expo token and send it to the API. */
+/** Ask permission (once logged in), get the Expo token and send it to the API. */
 export async function registerForPush(): Promise<string | null> {
   try {
     if (Platform.OS === "web") return null;
@@ -42,7 +42,7 @@ export async function registerForPush(): Promise<string | null> {
       await Notifications.setNotificationChannelAsync("default", {
         name: "VRC Rides",
         importance: Notifications.AndroidImportance.DEFAULT,
-        lightColor: "#7A1F1F",
+        lightColor: "#7D1A20",
       });
     }
     if (!Device.isDevice) {

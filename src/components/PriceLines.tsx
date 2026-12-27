@@ -23,7 +23,7 @@ export function PriceLines({ q }: { q: Lines }): JSX.Element {
       {Number(q.tax) > 0 ? <Line label="Tax" value={m(q.tax)} /> : null}
       <Line label="Total" value={m(q.total)} strong />
       {Number(q.deposit) > 0 ? (
-        <Line label="Security deposit (hold, released after the trip)" value={m(q.deposit)} />
+        <Line label="Deposit (hold, released after the trip)" value={m(q.deposit)} />
       ) : null}
     </>
   );

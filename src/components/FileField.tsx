@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { pickDocument, pickPhoto, type PickedFile } from "@/lib/upload";
-import { palette, spacing, typography } from "@/theme/tokens";
+import { makeStyles, palette } from "@/theme/tokens";
 
 interface FileFieldProps {
   label: string;
@@ -16,6 +16,7 @@ interface FileFieldProps {
 
 /** Take a photo, choose from the library, or (optionally) pick a PDF. */
 export function FileField({ label, file, onChange, allowDocument = true, helper }: FileFieldProps): JSX.Element {
+  const styles = useStyles();
   const [error, setError] = useState<string | null>(null);
   const run = async (fn: () => Promise<PickedFile | null>): Promise<void> => {
     setError(null);
@@ -48,12 +49,12 @@ export function FileField({ label, file, onChange, allowDocument = true, helper 
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: spacing.xs },
-  label: { ...typography.small, color: palette.text, fontWeight: "600" },
-  value: { ...typography.body, color: palette.textMuted },
-  row: { flexDirection: "row", gap: spacing.sm },
+const useStyles = makeStyles((t) => ({
+  wrap: { gap: t.spacing.xs },
+  label: { ...t.typography.smallStrong, color: palette.text },
+  value: { ...t.typography.body, color: palette.textMuted },
+  row: { flexDirection: "row", gap: t.spacing.sm },
   flex: { flex: 1 },
-  error: { ...typography.small, color: palette.danger },
-  helper: { ...typography.small, color: palette.textMuted },
-});
+  error: { ...t.typography.small, color: palette.danger },
+  helper: { ...t.typography.small, color: palette.textMuted },
+}));

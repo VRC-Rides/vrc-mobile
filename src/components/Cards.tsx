@@ -1,73 +1,158 @@
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
 
 import { mediaUrl, type SaleListing, type Vehicle } from "@/api/vrc";
+import { CarPhotos } from "@/components/CarPhotos";
+import { PhotoViewer } from "@/components/PhotoViewer";
 import { Badge } from "@/components/UI";
-import { ERA_LABEL, money } from "@/lib/format";
-import { palette, radius, spacing, typography } from "@/theme/tokens";
+import { useSaved } from "@/hooks/useSaved";
+import { distanceText } from "@/lib/filters";
+import { money } from "@/lib/format";
+import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
-function Photo({ uri, label }: { uri: string | null; label: string }): JSX.Element {
-  return uri ? (
-    <Image source={{ uri }} style={styles.photo} accessibilityLabel={label} resizeMode="cover" />
-  ) : (
-    <View style={[styles.photo, styles.placeholder]} accessibilityLabel={`${label}, no photo yet`}>
-      <Text style={styles.placeholderText}>No photo yet</Text>
+interface Place {
+  place?: { city: string | null } | null;
+  unit?: "mi" | "km" | null;
+}
+
+interface CardProps {
+  title: string;
+  price: string;
+  priceUnit?: string;
+  where: string;
+  facts: string;
+  photos: string[];
+  target: { vehicle?: number; sale_listing?: number };
+  badge?: "under_offer" | null;
+  onOpen: () => void;
+}
+
+function Heart({ target, label }: { target: CardProps["target"]; label: string }): JSX.Element {
+  const styles = useStyles();
+  const t = useTokens();
+  const fav = useSaved(target);
+  return (
+    <Pressable
+      onPress={fav.toggle}
+      style={styles.heart}
+      accessibilityRole="button"
+      accessibilityLabel={fav.saved ? `Remove ${label} from saved` : `Save ${label}`}
+      accessibilityState={{ selected: fav.saved }}
+    >
+      <Ionicons name={fav.saved ? "heart" : "heart-outline"} size={t.iconSmall} color={fav.saved ? palette.primary : palette.text} />
+    </Pressable>
+  );
+}
+
+/** Photos you can step through, then name, price, place and facts. The photo opens the viewer; the text opens the car. */
+function Card({ title, price, priceUnit, where, facts, photos, target, badge, onOpen }: CardProps): JSX.Element {
+  const styles = useStyles();
+  const [viewer, setViewer] = useState<number | null>(null);
+  return (
+    <View style={styles.card}>
+      <View>
+        <CarPhotos photos={photos} label={title} onOpen={(i) => setViewer(i)} />
+        <Heart target={target} label={title} />
+      </View>
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${title}, ${where}`} style={styles.text}>
+        <View style={styles.row}>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.price}>
+            {price}
+            {priceUnit ? <Text style={styles.unit}> {priceUnit}</Text> : null}
+          </Text>
+        </View>
+        <View style={styles.row}>
+          <Text style={styles.meta}>{where}</Text>
+          {badge ? <Badge status={badge} /> : null}
+        </View>
+        {facts ? <Text style={styles.meta}>{facts}</Text> : null}
+      </Pressable>
+      <PhotoViewer
+        visible={viewer !== null}
+        photos={photos}
+        start={viewer ?? 0}
+        title={title}
+        price={`${price}${priceUnit ? ` ${priceUnit}` : ""}`}
+        onClose={() => setViewer(null)}
+        onViewCar={() => {
+          setViewer(null);
+          onOpen();
+        }}
+      />
     </View>
   );
 }
 
-export function CarCard({ car, onPress }: { car: Vehicle; onPress: () => void }): JSX.Element {
-  const first = car.images[0];
+const cap = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
+
+export function CarCard({ car, place, unit, onPress }: { car: Vehicle; onPress: () => void } & Place): JSX.Element {
   const title = `${car.year} ${car.make} ${car.model}`.trim() || car.name;
+  const near = distanceText(car.distance_km, car.city, place, unit ?? "mi");
+  const seats = car.seats ? `${car.seats} seats` : "";
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}, ${car.city}`} style={styles.card}>
-      <Photo uri={mediaUrl(first?.url ?? first?.image)} label={title} />
-      <View style={styles.body}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.meta}>
-          {car.city}, {car.state} · {ERA_LABEL[car.era]?.split(" ")[0] ?? car.era}
-          {car.instant_book ? " · Instant book" : ""}
-        </Text>
-        <Text style={styles.price}>
-          {car.daily_rate ? `${money(car.daily_rate, car.currency)} / day` : "Price on request"}
-        </Text>
-      </View>
-    </Pressable>
+    <Card
+      title={title}
+      price={car.daily_rate ? money(car.daily_rate, car.currency) : "On request"}
+      priceUnit={car.daily_rate ? "a day" : undefined}
+      where={near ?? `${car.city}, ${car.state}`}
+      facts={[cap(car.transmission), seats].filter(Boolean).join(", ")}
+      photos={car.images.map((i) => mediaUrl(i.url ?? i.image)).filter((u): u is string => !!u)}
+      target={{ vehicle: car.id }}
+      onOpen={onPress}
+    />
   );
 }
 
-export function ListingCard({ listing, onPress }: { listing: SaleListing; onPress: () => void }): JSX.Element {
+export function ListingCard({ listing, place, unit, onPress }: { listing: SaleListing; onPress: () => void } & Place): JSX.Element {
+  const near = distanceText(listing.distance_km, listing.city, place, unit ?? "mi");
+  const miles = listing.mileage != null ? `${listing.mileage.toLocaleString()} ${listing.distance_unit}` : "";
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${listing.title}, ${listing.city}`} style={styles.card}>
-      <Photo uri={mediaUrl(listing.images[0]?.url)} label={listing.title} />
-      <View style={styles.body}>
-        <Text style={styles.title}>{listing.title}</Text>
-        <Text style={styles.meta}>
-          {listing.city}, {listing.state}
-          {listing.mileage != null ? ` · ${listing.mileage.toLocaleString()} ${listing.distance_unit}` : ""}
-        </Text>
-        <View style={styles.row}>
-          <Text style={styles.price}>{money(listing.asking_price, listing.currency)}</Text>
-          {listing.status === "under_offer" ? <Badge status="under_offer" /> : null}
-        </View>
-      </View>
-    </Pressable>
+    <Card
+      title={listing.title}
+      price={money(listing.asking_price, listing.currency)}
+      where={near ?? `${listing.city}, ${listing.state}`}
+      facts={[cap(listing.transmission), miles].filter(Boolean).join(", ")}
+      photos={listing.images.map((i) => mediaUrl(i.url)).filter((u): u is string => !!u)}
+      target={{ sale_listing: listing.id }}
+      badge={listing.status === "under_offer" ? "under_offer" : null}
+      onOpen={onPress}
+    />
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
+/** Grey blocks shaped like a card, shown while the list loads. */
+export function CardSkeleton(): JSX.Element {
+  const styles = useStyles();
+  return (
+    <View style={styles.card} accessibilityLabel="Loading cars">
+      <View style={styles.skelPhoto} />
+      <View style={[styles.skelLine, { width: "70%" }]} />
+      <View style={[styles.skelLine, { width: "45%" }]} />
+    </View>
+  );
+}
+
+const useStyles = makeStyles((t) => ({
+  card: { gap: t.px(0.12) },
+  text: { gap: t.px(0.12) },
+  heart: {
+    position: "absolute",
+    top: t.spacing.sm,
+    right: t.spacing.sm,
+    width: t.px(2.4),
+    height: t.px(2.4),
+    borderRadius: t.radius.md,
     backgroundColor: palette.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: palette.border,
-    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
   },
-  photo: { width: "100%", aspectRatio: 16 / 10, backgroundColor: "#EEE9DF" },
-  placeholder: { alignItems: "center", justifyContent: "center" },
-  placeholderText: { ...typography.small, color: palette.textMuted },
-  body: { padding: spacing.md, gap: 2 },
-  title: { ...typography.h3, color: palette.text },
-  meta: { ...typography.small, color: palette.textMuted },
-  price: { ...typography.body, color: palette.text, fontWeight: "700" },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-});
+  row: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", columnGap: t.spacing.md, marginTop: t.spacing.xs },
+  title: { ...t.typography.h3, color: palette.text, flexShrink: 1 },
+  price: { ...t.typography.price, color: palette.text },
+  unit: { ...t.typography.small, color: palette.textMuted },
+  meta: { ...t.typography.small, color: palette.textMuted },
+  skelPhoto: { width: "100%", aspectRatio: 1.5, backgroundColor: palette.surfaceAlt, borderRadius: t.radius.sm },
+  skelLine: { height: t.px(0.9), backgroundColor: palette.surfaceAlt, borderRadius: t.radius.sm, marginTop: t.spacing.sm },
+}));
