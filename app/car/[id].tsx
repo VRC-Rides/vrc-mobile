@@ -31,7 +31,19 @@ export default function EditCarScreen(): JSX.Element {
   if (loading && !car) return <Screen><Loading /></Screen>;
   if (error || !car) return <ErrorState message={error ?? undefined} onRetry={reload} />;
 
-  const checklist = car.checklist ?? [];
+  // Only the owner's version of a car has a checklist. Anyone else got the public page of it.
+  if (!Array.isArray(car.checklist)) {
+    return (
+      <Screen>
+        <ErrorState
+          title="This car is not yours"
+          message="You can only edit cars you list. Go back to My cars to see yours."
+        />
+        <Button label="My cars" variant="secondary" onPress={() => router.replace("/(tabs)/sell")} />
+      </Screen>
+    );
+  }
+  const checklist = car.checklist;
 
   return (
     <Screen scroll>
