@@ -9,6 +9,7 @@ import { TextField } from "@/components/TextField";
 import { Card, ErrorText, Line, Notice, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { money } from "@/lib/format";
+import { appendFile } from "@/lib/upload";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 /** Cancel with the exact refund shown first (policy, timing, who cancels). */
@@ -116,11 +117,11 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
     fd.append("fuel_level", String(fuel));
     fd.append("notes", notes);
     photos.forEach((p, i) => {
-      fd.append("photos", {
+      appendFile(fd, "photos", {
         uri: p.uri,
         name: p.fileName ?? `photo-${i + 1}.jpg`,
         type: p.mimeType ?? "image/jpeg",
-      } as unknown as Blob);
+      });
     });
     const ok = await action.run(() => bookings.addCheck(b.id, fd));
     if (ok) {

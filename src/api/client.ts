@@ -156,8 +156,9 @@ export async function apiRequest<T>(
   let response: Response;
   try {
     response = await fetch(url, init);
-  } catch {
+  } catch (err) {
     // fetch only throws when the request never reached the server.
+    console.log("[api] request failed", init.method, path.split("?")[0], String(err));
     throw new ApiError(0, "No connection. Check your internet and try again.");
   }
 

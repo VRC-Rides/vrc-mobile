@@ -10,7 +10,7 @@ import { useForm } from "@/hooks/useForm";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { money } from "@/lib/format";
 import { openWeb } from "@/lib/links";
-import { pickPhoto, type PickedFile } from "@/lib/upload";
+import { appendFile, pickPhoto, type PickedFile } from "@/lib/upload";
 import { makeStyles, palette } from "@/theme/tokens";
 
 /** The owner has 48 hours after the return to report damage (the server checks too). */
@@ -123,7 +123,7 @@ function ClaimForm({ b, onSent, onCancel }: { b: Booking; onSent: () => void; on
     const fd = new FormData();
     fd.append("amount_requested", amount.trim());
     fd.append("description", what.trim());
-    photos.forEach((p) => fd.append("photos", { uri: p.uri, name: p.name, type: p.type } as unknown as Blob));
+    photos.forEach((p) => appendFile(fd, "photos", p));
     if (await action.run(() => bookings.damageClaim(b.id, fd))) onSent();
   }
 
