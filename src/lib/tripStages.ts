@@ -93,3 +93,34 @@ const ENDED = new Set(["cancelled", "declined", "expired", "completed"]);
 export function liveFirst<T extends Pick<Booking, "status">>(list: T[]): T[] {
   return [...list.filter((b) => !ENDED.has(b.status)), ...list.filter((b) => ENDED.has(b.status))];
 }
+
+export type TripGroup = "action" | "upcoming" | "past";
+
+/**
+ * Where a trip sits in the Trips list. Needs action: an owner's request to answer, a renter's payment, a trip
+ * whose pickup time has come or that is on the road. Past: finished, canceled, declined or expired.
+ */
+export function tripGroup(b: Pick<Booking, "status" | "viewer_role" | "can_pay" | "start_at">, now: Date = new Date()): TripGroup {
+  if (ENDED.has(b.status)) return "past";
+  const owner = b.viewer_role === "owner";
+  if (b.status === "requested") return owner ? "action" : "upcoming";
+  if (b.status === "awaiting_payment" || b.status === "created") return !owner && b.can_pay ? "action" : "upcoming";
+  if (b.status === "in_progress") return "action";
+  if (b.status === "confirmed" && new Date(b.start_at).getTime() <= now.getTime()) return "action";
+  return "upcoming";
+}
+
+/** Rows in order for the Trips list: sections with their trips, empty sections left out. */
+export function tripSections<T extends Pick<Booking, "status" | "viewer_role" | "can_pay" | "start_at">>(
+  list: T[],
+  now: Date = new Date(),
+): { key: TripGroup; title: string; data: T[] }[] {
+  const titles: Record<TripGroup, string> = { action: "Needs your action", upcoming: "Upcoming", past: "Past" };
+  const byStart = (a: T, b: T): number => new Date(a.start_at).getTime() - new Date(b.start_at).getTime();
+  return (["action", "upcoming", "past"] as TripGroup[])
+    .map((key) => {
+      const data = list.filter((b) => tripGroup(b, now) === key).sort(byStart);
+      return { key, title: titles[key], data: key === "past" ? data.reverse() : data };
+    })
+    .filter((s) => s.data.length > 0);
+}

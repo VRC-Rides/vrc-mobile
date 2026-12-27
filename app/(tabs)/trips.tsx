@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { FlatList, RefreshControl, View } from "react-native";
+import { RefreshControl, SectionList, Text, View } from "react-native";
 
 import { bookings, rows, type Booking } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
@@ -11,7 +11,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { TodoList, useTodo, visibleTodo } from "@/components/TodoList";
 import { Empty, Loading, Notice, Segmented } from "@/components/UI";
 import { useLoad, useReloadOnFocus } from "@/hooks/useLoad";
-import { liveFirst } from "@/lib/tripStages";
+import { tripSections } from "@/lib/tripStages";
 import { makeStyles, palette } from "@/theme/tokens";
 
 type Side = "renter" | "owner";
@@ -34,6 +34,7 @@ const useStyles = makeStyles((t) => ({
   list: { backgroundColor: palette.bg },
   content: { paddingHorizontal: t.gutter, paddingBottom: t.spacing.xl, width: "100%", maxWidth: t.px(46), alignSelf: "center" },
   header: { gap: t.spacing.md, marginBottom: t.spacing.sm },
+  sectionHead: { ...t.typography.h3, color: palette.text, backgroundColor: palette.bg, paddingTop: t.spacing.md, paddingBottom: t.spacing.xs },
 }));
 
 /** Trips I'm taking, and bookings of my own cars (requests to accept, upcoming trips). */
@@ -56,11 +57,10 @@ function TripsList(): JSX.Element {
   const router = useRouter();
   const [side, setSide] = useState<Side>("renter");
   const { data, loading, error, reload } = useLoad<Booking[]>(async () => {
-    const list = rows(await bookings.list({ as: side }));
-    // Owners answer waiting requests first; then trips still going, then ended ones.
-    const live = liveFirst(list);
-    return side === "owner" ? [...live].sort((a, b) => Number(b.status === "requested") - Number(a.status === "requested")) : live;
+    return rows(await bookings.list({ as: side }));
   }, [side]);
+  // Needs action first (an owner's requests lead), then upcoming, then past.
+  const sections = tripSections(data ?? []);
   // Requests on my cars that wait for my answer, shown also on the Renting side so they are not missed.
   const waiting = useLoad<number>(
     async () => rows(await bookings.list({ as: "owner" })).filter((b) => b.status === "requested").length,
@@ -81,10 +81,16 @@ function TripsList(): JSX.Element {
       {error && !data ? (
         <ErrorState message={error} onRetry={reload} />
       ) : (
-        <FlatList
+        <SectionList
           style={styles.list}
           contentContainerStyle={styles.content}
-          data={data ?? []}
+          sections={sections}
+          stickySectionHeadersEnabled={false}
+          renderSectionHeader={({ section }) => (
+            <Text style={styles.sectionHead} accessibilityRole="header">
+              {section.title}
+            </Text>
+          )}
           keyExtractor={(b) => String(b.id)}
           refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={reload} />}
           ListHeaderComponent={

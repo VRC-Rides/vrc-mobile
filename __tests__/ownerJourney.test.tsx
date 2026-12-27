@@ -220,6 +220,33 @@ describe("Trips for an owner", () => {
     expect(await screen.findByText("Needs your answer")).toBeTruthy();
   });
 
+  test("trips come as needs action, then upcoming, then past, each with the car photo", async () => {
+    setRoute("/trips");
+    mockList.mockImplementation(async (p: { as: string }) =>
+      p.as === "renter"
+        ? rowsOf(
+            booking({ id: 1, viewer_role: "renter", status: "cancelled", vehicle_name: "Old Cancelled", start_at: "2027-01-10T16:00:00Z" }),
+            booking({ id: 2, viewer_role: "renter", status: "confirmed", vehicle_name: "Later Trip", start_at: "2027-09-10T16:00:00Z", end_at: "2027-09-12T16:00:00Z", vehicle_image: "https://x.test/a.jpg" }),
+            booking({ id: 3, viewer_role: "renter", status: "awaiting_payment", can_pay: true, vehicle_name: "Pay This", start_at: "2027-08-10T16:00:00Z", end_at: "2027-08-12T16:00:00Z" }),
+            booking({ id: 4, viewer_role: "renter", status: "expired", vehicle_name: "Old Expired" }),
+            booking({ id: 5, viewer_role: "renter", status: "declined", vehicle_name: "Old Declined" }),
+          )
+        : [],
+    );
+    render(<TripsScreen />);
+    await screen.findByText("Pay This");
+    const text = screenText();
+    const at = (s: string): number => text.indexOf(s);
+    expect(at("Needs your action")).toBeGreaterThan(-1);
+    expect(at("Needs your action")).toBeLessThan(at("Pay This"));
+    expect(at("Pay This")).toBeLessThan(at("Upcoming"));
+    expect(at("Upcoming")).toBeLessThan(at("Later Trip"));
+    expect(at("Later Trip")).toBeLessThan(at("Past"));
+    for (const past of ["Old Cancelled", "Old Expired", "Old Declined"]) { expect(at(past)).toBeGreaterThan(at("Past")); }
+    expect(screen.getAllByTestId("trip-photo")).toHaveLength(1);
+    expect(screen.getAllByTestId("trip-photo-empty")).toHaveLength(4);
+  });
+
   test("on the Renting side an owner is told about waiting requests and can jump to them", async () => {
     setRoute("/trips");
     mockList.mockImplementation(async (p: { as: string }) => (p.as === "owner" ? rowsOf(booking({ id: 2 })) : []));
