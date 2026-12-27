@@ -6,7 +6,7 @@ import { resetRouter, router } from "../test-utils/routerMock";
 jest.mock("@/api/vrc", () => ({
   ...jest.requireActual("@/api/vrc"),
   market: {
-    get: async (id: number) => ({ id, images: [{ id: 1, url: "http://10.0.2.2:8010/media/falcon.jpg", position: 0 }] }),
+    get: async (id: number) => ({ id, asking_price: "14900.00", images: [{ id: 1, url: "http://10.0.2.2:8010/media/falcon.jpg", position: 0 }] }),
   },
 }));
 
@@ -41,4 +41,9 @@ test("the currency hint sits under the counter row, so the Counter button lines 
   let p = hint.parent;
   while (p && !within(p).queryByPlaceholderText("e.g. 14,200")) p = p.parent;
   expect(p && within(p).queryByRole("button", { name: "Counter" })).toBeTruthy();
+});
+
+test("the offer card shows the asking price next to the offer", async () => {
+  render(<OfferCard o={offer} onChange={jest.fn()} />);
+  expect(await screen.findByText("Asking $14,900")).toBeTruthy();
 });

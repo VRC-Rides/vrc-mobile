@@ -434,6 +434,7 @@ export interface Offer {
   listing_title: string;
   listing_status: ListingStatus;
   made_by: "buyer" | "seller";
+  parent?: number | null;
   amount: string;
   currency: string;
   message: string;

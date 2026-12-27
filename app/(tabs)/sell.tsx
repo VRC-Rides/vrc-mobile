@@ -6,7 +6,7 @@ import { cars, market, rows, type Offer, type OwnerSaleListing, type OwnerVehicl
 import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
 import { PageHeader } from "@/components/Chrome";
-import { OfferCard } from "@/components/OfferCard";
+import { OfferCard, foldOffers } from "@/components/OfferCard";
 import { TodoList, useTodo } from "@/components/TodoList";
 import { Badge, ListRow, Loading } from "@/components/UI";
 import { useLoad, useReloadOnFocus } from "@/hooks/useLoad";
@@ -107,8 +107,8 @@ export default function SellScreen(): React.JSX.Element {
               <>
                 <Text style={styles.sectionHead}>Offers received</Text>
                 <View style={styles.offers}>
-                  {data.offers.map((o) => (
-                    <OfferCard key={o.id} o={o} onChange={reloadAll} />
+                  {foldOffers(data.offers).map(({ offer, replaced }) => (
+                    <OfferCard key={offer.id} o={offer} replaced={replaced} onChange={reloadAll} />
                   ))}
                 </View>
               </>

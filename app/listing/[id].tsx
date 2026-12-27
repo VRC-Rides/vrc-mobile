@@ -212,7 +212,7 @@ export default function ListingScreen(): React.JSX.Element {
         <Pressable onPress={ask} style={[styles.item, styles.last]} accessibilityRole="button">
           <View style={styles.itemBody}>
             <Text style={styles.itemTitle}>Ask a question</Text>
-            <Text style={styles.itemSub}>Message the seller before you make an offer.</Text>
+            <Text style={styles.itemSub}>{myOffer ? "Questions? Message the seller." : "Message the seller before you make an offer."}</Text>
           </View>
           <Ionicons name="chevron-forward-outline" size={t.iconSmall} color={palette.text} />
         </Pressable>

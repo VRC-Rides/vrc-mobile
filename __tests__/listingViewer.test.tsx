@@ -61,3 +61,14 @@ test("a buyer with no offer still gets Make an offer", async () => {
   render(<ListingScreen />);
   expect(await screen.findByRole("button", { name: "Make an offer" })).toBeTruthy();
 });
+
+test("with an open offer the hint reads Questions? Message the seller.; before one it says before you make an offer", async () => {
+  mockOffers = [{ id: 4, status: "pending", made_by: "buyer", amount: "13500", currency: "USD" }];
+  const { unmount } = render(<ListingScreen />);
+  expect(await screen.findByText("Questions? Message the seller.")).toBeTruthy();
+  expect(screen.queryByText(/before you make an offer/)).toBeNull();
+  unmount();
+  mockOffers = [];
+  render(<ListingScreen />);
+  expect(await screen.findByText("Message the seller before you make an offer.")).toBeTruthy();
+});
