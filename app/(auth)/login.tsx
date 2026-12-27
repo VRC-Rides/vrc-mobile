@@ -22,7 +22,7 @@ export default function LoginScreen(): React.JSX.Element {
   const [submitting, setSubmitting] = useState(false);
   const form = useForm();
   const sending = useRef(false);
-  const expired = reason === "expired" ? "Your session expired. Please log in again." : null;
+  const expired = reason === "expired" ? "Your session ended. Please log in again." : null;
 
   async function handleSubmit(): Promise<void> {
     const missing: Record<string, string> = {};

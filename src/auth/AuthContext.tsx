@@ -43,6 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
   const params = useGlobalSearchParams();
   const here = currentPath(pathname, params);
   const initialized = useRef(false);
+  const ended = useRef(false); // the session ended on its own (not a log out), so login says so
 
   const refresh = useCallback(async () => {
     try {
@@ -70,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
   // Wire api/client session-expired callback so a failed refresh drops state.
   useEffect(() => {
     setSessionExpiredHandler(() => {
+      ended.current = true;
       setUser(null);
     });
     return () => setSessionExpiredHandler(null);
@@ -85,7 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       ["booking", "messages", "settings", "car", "sell", "offers", "saved-searches"].includes(first ?? "") &&
       !(first === "booking" && second === "new");
     if (!user && privateRoute) {
-      router.replace({ pathname: "/(auth)/login", params: { next: here } });
+      const reason = ended.current ? { reason: "expired" } : {};
+      router.replace({ pathname: "/(auth)/login", params: { next: here, ...reason } });
     }
   }, [user, loading, segments, router, here]);
 
@@ -94,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       setLoading(true);
       try {
         const current = await loginRequest(email, password);
+        ended.current = false;
         setUser(current);
         return current;
       } finally {

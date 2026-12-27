@@ -75,3 +75,9 @@ test("login shows the success note after a reset", () => {
   render(<LoginScreen />);
   expect(screen.getByText("Your password was changed. Log in with the new password.")).toBeTruthy();
 });
+
+test("login says the session ended when you were sent back after it expired", () => {
+  setRoute("/login", { reason: "expired" });
+  render(<LoginScreen />);
+  expect(screen.getByText("Your session ended. Please log in again.")).toBeTruthy();
+});
