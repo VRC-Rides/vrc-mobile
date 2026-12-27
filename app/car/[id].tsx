@@ -17,7 +17,7 @@ import { makeStyles, palette } from "@/theme/tokens";
 type Tab = "details" | "photos" | "preview" | "calendar";
 
 /** Edit a car: details and price, photos, and the availability calendar. */
-export default function EditCarScreen(): JSX.Element {
+export default function EditCarScreen(): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const router = useRouter();

@@ -12,7 +12,7 @@ import { useForm } from "@/hooks/useForm";
 import { safeNext } from "@/lib/safeNext";
 import { makeStyles, palette } from "@/theme/tokens";
 
-export default function LoginScreen(): JSX.Element {
+export default function LoginScreen(): React.JSX.Element {
   const styles = useStyles();
   const router = useRouter();
   const { login } = useAuth();

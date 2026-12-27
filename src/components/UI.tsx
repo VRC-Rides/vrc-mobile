@@ -79,7 +79,7 @@ export function useUi() {
   return { muted: s.muted, body: s.body, h3: s.h3, row: s.rowWrap };
 }
 
-export function Loading({ label = "Loading" }: { label?: string }): JSX.Element {
+export function Loading({ label = "Loading" }: { label?: string }): React.JSX.Element {
   const styles = useStyles();
   return (
     <View style={styles.center} accessibilityLiveRegion="polite">
@@ -89,7 +89,7 @@ export function Loading({ label = "Loading" }: { label?: string }): JSX.Element 
   );
 }
 
-export function Empty({ title, body, action }: { title: string; body?: string; action?: ReactNode }): JSX.Element {
+export function Empty({ title, body, action }: { title: string; body?: string; action?: ReactNode }): React.JSX.Element {
   const styles = useStyles();
   return (
     <View style={styles.empty}>
@@ -107,7 +107,7 @@ const TONES = {
   danger: { bg: palette.dangerBg, fg: palette.danger },
 } as const;
 
-export function Badge({ status, label }: { status: string; label?: string }): JSX.Element {
+export function Badge({ status, label }: { status: string; label?: string }): React.JSX.Element {
   const styles = useStyles();
   const info = BOOKING_STATUS[status] ?? { label: status, tone: "default" as const };
   const tone = TONES[info.tone];
@@ -119,7 +119,7 @@ export function Badge({ status, label }: { status: string; label?: string }): JS
 }
 
 /** A plain message with a thin coloured line at its side. No filled panel. */
-export function Notice({ children, tone = "default" }: { children: ReactNode; tone?: keyof typeof TONES }): JSX.Element {
+export function Notice({ children, tone = "default" }: { children: ReactNode; tone?: keyof typeof TONES }): React.JSX.Element {
   const styles = useStyles();
   const color = tone === "default" ? palette.borderStrong : TONES[tone].fg;
   return (
@@ -130,12 +130,12 @@ export function Notice({ children, tone = "default" }: { children: ReactNode; to
 }
 
 /** A block of content separated by a thin line. No box. */
-export function Card({ children }: { children: ReactNode; booking?: boolean }): JSX.Element {
+export function Card({ children }: { children: ReactNode; booking?: boolean }): React.JSX.Element {
   const styles = useStyles();
   return <View style={styles.section}>{children}</View>;
 }
 
-export function Title({ children }: { children: ReactNode }): JSX.Element {
+export function Title({ children }: { children: ReactNode }): React.JSX.Element {
   const styles = useStyles();
   return (
     <Text style={styles.h2} accessibilityRole="header">
@@ -144,7 +144,7 @@ export function Title({ children }: { children: ReactNode }): JSX.Element {
   );
 }
 
-export function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }): JSX.Element {
+export function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }): React.JSX.Element {
   const styles = useStyles();
   return (
     <View style={styles.line}>
@@ -167,7 +167,7 @@ export function ListRow({
   right?: ReactNode;
   onPress?: () => void;
   chevron?: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   return (
@@ -195,7 +195,7 @@ export function Segmented<T extends string>({
   options: { value: T; label: string }[];
   value: T;
   onChange: (v: T) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const styles = useStyles();
   return (
     <View style={styles.segmented} accessibilityRole="tablist">
@@ -218,7 +218,7 @@ export function Segmented<T extends string>({
   );
 }
 
-export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }): JSX.Element {
+export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }): React.JSX.Element {
   const styles = useStyles();
   return (
     <Pressable
@@ -232,7 +232,7 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
   );
 }
 
-export function ErrorText({ message }: { message: string | null | undefined }): JSX.Element | null {
+export function ErrorText({ message }: { message: string | null | undefined }): React.JSX.Element | null {
   const styles = useStyles();
   if (!message) return null;
   return (
@@ -253,7 +253,7 @@ export function Choice<T extends string>({
   options: { value: T; label: string }[];
   value: T | "";
   onChange: (v: T) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const styles = useStyles();
   return (
     <View style={styles.choice}>

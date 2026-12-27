@@ -15,7 +15,7 @@ import { makeStyles, palette } from "@/theme/tokens";
 import type { Country } from "@/types/api";
 
 /** One signup for everything: renting, listing your car, selling and buying. */
-export default function SignupScreen(): JSX.Element {
+export default function SignupScreen(): React.JSX.Element {
   const styles = useStyles();
   const router = useRouter();
   const { next } = useLocalSearchParams<{ next?: string }>();

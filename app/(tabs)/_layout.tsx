@@ -38,7 +38,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /** The five tabs, sized from the screen: icon, small label, oxblood when active. */
-function TabBar({ state, descriptors, navigation }: BarProps): JSX.Element {
+function TabBar({ state, descriptors, navigation }: BarProps): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const insets = useSafeAreaInsets();
@@ -74,7 +74,7 @@ function TabBar({ state, descriptors, navigation }: BarProps): JSX.Element {
 }
 
 /** Explore, Trips, Sell, Messages, Account. */
-export default function TabsLayout(): JSX.Element {
+export default function TabsLayout(): React.JSX.Element {
   return (
     <Tabs
       screenOptions={{ headerShown: false }}

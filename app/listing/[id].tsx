@@ -54,7 +54,7 @@ const useStyles = makeStyles((t) => ({
   barSub: { ...t.typography.small, color: palette.textMuted },
 }));
 
-function Fact({ label, value }: { label: string; value: string }): JSX.Element {
+function Fact({ label, value }: { label: string; value: string }): React.JSX.Element {
   const styles = useStyles();
   return (
     <View style={styles.fact}>
@@ -64,7 +64,7 @@ function Fact({ label, value }: { label: string; value: string }): JSX.Element {
   );
 }
 
-export default function ListingScreen(): JSX.Element {
+export default function ListingScreen(): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const { id } = useLocalSearchParams<{ id: string }>();

@@ -11,7 +11,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /** What renters will see first on the public car page: cover photo, name, place, price and description. */
-export function CarPreview({ car }: { car: OwnerVehicle }): JSX.Element {
+export function CarPreview({ car }: { car: OwnerVehicle }): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const cover = car.images?.[0];

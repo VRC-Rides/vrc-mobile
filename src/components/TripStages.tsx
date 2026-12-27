@@ -13,7 +13,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /** The steps from request to return, with the current one marked in words as well as style. Canceled trips say so plainly. */
-export function TripStages({ b }: { b: Booking }): JSX.Element | null {
+export function TripStages({ b }: { b: Booking }): React.JSX.Element | null {
   const styles = useStyles();
   const steps = tripStages(b);
   if (!steps.length) {

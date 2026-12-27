@@ -46,7 +46,7 @@ function resolveMerchantId(): string {
   return extra?.stripeMerchantIdentifier ?? "merchant.com.vrcrides.app";
 }
 
-export default function RootLayout(): JSX.Element {
+export default function RootLayout(): React.JSX.Element {
   const stripeKey = resolveStripeKey();
   const [fontsLoaded, fontError] = useFonts({
     Archivo_400Regular,

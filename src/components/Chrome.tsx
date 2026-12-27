@@ -54,7 +54,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /** Header for every stack screen: a Back arrow and the title, sized from the screen. */
-export function StackHeader({ title, canGoBack }: { title?: string; canGoBack: boolean }): JSX.Element {
+export function StackHeader({ title, canGoBack }: { title?: string; canGoBack: boolean }): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const router = useRouter();
@@ -79,7 +79,7 @@ export function StackHeader({ title, canGoBack }: { title?: string; canGoBack: b
 }
 
 /** Page head of a tab: optional badge, then the h1. Includes the status bar space. */
-export function PageHeader({ title, badge = false, right }: { title: string; badge?: boolean; right?: ReactNode }): JSX.Element {
+export function PageHeader({ title, badge = false, right }: { title: string; badge?: boolean; right?: ReactNode }): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const insets = useSafeAreaInsets();
@@ -97,7 +97,7 @@ export function PageHeader({ title, badge = false, right }: { title: string; bad
 }
 
 /** Shown on tabs that need an account (Trips, Messages) to people who are not logged in. */
-export function LoginPrompt({ text, next }: { text: string; next: string }): JSX.Element {
+export function LoginPrompt({ text, next }: { text: string; next: string }): React.JSX.Element {
   const styles = useStyles();
   const router = useRouter();
   return (
@@ -120,7 +120,7 @@ export function BottomBar({ lead, label, onPress, loading, disabled }: {
   onPress: () => void;
   loading?: boolean;
   disabled?: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const insets = useSafeAreaInsets();

@@ -69,7 +69,7 @@ interface Props {
  * Car page frame: photo to the top edge with square Back and Save buttons, the details below, a fixed
  * bar at the bottom. When the screen is wider than tall (phones and tablets on their side) the photo takes the left half.
  */
-export function DetailShell({ photos, full, label, saved, onToggleSave, saveMessage, priceText, children, footer }: Props): JSX.Element {
+export function DetailShell({ photos, full, label, saved, onToggleSave, saveMessage, priceText, children, footer }: Props): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const router = useRouter();
@@ -132,7 +132,7 @@ export function DetailShell({ photos, full, label, saved, onToggleSave, saveMess
   );
 }
 
-function SaveButton({ saved, onPress }: { saved: boolean; onPress: () => void }): JSX.Element {
+function SaveButton({ saved, onPress }: { saved: boolean; onPress: () => void }): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   return (
@@ -149,7 +149,7 @@ function SaveButton({ saved, onPress }: { saved: boolean; onPress: () => void })
 }
 
 /** Grey blocks in the shape of the car page (photo, name, price, facts), shown while it loads. */
-export function DetailSkeleton(): JSX.Element {
+export function DetailSkeleton(): React.JSX.Element {
   const t = useTokens();
   const insets = useSafeAreaInsets();
   const block = { backgroundColor: palette.surfaceAlt, borderRadius: t.radius.sm } as const;

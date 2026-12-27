@@ -54,7 +54,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /** What needs me now: one row per item with a button to the right place. Renders nothing when there is nothing to do. */
-export function TodoList({ items, kinds, title = "Needs you now" }: { items: TodoItem[]; kinds?: string[]; title?: string }): JSX.Element | null {
+export function TodoList({ items, kinds, title = "Needs you now" }: { items: TodoItem[]; kinds?: string[]; title?: string }): React.JSX.Element | null {
   const styles = useStyles();
   const router = useRouter();
   const list = visibleTodo(items, kinds);

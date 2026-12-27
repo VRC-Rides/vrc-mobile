@@ -32,7 +32,7 @@ export function TownSuggest({
   query: string;
   country: "US" | "CA";
   onPick: (t: Town) => void;
-}): JSX.Element | null {
+}): React.JSX.Element | null {
   const styles = useStyles();
   const [towns, setTowns] = useState<(Town & { label: string })[]>([]);
   const typed = query.trim();

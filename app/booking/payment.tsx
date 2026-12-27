@@ -16,7 +16,7 @@ import { makeStyles } from "@/theme/tokens";
  * Checkout with the Stripe Payment Sheet. Card details go straight to Stripe.
  * The booking is confirmed by the server (webhook or status check), never by the app.
  */
-export default function PaymentScreen(): JSX.Element {
+export default function PaymentScreen(): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const router = useRouter();

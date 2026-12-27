@@ -23,7 +23,7 @@ export function TextField({
   onFocus,
   onBlur,
   ...inputProps
-}: TextFieldProps): JSX.Element {
+}: TextFieldProps): React.JSX.Element {
   const styles = useStyles();
   const [focused, setFocused] = useState(false);
   const input = useRef<TextInput>(null);

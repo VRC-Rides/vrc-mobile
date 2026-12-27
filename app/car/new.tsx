@@ -5,7 +5,7 @@ import { Screen } from "@/components/Screen";
 import { Notice } from "@/components/UI";
 
 /** Step 1: save the car. Photos, calendar and the listing checklist follow on its edit screen. */
-export default function NewCarScreen(): JSX.Element {
+export default function NewCarScreen(): React.JSX.Element {
   const router = useRouter();
   return (
     <Screen scroll>

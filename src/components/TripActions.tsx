@@ -12,7 +12,7 @@ import { money } from "@/lib/format";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 /** Cancel with the exact refund shown first (policy, timing, who cancels). */
-export function CancelPanel({ b, onDone }: { b: Booking; onDone: () => void }): JSX.Element | null {
+export function CancelPanel({ b, onDone }: { b: Booking; onDone: () => void }): React.JSX.Element | null {
   const ui = useUi();
   const [preview, setPreview] = useState<CancelPreview | null>(null);
   const [reason, setReason] = useState("");
@@ -69,7 +69,7 @@ export function CancelPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
 const FUEL = [0, 25, 50, 75, 100];
 
 /** Check-in (starts the trip) and check-out (owner's check-out completes it), with photos. */
-export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): JSX.Element | null {
+export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): React.JSX.Element | null {
   const ui = useUi();
   const styles = useStyles();
   const { data: checks, reload } = useLoad<TripCheck[]>(() => bookings.checks(b.id), [b.id, b.status]);
@@ -161,7 +161,7 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
 }
 
 /** Two-way reviews after a completed trip. */
-export function ReviewPanel({ b }: { b: Booking }): JSX.Element | null {
+export function ReviewPanel({ b }: { b: Booking }): React.JSX.Element | null {
   const ui = useUi();
   const t = useTokens();
   const { data: reviews, reload } = useLoad<Review[]>(() => bookings.reviews(b.id), [b.id]);

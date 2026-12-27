@@ -20,7 +20,7 @@ const useStyles = makeStyles((t) => ({
   amount: { ...t.typography.bodyStrong, color: palette.text },
 }));
 
-export function BookingRow({ b, onPress }: { b: Booking; onPress: () => void }): JSX.Element {
+export function BookingRow({ b, onPress }: { b: Booking; onPress: () => void }): React.JSX.Element {
   const styles = useStyles();
   const dates = `${localDate(b.start_at, b.timezone)} to ${localDate(b.end_at, b.timezone)}`;
   return (

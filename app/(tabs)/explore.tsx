@@ -93,7 +93,7 @@ function pageTotal(page: Page, shown: number): number {
 }
 
 /** Results: search summary, filter and sort buttons, removable tags, then photo cards. The full search opens from the summary box. */
-export default function ExploreScreen(): JSX.Element {
+export default function ExploreScreen(): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const router = useRouter();

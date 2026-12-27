@@ -9,7 +9,7 @@ import { Card, Notice, useUi } from "@/components/UI";
 import { makeStyles } from "@/theme/tokens";
 
 /** Shown to signed-in users whose email is not verified yet. Renders nothing otherwise. */
-export function VerifyBanner(): JSX.Element | null {
+export function VerifyBanner(): React.JSX.Element | null {
   const ui = useUi();
   const styles = useStyles();
   const { user, refresh } = useAuth();

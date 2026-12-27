@@ -24,7 +24,7 @@ const useStyles = makeStyles((t) => ({
   scrollContent: { flexGrow: 1 },
 }));
 
-export function Screen({ children, scroll = false, style, padded = true, top = false, footer }: ScreenProps): JSX.Element {
+export function Screen({ children, scroll = false, style, padded = true, top = false, footer }: ScreenProps): React.JSX.Element {
   const styles = useStyles();
   const scrollRef = useRef<ScrollView>(null);
   const contentRef = useRef<View>(null);

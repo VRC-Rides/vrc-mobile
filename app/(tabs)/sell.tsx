@@ -43,7 +43,7 @@ interface Mine {
 }
 
 /** Owners see their cars, listings and offers first; everyone sees the two ways to sell or rent out a car. */
-export default function SellScreen(): JSX.Element {
+export default function SellScreen(): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const router = useRouter();

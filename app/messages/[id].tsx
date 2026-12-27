@@ -10,7 +10,7 @@ import { useAction, useLoad } from "@/hooks/useLoad";
 import { localDate } from "@/lib/format";
 import { makeStyles, palette } from "@/theme/tokens";
 
-export default function ThreadScreen(): JSX.Element {
+export default function ThreadScreen(): React.JSX.Element {
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, loading, error, reload } = useLoad(async () => {

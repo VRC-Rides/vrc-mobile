@@ -3,7 +3,7 @@ import { Stack } from "expo-router";
 import { StackHeader } from "@/components/Chrome";
 import { palette } from "@/theme/tokens";
 
-export default function AuthLayout(): JSX.Element {
+export default function AuthLayout(): React.JSX.Element {
   return (
     <Stack
       screenOptions={{

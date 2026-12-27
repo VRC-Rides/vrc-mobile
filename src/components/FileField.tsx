@@ -15,7 +15,7 @@ interface FileFieldProps {
 }
 
 /** Take a photo, choose from the library, or (optionally) pick a PDF. */
-export function FileField({ label, file, onChange, allowDocument = true, helper }: FileFieldProps): JSX.Element {
+export function FileField({ label, file, onChange, allowDocument = true, helper }: FileFieldProps): React.JSX.Element {
   const styles = useStyles();
   const [error, setError] = useState<string | null>(null);
   const run = async (fn: () => Promise<PickedFile | null>): Promise<void> => {

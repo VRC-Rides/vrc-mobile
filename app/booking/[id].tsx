@@ -17,7 +17,7 @@ import { nextStep } from "@/lib/tripStages";
 import { makeStyles, palette } from "@/theme/tokens";
 
 /** One trip page for both sides: the renter and the car's owner. */
-export default function BookingScreen(): JSX.Element {
+export default function BookingScreen(): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
