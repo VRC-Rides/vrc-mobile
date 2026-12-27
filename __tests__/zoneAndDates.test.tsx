@@ -67,3 +67,10 @@ test("the real date boxes show the year when it is not this year", () => {
   expect(screen.getByText("Mar 10")).toBeTruthy();
   expect(screen.getByText(`Jan 4, ${thisYear + 1}`)).toBeTruthy();
 });
+
+test("choose dates says the pickup and return time", async () => {
+  mockInstant = false;
+  render(<BookingDatesScreen />);
+  await screen.findByRole("button", { name: "Request to book" });
+  expect(screen.getByText(/Pickup and return are at 10:00 AM/)).toBeTruthy();
+});

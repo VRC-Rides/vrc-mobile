@@ -124,7 +124,7 @@ export default function BookingDatesScreen(): React.JSX.Element {
     >
       <Title>{title}</Title>
       <Text style={ui.muted}>
-        {car.city}, {car.state}. Dates are in the car&apos;s local time ({zoneName(car.timezone)}).
+        {car.city}, {car.state}. Pickup and return are at 10:00 AM, the car&apos;s local time ({zoneName(car.timezone)}).
       </Text>
       <Field form={form} name="dates">
         <DateRangeFields
