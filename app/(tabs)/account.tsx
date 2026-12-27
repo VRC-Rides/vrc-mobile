@@ -90,6 +90,7 @@ function SignedIn(): JSX.Element {
       <View style={styles.list}>
         <ListRow title="Renting" subtitle="Your trips" onPress={() => router.push("/(tabs)/trips")} />
         <ListRow title="Buying" subtitle="Offers you made" onPress={() => router.push("/offers")} />
+        <ListRow title="Saved searches" subtitle="Searches you saved, and their alerts" onPress={() => router.push("/saved-searches")} />
         <ListRow title="My cars" subtitle="Cars to rent or sell, and offers received" onPress={() => router.push("/(tabs)/sell")} />
         <ListRow title="Calendar" subtitle="Bookings and blocked days of your cars" onPress={() => router.push("/calendar" as never)} />
         <ListRow title="Payouts" subtitle="Set up in your browser" onPress={() => openWeb("/dashboard/payouts")} />

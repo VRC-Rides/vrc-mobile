@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { NoMatch } from "@/components/NoMatch";
 import { FilterSheet, SortSheet, sortLabel } from "@/components/SearchSheets";
 import { Button } from "@/components/Button";
+import { SaveSearchButton } from "@/components/SaveSearchButton";
 import { Segmented } from "@/components/UI";
 import { VerifyBanner } from "@/components/VerifyBanner";
 import { useLoad } from "@/hooks/useLoad";
@@ -238,6 +239,7 @@ export default function ExploreScreen(): JSX.Element {
           </Pressable>
         </View>
       ) : null}
+      {fresh ? <SaveSearchButton filters={filters} /> : null}
       {place?.ambiguous && place.choices?.length ? (
         <DidYouMean choices={place.choices} onPick={(near) => apply({ ...filters, city: near, radius: "" })} />
       ) : null}

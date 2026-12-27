@@ -457,7 +457,19 @@ export const saved = {
   add: (body: { vehicle?: number; sale_listing?: number }) =>
     apiPost<Favorite>("/api/favorites/", body),
   remove: (id: number) => apiDelete(`/api/favorites/${id}/`),
+  searches: () => apiGet<Paged<SavedSearch>>("/api/saved-searches/"),
+  addSearch: (body: Omit<SavedSearch, "id">) => apiPost<SavedSearch>("/api/saved-searches/", body),
+  setSearchAlerts: (id: number, alerts_enabled: boolean) =>
+    apiPatch<SavedSearch>(`/api/saved-searches/${id}/`, { alerts_enabled }),
+  removeSearch: (id: number) => apiDelete(`/api/saved-searches/${id}/`),
 };
+export interface SavedSearch {
+  id: number;
+  kind: "rent" | "buy";
+  name: string;
+  params: Record<string, string>;
+  alerts_enabled: boolean;
+}
 
 /* ---------- Messages ---------- */
 export interface Conversation {

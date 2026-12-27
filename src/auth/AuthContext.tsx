@@ -82,7 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }): JSX.Element
     if (loading) return;
     const [first, second] = segments as string[];
     const privateRoute =
-      ["booking", "messages", "settings", "car", "sell", "offers"].includes(first ?? "") &&
+      ["booking", "messages", "settings", "car", "sell", "offers", "saved-searches"].includes(first ?? "") &&
       !(first === "booking" && second === "new");
     if (!user && privateRoute) {
       router.replace({ pathname: "/(auth)/login", params: { next: here } });

@@ -29,6 +29,8 @@ export function resolveProjectId(): string | null {
 
 /** Only an app path ("/booking/12") is followed; anything else is ignored. */
 export function safeNotificationPath(data: unknown): string | null {
+  // New cars for a saved search: the server's link is a web page, the app has its own list.
+  if ((data as { type?: unknown } | null | undefined)?.type === "saved_search_match") return "/saved-searches";
   const url = (data as { url?: unknown } | null | undefined)?.url;
   if (typeof url !== "string" || !url.startsWith("/") || url.startsWith("//")) return null;
   return url;
