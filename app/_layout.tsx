@@ -21,21 +21,13 @@ import { StackHeader } from "@/components/Chrome";
 import { TestBanner } from "@/components/TestBanner";
 import { initAnalytics } from "@/lib/analytics";
 import { initSentry } from "@/lib/sentry";
+import { resolveStripeKey } from "@/lib/stripeKey";
 import { applyDefaultFont } from "@/theme/defaultFont";
 import { palette } from "@/theme/tokens";
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 applyDefaultFont();
-
-function resolveStripeKey(): string {
-  const env = process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY;
-  if (env) return env;
-  const extra = Constants.expoConfig?.extra as
-    | { stripePublishableKey?: string }
-    | undefined;
-  return extra?.stripePublishableKey ?? "";
-}
 
 function resolveMerchantId(): string {
   const env = process.env.EXPO_PUBLIC_STRIPE_MERCHANT_IDENTIFIER;
