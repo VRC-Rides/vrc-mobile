@@ -1,17 +1,21 @@
+import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Alert, Image, Pressable, Text, View } from "react-native";
 
 import { market, type Offer } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { Badge, Card, ErrorText, Notice, useUi } from "@/components/UI";
 import { useForm } from "@/hooks/useForm";
-import { useAction } from "@/hooks/useLoad";
+import { useAction, useLoad } from "@/hooks/useLoad";
 import { localDate, money } from "@/lib/format";
-import { fonts, makeStyles } from "@/theme/tokens";
+import { photoFor } from "@/lib/photos";
+import { fonts, makeStyles, palette } from "@/theme/tokens";
 
 const useStyles = makeStyles((t) => ({
   between: { flexDirection: "row", gap: t.spacing.sm, alignItems: "flex-start" },
+  head: { flexDirection: "row", gap: t.spacing.sm, alignItems: "center", flex: 1 },
+  photo: { width: t.px(5), height: t.px(3.75), borderRadius: t.radius.md, backgroundColor: palette.border },
   flex: { flex: 1 },
   counter: { flexDirection: "row", gap: t.spacing.sm, alignItems: "flex-end" },
 }));
@@ -20,6 +24,16 @@ const useStyles = makeStyles((t) => ({
 export function OfferCard({ o, onChange }: { o: Offer; onChange: () => void }): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
+  const router = useRouter();
+  // The offer does not carry a photo, so the listing's first one is fetched; no photo is fine.
+  const { data: photo } = useLoad<string | null>(async () => {
+    try {
+      const first = (await market.get(o.listing)).images?.[0];
+      return first ? photoFor(first, 80) : null;
+    } catch {
+      return null;
+    }
+  }, [o.listing]);
   const [counter, setCounter] = useState("");
   const form = useForm();
   const action = useAction(form);
@@ -47,7 +61,15 @@ export function OfferCard({ o, onChange }: { o: Offer; onChange: () => void }): 
   return (
     <Card>
       <View style={styles.between}>
-        <Text style={[ui.h3, styles.flex]}>{o.listing_title}</Text>
+        <Pressable
+          style={styles.head}
+          accessibilityRole="link"
+          accessibilityLabel={o.listing_title}
+          onPress={() => router.push({ pathname: "/listing/[id]", params: { id: String(o.listing) } })}
+        >
+          {photo ? <Image source={{ uri: photo }} style={styles.photo} testID="offer-photo" accessibilityIgnoresInvertColors /> : null}
+          <Text style={[ui.h3, styles.flex]}>{o.listing_title}</Text>
+        </Pressable>
         <Badge status={o.status} label={turnLabel} />
       </View>
       <Text style={ui.body}>
