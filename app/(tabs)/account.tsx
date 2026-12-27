@@ -83,7 +83,12 @@ function SignedIn(): React.JSX.Element {
   const todo = useTodo();
   if (!user) return <View />;
   const hasTodo = visibleTodo(todo.items).length > 0;
-  const none = todo.loaded && !hasTodo;
+  const none = todo.loaded && !!data && !hasTodo;
+  const nothing = user.is_admin
+    ? "Nothing needs you right now."
+    : data?.hasCars
+      ? "Nothing needs you right now. Find a car to rent."
+      : "Nothing needs you right now. Find a car to rent, or list yours.";
   const name = `${user.first_name} ${user.last_name}`.trim() || "Your account";
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -93,7 +98,7 @@ function SignedIn(): React.JSX.Element {
       </View>
       <VerifyBanner />
       <TodoList items={todo.items} />
-      {none ? <Text style={styles.nothing}>Nothing needs you right now. Find a car to rent, or list yours.</Text> : null}
+      {none ? <Text style={styles.nothing}>{nothing}</Text> : null}
       <View style={[styles.list, hasTodo ? styles.listAfterTodo : null]} testID="account-list">
         <ListRow title="Renting" subtitle="Your trips" onPress={() => router.push("/(tabs)/trips")} />
         <ListRow title="Buying" subtitle="Offers you made" onPress={() => router.push("/offers")} />

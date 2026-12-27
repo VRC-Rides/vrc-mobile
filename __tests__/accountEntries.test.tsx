@@ -70,3 +70,22 @@ test("reviews read 1 review, 2 reviews", () => {
   expect(reviewsLine(5, 1)).toBe("5.0 from 1 review");
   expect(reviewsLine(4.5, 12)).toBe("4.5 from 12 reviews");
 });
+
+describe("when nothing needs you", () => {
+  test("a member is invited to rent or list", async () => {
+    render(<AccountTab />);
+    expect(await screen.findByText("Nothing needs you right now. Find a car to rent, or list yours.")).toBeTruthy();
+  });
+
+  test("an owner is not told to list a car", async () => {
+    mockMine.mockResolvedValue([{ id: 1 }]);
+    render(<AccountTab />);
+    expect(await screen.findByText("Nothing needs you right now. Find a car to rent.")).toBeTruthy();
+  });
+
+  test("an admin just hears that nothing needs them", async () => {
+    mockUser = { ...mockUser, is_admin: true };
+    render(<AccountTab />);
+    expect(await screen.findByText("Nothing needs you right now.")).toBeTruthy();
+  });
+});

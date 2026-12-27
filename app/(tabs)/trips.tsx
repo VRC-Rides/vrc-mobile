@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { RefreshControl, SectionList, Text, View } from "react-native";
 
-import { bookings, rows, type Booking } from "@/api/vrc";
+import { bookings, cars, rows, type Booking, type TodoItem } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
 import { BookingRow } from "@/components/BookingRow";
 import { Button } from "@/components/Button";
@@ -15,6 +15,7 @@ import { tripSections } from "@/lib/tripStages";
 import { makeStyles, palette } from "@/theme/tokens";
 
 type Side = "renter" | "owner";
+let lastSide: Side = "renter";
 
 /** Todo kinds about trips; the rest show on the Account and Sell tabs. Each side shows only its own work. */
 const BOTH_KINDS = ["trip_starting", "trip_ending", "check_in_needed", "check_out_needed", "claim_to_answer", "review_to_write"];
@@ -22,6 +23,12 @@ const KINDS: Record<Side, string[]> = {
   renter: ["payment_due", "license_needed", ...BOTH_KINDS],
   owner: ["booking_request", ...BOTH_KINDS],
 };
+
+/** The owner side when only owner work is waiting; null when both or neither side has work. */
+function sideNeedingAction(items: TodoItem[]): Side | null {
+  const mine = (side: Side): boolean => visibleTodo(items, KINDS[side].filter((k) => !BOTH_KINDS.includes(k))).length > 0;
+  return mine("owner") && !mine("renter") ? "owner" : null;
+}
 
 const useStyles = makeStyles((t) => ({
   root: { flex: 1, backgroundColor: palette.bg },
@@ -49,14 +56,21 @@ export default function TripsScreen(): React.JSX.Element {
 function TripsList(): React.JSX.Element {
   const styles = useStyles();
   const router = useRouter();
-  const [side, setSide] = useState<Side>("renter");
+  const todo = useTodo();
+  // Opens on the side that needs action; otherwise on the side used last (Renting at first).
+  const [chosen, setChosen] = useState<Side | null>(null);
+  const side: Side = chosen ?? (todo.loaded ? sideNeedingAction(todo.items) ?? lastSide : lastSide);
+  const setSide = (s: Side): void => {
+    lastSide = s;
+    setChosen(s);
+  };
   const { data, loading, error, reload } = useLoad<Booking[]>(async () => {
     return rows(await bookings.list({ as: side }));
   }, [side]);
   // Needs action first (an owner's requests lead), then upcoming, then past.
   const sections = tripSections(data ?? []);
   useReloadOnFocus(reload);
-  const todo = useTodo();
+  const { data: mine } = useLoad<number>(async () => (await cars.mine().catch(() => [])).length, []);
   const requests = side === "owner" ? (data ?? []).filter((b) => b.status === "requested").length : 0;
   const hasTodo = visibleTodo(todo.items, KINDS[side]).length > 0;
 
@@ -105,6 +119,8 @@ function TripsList(): React.JSX.Element {
                 body="Find a classic to drive this weekend."
                 action={<Button label="Explore cars" onPress={() => router.push("/(tabs)/explore")} />}
               />
+            ) : mine ? (
+              <Empty title="No bookings of your cars yet." />
             ) : (
               <Empty
                 title="No bookings of your cars yet"
