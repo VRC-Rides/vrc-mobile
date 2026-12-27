@@ -14,7 +14,8 @@
     "export": "expo export --platform android --platform ios --output-dir dist",
     "test": "jest",
     "android:test-build": "node scripts/android-test-build.mjs test",
-    "android:dev-build": "node scripts/android-test-build.mjs dev"
+    "android:dev-build": "node scripts/android-test-build.mjs dev",
+    "android:staging-build": "node scripts/android-test-build.mjs staging"
   },
   "dependencies": {
     "@expo-google-fonts/archivo": "^0.4.2",
