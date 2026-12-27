@@ -21,7 +21,7 @@ beforeEach(() => {
   mockUser = { id: 1, email: "a@example.com", first_name: "Sam", last_name: "O", is_admin: false };
   mockTodo.mockReset().mockResolvedValue({ items: [] });
   mockMine.mockReset().mockResolvedValue([]);
-  jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  jest.spyOn(Linking, "openURL").mockImplementation(async () => undefined);
 });
 afterEach(() => jest.restoreAllMocks());
 

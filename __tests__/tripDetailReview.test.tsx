@@ -70,7 +70,7 @@ describe("pickup address on a confirmed trip", () => {
 
 describe("trip steps use the badge and website words", () => {
   test("a confirmed trip that has not started is at Pickup, Paid is done", () => {
-    const s = tripStages({ status: "confirmed", instant_book: false, start_at: hoursFromNow(24 * 11) });
+    const s = tripStages({ status: "confirmed", instant_book: false });
     expect(s.find((x) => x.state === "current")?.label).toBe("Pickup");
     expect(s.find((x) => x.label === "Paid")?.state).toBe("done");
   });
