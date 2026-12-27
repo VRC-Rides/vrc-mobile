@@ -163,7 +163,7 @@ export default function VehicleScreen(): React.JSX.Element {
             </Text>
           ) : null}
           <Text style={styles.rule}>
-            {car.drive_mode === "chauffeur_only" ? "Comes with the owner's driver." : "Self drive."} Renters must be {car.min_renter_age} or older.
+            {car.drive_mode === "chauffeur_only" ? "Comes with the owner's driver." : "Self-drive."} Renters must be {car.min_renter_age} or older.
           </Text>
           <Text style={styles.rule}>
             {car.instant_book ? "Instant booking." : "The owner reviews requests within 24 hours. You pay only after they accept."}
