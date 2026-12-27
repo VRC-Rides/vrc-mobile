@@ -78,7 +78,7 @@ export function nextStep(b: Booking, otherFirst: string, now: Date = new Date())
     case "confirmed":
       return new Date(b.start_at).getTime() <= now.getTime()
         ? { text: owner ? "Pickup time has come. Check in when you hand over the car." : "Pickup time has come. Check in when you collect the car.", kind: "none" }
-        : { text: `Pickup is ${pick}.${owner ? "" : " The pickup address is below once it is shared."}`, kind: "none" };
+        : { text: `Pickup is ${pick}.${owner ? "" : b.pickup?.address_line ? " The pickup address and notes are below." : " The pickup address is below once it is shared."}`, kind: "none" };
     case "in_progress":
       return { text: `On trip. Return is ${ret}. Check out when the car is back.`, kind: "none" };
     case "completed":
