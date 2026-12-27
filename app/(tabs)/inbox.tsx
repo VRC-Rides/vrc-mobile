@@ -87,7 +87,7 @@ function Conversations(): React.JSX.Element {
                 <Text style={styles.title}>{c.other_party?.first_name ?? "Conversation"}</Text>
                 <Text style={styles.meta}>{c.subject.title}</Text>
                 <Text style={styles.preview}>
-                  {c.last_message}
+                  {c.last_message && c.last_message_mine ? `You: ${c.last_message}` : c.last_message}
                 </Text>
               </View>
               <View style={styles.right}>

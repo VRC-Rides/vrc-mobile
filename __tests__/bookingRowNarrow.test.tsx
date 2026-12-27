@@ -24,3 +24,20 @@ test("the car name keeps a minimum width and the status wraps below when the row
   }
   expect(minWidth).toBeGreaterThan(100);
 });
+
+/** Every row has the same layout: badge and price sit under the car's details, whatever the badge says. */
+test("the badge and price are in the same place for a short and a long status", () => {
+  const where = (status: string, role: string): string => {
+    const { unmount } = render(<BookingRow b={{ ...booking, status, viewer_role: role } as unknown as Booking} onPress={jest.fn()} />);
+    const title = screen.getByText("1977 Studebaker Avanti");
+    const price = screen.getByText("$180");
+    let p = price.parent;
+    while (p && !p.findAll((n) => n === title).length) p = p.parent;
+    const inside = !!p && p !== screen.getByRole("button");
+    unmount();
+    return String(inside);
+  };
+  expect(where("requested", "renter")).toBe("true");
+  expect(where("completed", "renter")).toBe("true");
+  expect(where("requested", "renter")).toBe(where("completed", "renter"));
+});

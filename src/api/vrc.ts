@@ -503,6 +503,7 @@ export interface Conversation {
   other_party: { id: number; first_name: string } | null;
   unread_count: number;
   last_message: string;
+  last_message_mine?: boolean;
   last_message_at: string | null;
   blocked: boolean;
 }
