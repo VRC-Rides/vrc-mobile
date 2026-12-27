@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import TripScreen from "../app/booking/[id]";
 import { ChecksPanel } from "@/components/TripActions";
@@ -87,4 +88,12 @@ test("pickup instructions from the API (field name instructions) are shown", asy
   mockBooking = booking({ pickup: { address_line: "12 Main St", postal_code: "83702", instructions: "Gate code 4411" } });
   render(<TripScreen />);
   expect(await screen.findByText("Gate code 4411")).toBeTruthy();
+});
+
+test("the steps wrap in even columns, not one word alone on a line", async () => {
+  mockBooking = booking({ status: "requested" });
+  render(<TripScreen />);
+  const step = await screen.findByText("Requested");
+  const style = StyleSheet.flatten(step.props.style) as { width?: string; flexBasis?: string };
+  expect(style.width ?? style.flexBasis).toBe("25%");
 });

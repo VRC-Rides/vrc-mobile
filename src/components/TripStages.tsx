@@ -6,8 +6,9 @@ import { endedText, tripStages } from "@/lib/tripStages";
 import { fonts, makeStyles, palette } from "@/theme/tokens";
 
 const useStyles = makeStyles((t) => ({
-  wrap: { flexDirection: "row", flexWrap: "wrap", columnGap: t.spacing.md, rowGap: t.spacing.xs },
-  step: { ...t.typography.small, color: palette.textMuted },
+  wrap: { flexDirection: "row", flexWrap: "wrap", rowGap: t.spacing.xs },
+  // Four to a row, so seven steps make 4 + 3 in even columns instead of one word alone on a line.
+  step: { ...t.typography.small, color: palette.textMuted, width: "25%", paddingRight: t.spacing.sm },
   done: { color: palette.text },
   current: { color: palette.text, fontFamily: fonts.semibold, textDecorationLine: "underline" },
 }));
