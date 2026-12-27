@@ -24,7 +24,7 @@ function withinWindow(b: Pick<Booking, "end_at">, now = Date.now()): boolean {
 const STATUS = { open: "waiting for review", approved: "approved", rejected: "not approved" } as const;
 
 /** Private photos of a claim, loaded with the signed-in token. */
-function ClaimPhotos({ ids }: { ids: number[] }): JSX.Element | null {
+function ClaimPhotos({ ids }: { ids: number[] }): React.JSX.Element | null {
   const styles = useStyles();
   const [headers, setHeaders] = useState<Record<string, string> | null>(null);
   useEffect(() => {
@@ -49,7 +49,7 @@ function ClaimPhotos({ ids }: { ids: number[] }): JSX.Element | null {
   );
 }
 
-function ClaimCard({ claim, b, onMessage }: { claim: DamageClaim; b: Booking; onMessage: () => void }): JSX.Element {
+function ClaimCard({ claim, b, onMessage }: { claim: DamageClaim; b: Booking; onMessage: () => void }): React.JSX.Element {
   const ui = useUi();
   const owner = b.viewer_role === "owner";
   const cur = claim.currency || b.currency;
@@ -90,7 +90,7 @@ function ClaimCard({ claim, b, onMessage }: { claim: DamageClaim; b: Booking; on
   );
 }
 
-function ClaimForm({ b, onSent, onCancel }: { b: Booking; onSent: () => void; onCancel: () => void }): JSX.Element {
+function ClaimForm({ b, onSent, onCancel }: { b: Booking; onSent: () => void; onCancel: () => void }): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const form = useForm({ amount_requested: "amount" });
@@ -174,7 +174,7 @@ function ClaimForm({ b, onSent, onCancel }: { b: Booking; onSent: () => void; on
 }
 
 /** Damage claim on a trip: the owner reports it, both sides see it. Loads its own claims. */
-export function DamageClaimSection({ b, onMessage }: { b: Booking; onMessage: () => void }): JSX.Element | null {
+export function DamageClaimSection({ b, onMessage }: { b: Booking; onMessage: () => void }): React.JSX.Element | null {
   const { data, reload } = useLoad<DamageClaim[]>(async () => {
     try {
       return rows(await damageClaims.list()).filter((c) => c.booking === b.id);

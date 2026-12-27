@@ -11,7 +11,7 @@ import { newSavedSearch } from "@/lib/savedSearch";
 import { makeStyles } from "@/theme/tokens";
 
 /** "Save this search" under the results. Signed out, it goes to login and comes back to the same results. */
-export function SaveSearchButton({ filters }: { filters: Filters }): JSX.Element {
+export function SaveSearchButton({ filters }: { filters: Filters }): React.JSX.Element {
   const styles = useStyles();
   const router = useRouter();
   const { user } = useAuth();

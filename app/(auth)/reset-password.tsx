@@ -12,7 +12,7 @@ import { useForm } from "@/hooks/useForm";
 import { makeStyles, palette } from "@/theme/tokens";
 
 /** Opened from the emailed link (vrcrides://reset-password?uid=..&token=..): choose a new password. */
-export default function ResetPasswordScreen(): JSX.Element {
+export default function ResetPasswordScreen(): React.JSX.Element {
   const styles = useStyles();
   const router = useRouter();
   const { uid, token } = useLocalSearchParams<{ uid?: string; token?: string }>();

@@ -12,7 +12,7 @@ import { filtersFromSaved, savedSummary } from "@/lib/savedSearch";
 import { makeStyles, palette } from "@/theme/tokens";
 
 /** The searches this person saved, each with its alerts switch. Alerts themselves are sent by the server. */
-export default function SavedSearchesScreen(): JSX.Element {
+export default function SavedSearchesScreen(): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const router = useRouter();
