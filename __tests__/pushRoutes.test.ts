@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+
 import { safeNotificationPath } from "@/lib/push";
 
 jest.mock("expo-notifications", () => ({ setNotificationHandler: jest.fn() }));
@@ -19,8 +22,6 @@ test("anything that is not an app path is ignored", () => {
 });
 
 // Every route the server puts in a push (PUSH_EVENTS in vrc-backend/notifications/push.py) must be a screen of the app.
-import { existsSync } from "node:fs";
-import path from "node:path";
 
 const SERVER_ROUTES = ["/booking/12", "/messages/7", "/listing/5", "/saved-searches"];
 
