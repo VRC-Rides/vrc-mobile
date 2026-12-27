@@ -318,7 +318,7 @@ export default function ExploreScreen(): React.JSX.Element {
               {moreFailed ? <Text style={styles.moreError}>We couldn’t load more cars. Try again.</Text> : null}
               <Button label="Show more" variant="secondary" onPress={() => void showMore()} loading={loadingMore} />
             </View>
-          ) : null
+          ) : undefined
         }
         renderItem={({ item }) => (
           <View style={[styles.cell, cols === 1 ? styles.pad : null]}>
