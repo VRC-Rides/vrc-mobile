@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
 import { cars, type Vehicle } from "@/api/vrc";
 import { BottomBar, StackHeader } from "@/components/Chrome";
@@ -30,6 +30,8 @@ const useStyles = makeStyles((t) => ({
     marginVertical: t.px(1),
   },
   fact: { flexGrow: 1, flexBasis: t.px(6) },
+  // At large text a label like "Transmission" is wider than the column, so each fact takes the full line.
+  factBig: { flexBasis: "100%" },
   factLabel: { ...t.typography.small, color: palette.textMuted },
   factValue: { ...t.typography.bodyStrong, color: palette.text },
   body: { ...t.typography.body, color: palette.text },
@@ -48,7 +50,7 @@ const useStyles = makeStyles((t) => ({
 function Fact({ label, value }: { label: string; value: string }): React.JSX.Element {
   const styles = useStyles();
   return (
-    <View style={styles.fact}>
+    <View style={[styles.fact, useWindowDimensions().fontScale > 1.4 ? styles.factBig : null]}>
       <Text style={styles.factLabel}>{label}</Text>
       <Text style={styles.factValue}>{value}</Text>
     </View>

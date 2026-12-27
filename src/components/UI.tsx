@@ -35,7 +35,7 @@ const useStyles = makeStyles((t) => ({
   line: { flexDirection: "row", alignItems: "flex-start", columnGap: t.spacing.md },
   lineLabel: { flexShrink: 0, maxWidth: "62%" },
   lineValue: { flexShrink: 1, marginLeft: "auto", textAlign: "right" },
-  segmented: { flexDirection: "row", gap: t.spacing.lg },
+  segmented: { flexDirection: "row", flexWrap: "wrap", columnGap: t.spacing.lg },
   segment: {
     minHeight: t.control,
     justifyContent: "center",
