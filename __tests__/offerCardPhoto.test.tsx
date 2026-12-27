@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 
 import { OfferCard } from "@/components/OfferCard";
 import { resetRouter, router } from "../test-utils/routerMock";
@@ -31,4 +31,14 @@ test("the counter-offer box has a dollar prefix and an example", async () => {
   render(<OfferCard o={mine} onChange={jest.fn()} />);
   expect(await screen.findByPlaceholderText("e.g. 14,200")).toBeTruthy();
   expect(screen.getByText("$")).toBeTruthy();
+});
+
+test("the currency hint sits under the counter row, so the Counter button lines up with the box", async () => {
+  const mine = { ...(offer as object), can_respond: true, viewer_party: "seller", made_by: "buyer" } as never;
+  render(<OfferCard o={mine} onChange={jest.fn()} />);
+  const hint = await screen.findByText("In US dollars.");
+  // The nearest wrapper holding the hint and the box also holds the Counter button: the hint is not inside the box's own column.
+  let p = hint.parent;
+  while (p && !within(p).queryByPlaceholderText("e.g. 14,200")) p = p.parent;
+  expect(p && within(p).queryByRole("button", { name: "Counter" })).toBeTruthy();
 });

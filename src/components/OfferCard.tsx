@@ -98,7 +98,6 @@ export function OfferCard({ o, onChange }: { o: Offer; onChange: () => void }): 
                 label="Counter-offer"
                 prefix={currencyPrefix(o.currency)}
                 placeholder={exampleAmount(o.amount)}
-                helper={o.currency === "CAD" ? "In Canadian dollars." : "In US dollars."}
                 value={counter}
                 onChangeText={setCounter}
                 keyboardType="decimal-pad"
@@ -106,6 +105,7 @@ export function OfferCard({ o, onChange }: { o: Offer; onChange: () => void }): 
             </View>
             <Button label="Counter" variant="secondary" onPress={sendCounter} />
           </View>
+          <Text style={ui.muted}>{o.currency === "CAD" ? "In Canadian dollars." : "In US dollars."}</Text>
           <Button label="Decline" variant="ghost" onPress={() => act(() => market.respond(o.id, "decline"))} />
         </>
       ) : null}

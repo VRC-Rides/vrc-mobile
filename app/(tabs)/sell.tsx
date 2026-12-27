@@ -25,7 +25,7 @@ const useStyles = makeStyles((t) => ({
   h2: { ...t.typography.h2, color: palette.text },
   soft: { ...t.typography.body, color: palette.textMuted, marginTop: t.px(0.3), marginBottom: t.px(0.9) },
   stacked: { borderTopWidth: 1, borderTopColor: palette.border, paddingTop: t.px(1.4) },
-  sectionHead: { ...t.typography.h2, color: palette.text, paddingHorizontal: t.gutter, paddingTop: t.px(1.1) },
+  sectionHead: { ...t.typography.h2, color: palette.text, paddingHorizontal: t.gutter, paddingTop: t.px(1.1), paddingBottom: t.spacing.sm },
   list: { paddingHorizontal: t.gutter },
   offers: { paddingHorizontal: t.gutter, gap: t.spacing.md },
   choices: { flexDirection: "row", flexWrap: "wrap", columnGap: t.px(2), rowGap: t.px(1.4) },
