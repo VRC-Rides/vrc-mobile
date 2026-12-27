@@ -8,14 +8,16 @@ import { makeStyles, palette } from "@/theme/tokens";
 const useStyles = makeStyles((t) => ({
   row: {
     flexDirection: "row",
+    // On a small phone or at large text the status and amount drop below the name instead of squeezing it.
+    flexWrap: "wrap",
     gap: t.spacing.md,
     paddingVertical: t.px(1),
     borderBottomWidth: 1,
     borderBottomColor: palette.border,
   },
   photo: { width: t.px(6), height: t.px(4.5), borderRadius: t.radius.md, backgroundColor: palette.border },
-  flex: { flex: 1, gap: t.px(0.1) },
-  right: { alignItems: "flex-end", gap: t.spacing.xs },
+  flex: { flex: 1, minWidth: t.px(8), gap: t.px(0.1) },
+  right: { alignItems: "flex-end", gap: t.spacing.xs, marginLeft: "auto" },
   title: { ...t.typography.h3, color: palette.text },
   meta: { ...t.typography.small, color: palette.textMuted },
   amount: { ...t.typography.bodyStrong, color: palette.text },
