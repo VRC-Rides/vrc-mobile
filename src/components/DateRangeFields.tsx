@@ -43,7 +43,7 @@ export function DateRangeFields({ start, end, onChange, carId, startLabel = "Pic
         accessibilityLabel={`${label}: ${value ? shortDay(value) : "not chosen"}`}
         style={({ pressed }) => [styles.box, pressed ? styles.pressed : null]}
       >
-        <Text style={[styles.value, value ? null : styles.placeholder]} numberOfLines={1}>
+        <Text style={[styles.value, value ? null : styles.placeholder]}>
           {value ? shortDay(value) : "Add date"}
         </Text>
       </Pressable>

@@ -46,7 +46,7 @@ export function PhotoViewer({ visible, photos, start = 0, title, price, onViewCa
       <View style={[styles.root, { paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, t.spacing.md) }]}>
         <View style={styles.head}>
           <View style={styles.headText}>
-            <Text style={styles.title} numberOfLines={1}>
+            <Text style={styles.title}>
               {title}
             </Text>
             {price ? <Text style={styles.price}>{price}</Text> : null}

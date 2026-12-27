@@ -81,7 +81,7 @@ function SelectField({ label, value, placeholder, onPress }: { label: string; va
         accessibilityLabel={`${label}: ${value || placeholder}`}
         style={({ pressed }) => [styles.box, pressed ? styles.boxPressed : null]}
       >
-        <Text style={[styles.value, value ? null : styles.placeholder]} numberOfLines={1}>
+        <Text style={[styles.value, value ? null : styles.placeholder]}>
           {value || placeholder}
         </Text>
         <Ionicons name="chevron-down-outline" size={t.iconSmall} color={palette.text} />

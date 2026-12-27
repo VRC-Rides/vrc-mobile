@@ -71,7 +71,7 @@ export function StackHeader({ title, canGoBack }: { title?: string; canGoBack: b
           <Ionicons name="chevron-back-outline" size={t.icon} color={palette.text} />
         </Pressable>
       ) : null}
-      <Text style={[styles.stackTitle, canGoBack ? null : { paddingLeft: t.px(0.75) }]} numberOfLines={2} accessibilityRole="header">
+      <Text style={[styles.stackTitle, canGoBack ? null : { paddingLeft: t.px(0.75) }]} accessibilityRole="header">
         {title}
       </Text>
     </View>

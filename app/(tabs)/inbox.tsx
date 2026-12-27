@@ -86,7 +86,7 @@ function Conversations(): React.JSX.Element {
               <View style={styles.flex}>
                 <Text style={styles.title}>{c.other_party?.first_name ?? "Conversation"}</Text>
                 <Text style={styles.meta}>{c.subject.title}</Text>
-                <Text style={styles.preview} numberOfLines={1}>
+                <Text style={styles.preview}>
                   {c.last_message}
                 </Text>
               </View>

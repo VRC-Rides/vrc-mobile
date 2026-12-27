@@ -145,7 +145,7 @@ export default function BookingScreen(): React.JSX.Element {
         <Card>
           <Text style={ui.h3}>Messages</Text>
           {thread.last_message ? (
-            <Text style={ui.body} numberOfLines={2}>
+            <Text style={ui.body}>
               {thread.last_message}
             </Text>
           ) : (

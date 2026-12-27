@@ -189,7 +189,7 @@ export default function ExploreScreen(): React.JSX.Element {
       >
         <View style={styles.searchText}>
           <Text style={styles.searchLabel}>{filters.mode === "rent" ? "Rent a classic" : "Buy a classic"}</Text>
-          <Text style={styles.searchValue} numberOfLines={1}>
+          <Text style={styles.searchValue}>
             {filterSummary(filters, makeLabel, qLabel)}
           </Text>
         </View>
@@ -211,7 +211,7 @@ export default function ExploreScreen(): React.JSX.Element {
           accessibilityRole="button"
           accessibilityLabel={`Sort, ${sortLabel(filters.sort)}`}
         >
-          <Text style={styles.toolText} numberOfLines={1}>
+          <Text style={styles.toolText}>
             Sort
           </Text>
           <Ionicons name="chevron-down-outline" size={t.iconSmall} color={palette.text} />
