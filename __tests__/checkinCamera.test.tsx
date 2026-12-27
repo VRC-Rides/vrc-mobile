@@ -36,3 +36,11 @@ test("check-in photos can be taken with the camera as well as chosen from the li
   fireEvent.press(screen.getByRole("button", { name: "Check in" }));
   await waitFor(() => expect(mockAdd).toHaveBeenCalledTimes(1));
 });
+
+test("the check-out form starts empty after a check-in, not with the check-in reading", async () => {
+  const { rerender } = render(<ChecksPanel b={booking} onDone={jest.fn()} />);
+  fireEvent.changeText(await screen.findByLabelText("Odometer reading"), "1200");
+  rerender(<ChecksPanel b={{ id: 9, status: "in_progress", viewer_role: "renter" } as never} onDone={jest.fn()} />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Check out" })).toBeTruthy());
+  expect(screen.getByLabelText("Odometer reading").props.value).toBe("");
+});

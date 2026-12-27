@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 
 import { bookings, type Booking, type CancelPreview, type Review, type TripCheck } from "@/api/vrc";
@@ -82,6 +82,14 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
   const action = useAction();
   const party = b.viewer_role === "owner" ? "owner" : "renter";
   const mine = checks?.find((c) => c.kind === kind && c.party === party);
+
+  // A new form (check-in done, now check-out) starts empty, not with the last reading.
+  useEffect(() => {
+    setOdometer("");
+    setFuel(100);
+    setNotes("");
+    setPhotos([]);
+  }, [kind]);
 
   if (!kind && !checks?.length) return null;
 
