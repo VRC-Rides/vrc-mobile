@@ -14,7 +14,7 @@ import { TextField } from "@/components/TextField";
 import { ErrorText, Loading, Notice, Title, useUi } from "@/components/UI";
 import { useForm } from "@/hooks/useForm";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { POLICY_TEXT, addDays, isoDay, money } from "@/lib/format";
+import { POLICY_TEXT, addDays, isoDay, money, zoneName } from "@/lib/format";
 import { makeStyles, palette } from "@/theme/tokens";
 
 const useStyles = makeStyles((t) => ({
@@ -124,7 +124,7 @@ export default function BookingDatesScreen(): React.JSX.Element {
     >
       <Title>{title}</Title>
       <Text style={ui.muted}>
-        {car.city}, {car.state}. Dates are in the car&apos;s local time ({car.timezone}).
+        {car.city}, {car.state}. Dates are in the car&apos;s local time ({zoneName(car.timezone)}).
       </Text>
       <Field form={form} name="dates">
         <DateRangeFields

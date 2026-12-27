@@ -89,6 +89,13 @@ export function shortDay(day: string): string {
   return m && d ? `${MONTHS[m - 1]} ${d}` : "";
 }
 
+/** A day for the date boxes: "Mar 4", with the year ("Mar 4, 2027") when it is not this year. */
+export function boxDay(day: string, now: Date = new Date()): string {
+  const short = shortDay(day);
+  const year = Number(day.split("-")[0]);
+  return short && year && year !== now.getFullYear() ? `${short}, ${year}` : short;
+}
+
 export function shortRange(start: string, end: string): string {
   if (start && end) return `${shortDay(start)} – ${shortDay(end)}`;
   return start ? shortDay(start) : "";

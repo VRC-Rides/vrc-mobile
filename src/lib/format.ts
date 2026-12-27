@@ -29,6 +29,25 @@ export function localDate(
   }).format(new Date(iso));
 }
 
+const ZONES: Record<string, string> = {
+  "America/Los_Angeles": "Pacific time", "America/Vancouver": "Pacific time", "America/Tijuana": "Pacific time",
+  "America/Denver": "Mountain time", "America/Boise": "Mountain time", "America/Edmonton": "Mountain time",
+  "America/Phoenix": "Arizona time",
+  "America/Chicago": "Central time", "America/Winnipeg": "Central time", "America/Regina": "Central time",
+  "America/New_York": "Eastern time", "America/Detroit": "Eastern time", "America/Toronto": "Eastern time",
+  "America/Halifax": "Atlantic time", "America/St_Johns": "Newfoundland time",
+  "America/Anchorage": "Alaska time", "Pacific/Honolulu": "Hawaii time",
+};
+
+/** "America/Los_Angeles" as "Pacific time". An unknown zone is shown as its city ("Oslo time"). */
+export function zoneName(zone: string | null | undefined): string {
+  if (!zone) return "";
+  const known = ZONES[zone];
+  if (known) return known;
+  const city = (zone.split("/").pop() ?? zone).replace(/_/g, " ");
+  return `${city} time`;
+}
+
 /** A calendar day (YYYY-MM-DD) as "Dec 30, 2026", the same style as every other date in the app. */
 export function dayLabel(day: string): string {
   return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });

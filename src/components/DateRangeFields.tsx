@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { cars, type BusyRange } from "@/api/vrc";
 import { RangeCalendar } from "@/components/RangeCalendar";
-import { shortDay } from "@/lib/filters";
+import { boxDay } from "@/lib/filters";
 import { makeStyles, palette } from "@/theme/tokens";
 
 interface Props {
@@ -40,11 +40,11 @@ export function DateRangeFields({ start, end, onChange, carId, startLabel = "Pic
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${value ? shortDay(value) : "not chosen"}`}
+        accessibilityLabel={`${label}: ${value ? boxDay(value) : "not chosen"}`}
         style={({ pressed }) => [styles.box, pressed ? styles.pressed : null]}
       >
         <Text style={[styles.value, value ? null : styles.placeholder]}>
-          {value ? shortDay(value) : "Add date"}
+          {value ? boxDay(value) : "Add date"}
         </Text>
       </Pressable>
     </View>

@@ -9,7 +9,7 @@ import { DetailShell, DetailSkeleton } from "@/components/DetailShell";
 import { ErrorState } from "@/components/ErrorState";
 import { useLoad } from "@/hooks/useLoad";
 import { useSaved } from "@/hooks/useSaved";
-import { POLICY_TEXT, money } from "@/lib/format";
+import { POLICY_TEXT, money, zoneName } from "@/lib/format";
 import { fullPhotos, sizedPhotos } from "@/lib/photos";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
@@ -168,7 +168,7 @@ export default function VehicleScreen(): React.JSX.Element {
           <Text style={styles.rule}>
             {car.instant_book ? "Instant booking." : "The owner reviews requests within 24 hours. You pay only after they accept."}
           </Text>
-          <Text style={styles.rule}>Pickup and return times are in the car&apos;s local time ({car.timezone}).</Text>
+          <Text style={styles.rule}>Pickup and return times are in the car&apos;s local time ({zoneName(car.timezone)}).</Text>
         </View>
       ) : null}
 
