@@ -121,7 +121,7 @@ interface Props {
   onSaved: (l: OwnerSaleListing) => void;
 }
 
-export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): JSX.Element {
+export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const [d, setD] = useState<SaleDraft>(initial);

@@ -17,7 +17,7 @@ interface Props {
 }
 
 /** Two bordered fields side by side, Pickup and Return; both open the same calendar sheet. */
-export function DateRangeFields({ start, end, onChange, carId, startLabel = "Pickup date", endLabel = "Return date" }: Props): JSX.Element {
+export function DateRangeFields({ start, end, onChange, carId, startLabel = "Pickup date", endLabel = "Return date" }: Props): React.JSX.Element {
   const styles = useStyles();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<BusyRange[]>([]);
@@ -34,7 +34,7 @@ export function DateRangeFields({ start, end, onChange, carId, startLabel = "Pic
     };
   }, [carId]);
 
-  const field = (label: string, value: string): JSX.Element => (
+  const field = (label: string, value: string): React.JSX.Element => (
     <View style={styles.cell}>
       <Text style={styles.label}>{label}</Text>
       <Pressable

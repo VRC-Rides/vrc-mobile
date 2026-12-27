@@ -5,7 +5,7 @@ import { EMPTY_SALE, SaleForm } from "@/components/SaleForm";
 import { Notice } from "@/components/UI";
 
 /** Saved as a draft first; photos, paperwork and publishing are on the next screen. */
-export default function NewSaleScreen(): JSX.Element {
+export default function NewSaleScreen(): React.JSX.Element {
   const router = useRouter();
   return (
     <Screen scroll>

@@ -15,7 +15,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /** Offers I made on cars for sale. Offers I received are under Sell. */
-export default function OffersScreen(): JSX.Element {
+export default function OffersScreen(): React.JSX.Element {
   const styles = useStyles();
   const router = useRouter();
   const { data, loading, error, reload } = useLoad<Offer[]>(async () => rows(await market.myOffers("buyer")));

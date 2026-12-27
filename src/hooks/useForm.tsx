@@ -1,21 +1,21 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type RefObject } from "react";
-import type { ScrollView, TextInput, View } from "react-native";
 
 import { errorMessage } from "@/api/vrc";
+import type { ScrollViewRef, TextInputRef, ViewRef } from "@/lib/refTypes";
 
 /** Field name to message, in the order the fields appear on the screen. */
 export type FieldErrors = Record<string, string>;
 
 /** Lets a form scroll its scrolling screen to a field (provided by Screen). */
 export interface ScrollTarget {
-  scrollRef: RefObject<ScrollView | null>;
-  contentRef: RefObject<View | null>;
+  scrollRef: RefObject<ScrollViewRef | null>;
+  contentRef: RefObject<ViewRef | null>;
 }
 export const ScrollContext = createContext<ScrollTarget | null>(null);
 
 interface Registered {
-  view: View | null;
-  input: TextInput | null;
+  view: ViewRef | null;
+  input: TextInputRef | null;
 }
 
 export interface FormApi {
@@ -28,7 +28,7 @@ export interface FormApi {
   fail: (err: unknown, alias?: Record<string, string>) => void;
   clear: (name: string) => void;
   reset: () => void;
-  register: (name: string, view: View | null, input?: TextInput | null) => void;
+  register: (name: string, view: ViewRef | null, input?: TextInputRef | null) => void;
 }
 
 /** Field-level errors for a form: shown under each field, with a jump to the first one. */
@@ -42,7 +42,7 @@ export function useForm(apiNames: Record<string, string> = {}): FormApi {
   const aliasRef = useRef(apiNames);
   aliasRef.current = apiNames;
 
-  const register = useCallback((name: string, view: View | null, input?: TextInput | null) => {
+  const register = useCallback((name: string, view: ViewRef | null, input?: TextInputRef | null) => {
     if (!view) {
       fields.current.delete(name);
       return;

@@ -41,7 +41,7 @@ function when(e: CalendarEntry): string {
 }
 
 /** Bookings and blocked days of the owner's cars in one month view. Pass carId to fix the car; otherwise pick one. */
-export function OwnerCalendar({ carId }: { carId?: number }): JSX.Element {
+export function OwnerCalendar({ carId }: { carId?: number }): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const t = useTokens();

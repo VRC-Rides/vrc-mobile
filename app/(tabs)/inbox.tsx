@@ -37,7 +37,7 @@ const useStyles = makeStyles((t) => ({
   },
 }));
 
-export default function InboxScreen(): JSX.Element {
+export default function InboxScreen(): React.JSX.Element {
   const styles = useStyles();
   const { user } = useAuth();
   if (!user) {
@@ -51,7 +51,7 @@ export default function InboxScreen(): JSX.Element {
   return <Conversations />;
 }
 
-function Conversations(): JSX.Element {
+function Conversations(): React.JSX.Element {
   const styles = useStyles();
   const router = useRouter();
   const { data, loading, error, reload } = useLoad<Conversation[]>(async () => rows(await inbox.list()));

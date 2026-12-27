@@ -19,7 +19,7 @@ interface Props {
 }
 
 /** Full-screen photos over whatever is behind (the list stays mounted, so closing returns to the same place). */
-export function PhotoViewer({ visible, photos, start = 0, title, price, onViewCar, onClose }: Props): JSX.Element {
+export function PhotoViewer({ visible, photos, start = 0, title, price, onViewCar, onClose }: Props): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const insets = useSafeAreaInsets();

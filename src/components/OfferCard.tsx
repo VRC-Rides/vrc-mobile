@@ -17,7 +17,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /** One offer, with the actions that apply to the viewer (accept, counter, decline, withdraw). */
-export function OfferCard({ o, onChange }: { o: Offer; onChange: () => void }): JSX.Element {
+export function OfferCard({ o, onChange }: { o: Offer; onChange: () => void }): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const [counter, setCounter] = useState("");

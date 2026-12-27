@@ -11,7 +11,7 @@ import { useAction } from "@/hooks/useLoad";
 import { buildForm, type PickedFile } from "@/lib/upload";
 
 /** A renter's own proof of insurance for one booking (camera, photo or PDF). */
-export function InsuranceProofForm({ bookingId, onDone }: { bookingId: number; onDone: () => void }): JSX.Element {
+export function InsuranceProofForm({ bookingId, onDone }: { bookingId: number; onDone: () => void }): React.JSX.Element {
   const [provider, setProvider] = useState("");
   const [policy, setPolicy] = useState("");
   const [file, setFile] = useState<PickedFile | null>(null);

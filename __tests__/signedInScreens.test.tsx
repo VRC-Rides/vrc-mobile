@@ -239,6 +239,8 @@ describe("photo order", () => {
     fireEvent.press(screen.getByRole("button", { name: "Move photo 3 earlier" }));
     await waitFor(() => expect(mockReorder).toHaveBeenCalledWith([12, 15, 9]));
     expect(onChange).toHaveBeenCalled();
+    // the move buttons stay off until the first save has finished
+    await waitFor(() => expect(screen.getByRole("button", { name: "Move photo 1 later" }).props.accessibilityState?.disabled).toBeFalsy());
     fireEvent.press(screen.getByRole("button", { name: "Move photo 1 later" }));
     await waitFor(() => expect(mockReorder).toHaveBeenLastCalledWith([9, 12, 15]));
   });
@@ -275,7 +277,7 @@ describe("owner calendar", () => {
     expect(mockOwnerCal).toHaveBeenCalledWith("2027-02-01", "2027-07-30");
     fireEvent.press(screen.getByRole("button", { name: "Go to that month" }));
     await waitFor(() => expect(mockOwnerCal).toHaveBeenCalledWith("2027-03-01", "2027-03-31"));
-    await act(async () => jest.useRealTimers());
+    await act(async () => { jest.useRealTimers(); });
   });
 
   test("past days are pale and the month arrows are icons, not text", async () => {
@@ -293,7 +295,7 @@ describe("owner calendar", () => {
     expect(screen.queryByText(">")).toBeNull();
     expect(screen.UNSAFE_getAllByProps({ name: "chevron-back-outline" }).length).toBeGreaterThan(0);
     expect(screen.UNSAFE_getAllByProps({ name: "chevron-forward-outline" }).length).toBeGreaterThan(0);
-    await act(async () => jest.useRealTimers());
+    await act(async () => { jest.useRealTimers(); });
   });
 
   test("the screen lists bookings and blocks for the car and keys only what appears", async () => {
@@ -309,7 +311,7 @@ describe("owner calendar", () => {
     expect(mockOwnerCal).toHaveBeenCalledWith("2027-01-01", "2027-01-31");
     fireEvent.press(screen.getByRole("button", { name: "See trip" }));
     expect(router.push).toHaveBeenCalledWith({ pathname: "/booking/[id]", params: { id: "41" } });
-    await act(async () => jest.useRealTimers());
+    await act(async () => { jest.useRealTimers(); });
   });
 });
 

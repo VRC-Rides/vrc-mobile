@@ -14,7 +14,7 @@ export function NoMatch({ summary, filters, onFilters, onOpen }: {
   filters: Filters;
   onFilters: (f: Filters) => void;
   onOpen: (item: Vehicle | SaleListing) => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const styles = useStyles();
   const help = summary.help;
   const unit = summary.unit ?? "mi";

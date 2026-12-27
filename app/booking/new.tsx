@@ -23,7 +23,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /** The dates and full price step. Logging in is asked only when the renter sends the booking. */
-export default function BookingDatesScreen(): JSX.Element {
+export default function BookingDatesScreen(): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const router = useRouter();

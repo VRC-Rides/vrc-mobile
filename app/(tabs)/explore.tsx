@@ -94,7 +94,7 @@ function pageTotal(page: Page, shown: number): number {
 }
 
 /** Results: search summary, filter and sort buttons, removable tags, then photo cards. The full search opens from the summary box. */
-export default function ExploreScreen(): JSX.Element {
+export default function ExploreScreen(): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const router = useRouter();
@@ -320,7 +320,7 @@ export default function ExploreScreen(): JSX.Element {
               {moreFailed ? <Text style={styles.moreError}>We couldn’t load more cars. Try again.</Text> : null}
               <Button label="Show more" variant="secondary" onPress={() => void showMore()} loading={loadingMore} />
             </View>
-          ) : null
+          ) : undefined
         }
         renderItem={({ item }) => (
           <View style={[styles.cell, cols === 1 ? styles.pad : null]}>

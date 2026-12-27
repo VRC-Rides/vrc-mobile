@@ -3,6 +3,7 @@ import { Text, TextInput, View, type TextInputProps } from "react-native";
 
 import type { FormApi } from "@/hooks/useForm";
 import { makeStyles, palette } from "@/theme/tokens";
+import type { TextInputRef } from "@/lib/refTypes";
 
 interface TextFieldProps extends TextInputProps {
   label: string;
@@ -23,10 +24,10 @@ export function TextField({
   onFocus,
   onBlur,
   ...inputProps
-}: TextFieldProps): JSX.Element {
+}: TextFieldProps): React.JSX.Element {
   const styles = useStyles();
   const [focused, setFocused] = useState(false);
-  const input = useRef<TextInput>(null);
+  const input = useRef<TextInputRef>(null);
   const error = errorProp ?? (form && name ? form.errors[name] : null);
   return (
     <View style={styles.wrap} collapsable={false} ref={form && name ? (v) => form.register(name, v, input.current) : undefined}>

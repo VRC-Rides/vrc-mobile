@@ -38,7 +38,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /** Trips I'm taking, and bookings of my own cars (requests to accept, upcoming trips). */
-export default function TripsScreen(): JSX.Element {
+export default function TripsScreen(): React.JSX.Element {
   const styles = useStyles();
   const { user } = useAuth();
   if (!user) {
@@ -52,7 +52,7 @@ export default function TripsScreen(): JSX.Element {
   return <TripsList />;
 }
 
-function TripsList(): JSX.Element {
+function TripsList(): React.JSX.Element {
   const styles = useStyles();
   const router = useRouter();
   const [side, setSide] = useState<Side>("renter");

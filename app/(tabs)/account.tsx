@@ -32,7 +32,7 @@ function statusText(r: ReviewRecord | null | undefined, none: string): string {
 }
 
 /** Log in or create an account, or: the person's name and the places they manage things. */
-export default function AccountTab(): JSX.Element {
+export default function AccountTab(): React.JSX.Element {
   const styles = useStyles();
   const { user } = useAuth();
   return (
@@ -43,7 +43,7 @@ export default function AccountTab(): JSX.Element {
   );
 }
 
-function SignedOut(): JSX.Element {
+function SignedOut(): React.JSX.Element {
   const styles = useStyles();
   const router = useRouter();
   return (
@@ -65,7 +65,7 @@ function SignedOut(): JSX.Element {
   );
 }
 
-function SignedIn(): JSX.Element {
+function SignedIn(): React.JSX.Element {
   const styles = useStyles();
   const router = useRouter();
   const { user, logout } = useAuth();

@@ -18,7 +18,7 @@ export function Sheet({ visible, title, onClose, footer, children, scroll = true
   footer?: ReactNode;
   children: ReactNode;
   scroll?: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const t = useTokens();
@@ -66,7 +66,7 @@ export function PickerSheet({ visible, title, placeholder, options, selected, an
   suggest?: (typed: string) => Promise<PickOption[]>;
   onPick: (value: string) => void;
   onClose: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const styles = useStyles();
   const [text, setText] = useState("");
   useEffect(() => {
@@ -159,7 +159,7 @@ const SORTS = [
 ];
 export const sortLabel = (v: string): string => SORTS.find((s) => s.value === (v === "newest" ? "" : v))?.label ?? "Newest";
 
-export function SortSheet({ visible, value, onPick, onClose }: { visible: boolean; value: string; onPick: (v: string) => void; onClose: () => void }): JSX.Element {
+export function SortSheet({ visible, value, onPick, onClose }: { visible: boolean; value: string; onPick: (v: string) => void; onClose: () => void }): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   return (
@@ -187,7 +187,7 @@ export function FilterSheet({ visible, filters, unit, onApply, onClose }: {
   unit: "mi" | "km";
   onApply: (f: Filters) => void;
   onClose: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const styles = useStyles();
   const [draft, setDraft] = useState<Filters>(filters);
   const [total, setTotal] = useState<number | null>(null);
@@ -226,7 +226,7 @@ export function FilterSheet({ visible, filters, unit, onApply, onClose }: {
   const label = total === null ? "Show cars" : `Show ${total} ${total === 1 ? "car" : "cars"}`;
   const numeric = (v: string): string => v.replace(/[^0-9]/g, "");
 
-  const pair = (a: { label: string; value: string; on: (v: string) => void }, b: { label: string; value: string; on: (v: string) => void }): JSX.Element => (
+  const pair = (a: { label: string; value: string; on: (v: string) => void }, b: { label: string; value: string; on: (v: string) => void }): React.JSX.Element => (
     <View style={styles.pair}>
       {[a, b].map((x) => (
         <View key={x.label} style={styles.pairCell}>

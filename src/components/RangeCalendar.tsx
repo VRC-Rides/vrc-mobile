@@ -40,7 +40,7 @@ function daysBetween(a: string, b: string): number {
 }
 
 /** Pickup then return, on scrolling months in a full-width sheet with a fixed bottom row. */
-export function RangeCalendar({ visible, start, end, onDone, onClose, busy = [], today: todayProp, title = "Choose dates" }: Props): JSX.Element {
+export function RangeCalendar({ visible, start, end, onDone, onClose, busy = [], today: todayProp, title = "Choose dates" }: Props): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const insets = useSafeAreaInsets();

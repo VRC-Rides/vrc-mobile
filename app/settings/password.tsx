@@ -10,7 +10,7 @@ import { ErrorText, Notice, useUi } from "@/components/UI";
 import { useForm } from "@/hooks/useForm";
 import { useAction } from "@/hooks/useLoad";
 
-export default function ChangePasswordScreen(): JSX.Element {
+export default function ChangePasswordScreen(): React.JSX.Element {
   const ui = useUi();
   const router = useRouter();
   const [current, setCurrent] = useState("");

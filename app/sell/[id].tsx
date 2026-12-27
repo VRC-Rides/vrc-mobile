@@ -25,7 +25,7 @@ const KINDS = [
 ] as const;
 
 /** Edit a sale listing: details, photos, private paperwork, and publish / withdraw / mark sold. */
-export default function EditSaleScreen(): JSX.Element {
+export default function EditSaleScreen(): React.JSX.Element {
   const ui = useUi();
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string; tab?: string }>();

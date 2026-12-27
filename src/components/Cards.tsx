@@ -31,7 +31,7 @@ interface CardProps {
   onOpen: () => void;
 }
 
-function Heart({ target, label }: { target: CardProps["target"]; label: string }): JSX.Element {
+function Heart({ target, label }: { target: CardProps["target"]; label: string }): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const fav = useSaved(target);
@@ -49,7 +49,7 @@ function Heart({ target, label }: { target: CardProps["target"]; label: string }
 }
 
 /** Photos you can step through, then name, price, place and facts. The photo opens the viewer; the text opens the car. */
-function Card({ title, price, priceUnit, where, facts, photos, full, target, badge, onOpen }: CardProps): JSX.Element {
+function Card({ title, price, priceUnit, where, facts, photos, full, target, badge, onOpen }: CardProps): React.JSX.Element {
   const styles = useStyles();
   const [viewer, setViewer] = useState<number | null>(null);
   return (
@@ -90,7 +90,7 @@ function Card({ title, price, priceUnit, where, facts, photos, full, target, bad
 
 const cap = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 
-export function CarCard({ car, place, unit, onPress }: { car: Vehicle; onPress: () => void } & Place): JSX.Element {
+export function CarCard({ car, place, unit, onPress }: { car: Vehicle; onPress: () => void } & Place): React.JSX.Element {
   const width = useTokens().width;
   const title = `${car.year} ${car.make} ${car.model}`.trim() || car.name;
   const near = distanceText(car.distance_km, car.city, place, unit ?? "mi");
@@ -110,7 +110,7 @@ export function CarCard({ car, place, unit, onPress }: { car: Vehicle; onPress: 
   );
 }
 
-export function ListingCard({ listing, place, unit, onPress }: { listing: SaleListing; onPress: () => void } & Place): JSX.Element {
+export function ListingCard({ listing, place, unit, onPress }: { listing: SaleListing; onPress: () => void } & Place): React.JSX.Element {
   const width = useTokens().width;
   const near = distanceText(listing.distance_km, listing.city, place, unit ?? "mi");
   const miles = listing.mileage != null ? `${listing.mileage.toLocaleString()} ${listing.distance_unit}` : "";
@@ -130,7 +130,7 @@ export function ListingCard({ listing, place, unit, onPress }: { listing: SaleLi
 }
 
 /** Grey blocks shaped like a card, shown while the list loads. */
-export function CardSkeleton(): JSX.Element {
+export function CardSkeleton(): React.JSX.Element {
   const styles = useStyles();
   return (
     <View style={styles.card} accessibilityLabel="Loading cars">

@@ -5,7 +5,7 @@ import type { FormApi } from "@/hooks/useForm";
 import { makeStyles, palette } from "@/theme/tokens";
 
 /** Wraps a non-text control (choices, dates, files) so its error shows under it and the form can jump to it. */
-export function Field({ form, name, children }: { form: FormApi; name: string; children: ReactNode }): JSX.Element {
+export function Field({ form, name, children }: { form: FormApi; name: string; children: ReactNode }): React.JSX.Element {
   const styles = useStyles();
   const error = form.errors[name];
   return (

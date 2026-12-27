@@ -166,7 +166,7 @@ interface Props {
 }
 
 /** Details, location, price and rules in one scrolling form. Create (no carId) or edit. */
-export function CarForm({ initial, submitLabel, onSaved, carId, draftLabel, onDraftSaved }: Props): JSX.Element {
+export function CarForm({ initial, submitLabel, onSaved, carId, draftLabel, onDraftSaved }: Props): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const [d, setD] = useState<CarDraft>(initial);

@@ -45,7 +45,7 @@ const useStyles = makeStyles((t) => ({
   last: { borderBottomWidth: 1, borderBottomColor: palette.border },
 }));
 
-function Fact({ label, value }: { label: string; value: string }): JSX.Element {
+function Fact({ label, value }: { label: string; value: string }): React.JSX.Element {
   const styles = useStyles();
   return (
     <View style={styles.fact}>
@@ -59,7 +59,7 @@ function cap(s: string): string {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
 }
 
-export default function VehicleScreen(): JSX.Element {
+export default function VehicleScreen(): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const { id, start, end } = useLocalSearchParams<{ id: string; start?: string; end?: string }>();

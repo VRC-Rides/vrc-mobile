@@ -24,7 +24,7 @@ interface Props {
 }
 
 /** Add (camera or library) and remove photos. The API resizes them and strips location data. */
-export function PhotoManager({ photos, upload, remove, reorder, onChange, max = 12 }: Props): JSX.Element {
+export function PhotoManager({ photos, upload, remove, reorder, onChange, max = 12 }: Props): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const [busy, setBusy] = useState(false);

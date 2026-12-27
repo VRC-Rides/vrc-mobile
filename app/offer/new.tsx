@@ -26,7 +26,7 @@ function validAmount(text: string): boolean {
 }
 
 /** The offer step: amount and message. Logging in is asked only when the offer is sent. */
-export default function OfferScreen(): JSX.Element {
+export default function OfferScreen(): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const router = useRouter();
