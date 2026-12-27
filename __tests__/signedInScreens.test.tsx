@@ -239,6 +239,8 @@ describe("photo order", () => {
     fireEvent.press(screen.getByRole("button", { name: "Move photo 3 earlier" }));
     await waitFor(() => expect(mockReorder).toHaveBeenCalledWith([12, 15, 9]));
     expect(onChange).toHaveBeenCalled();
+    // the move buttons stay off until the first save has finished
+    await waitFor(() => expect(screen.getByRole("button", { name: "Move photo 1 later" }).props.accessibilityState?.disabled).toBeFalsy());
     fireEvent.press(screen.getByRole("button", { name: "Move photo 1 later" }));
     await waitFor(() => expect(mockReorder).toHaveBeenLastCalledWith([9, 12, 15]));
   });
