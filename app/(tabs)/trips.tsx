@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { RefreshControl, SectionList, Text, View } from "react-native";
 
 import { bookings, rows, type Booking } from "@/api/vrc";
@@ -16,18 +16,12 @@ import { makeStyles, palette } from "@/theme/tokens";
 
 type Side = "renter" | "owner";
 
-/** Todo kinds about trips; the rest show on the Account and Sell tabs. */
-const TRIP_KINDS = [
-  "booking_request",
-  "payment_due",
-  "trip_starting",
-  "trip_ending",
-  "check_in_needed",
-  "check_out_needed",
-  "claim_to_answer",
-  "review_to_write",
-  "license_needed",
-];
+/** Todo kinds about trips; the rest show on the Account and Sell tabs. Each side shows only its own work. */
+const BOTH_KINDS = ["trip_starting", "trip_ending", "check_in_needed", "check_out_needed", "claim_to_answer", "review_to_write"];
+const KINDS: Record<Side, string[]> = {
+  renter: ["payment_due", "license_needed", ...BOTH_KINDS],
+  owner: ["booking_request", ...BOTH_KINDS],
+};
 
 const useStyles = makeStyles((t) => ({
   root: { flex: 1, backgroundColor: palette.bg },
@@ -61,19 +55,10 @@ function TripsList(): React.JSX.Element {
   }, [side]);
   // Needs action first (an owner's requests lead), then upcoming, then past.
   const sections = tripSections(data ?? []);
-  // Requests on my cars that wait for my answer, shown also on the Renting side so they are not missed.
-  const waiting = useLoad<number>(
-    async () => rows(await bookings.list({ as: "owner" })).filter((b) => b.status === "requested").length,
-    [],
-  );
-  const reloadWaiting = waiting.reload;
-  const reloadAll = useCallback(async () => {
-    await Promise.all([reload(), reloadWaiting()]);
-  }, [reload, reloadWaiting]);
-  useReloadOnFocus(reloadAll);
+  useReloadOnFocus(reload);
   const todo = useTodo();
-  const hasTodo = visibleTodo(todo.items, TRIP_KINDS).length > 0;
-  const requests = side === "owner" ? (data ?? []).filter((b) => b.status === "requested").length : waiting.data ?? 0;
+  const requests = side === "owner" ? (data ?? []).filter((b) => b.status === "requested").length : 0;
+  const hasTodo = visibleTodo(todo.items, KINDS[side]).length > 0;
 
   return (
     <View style={styles.root}>
@@ -98,20 +83,16 @@ function TripsList(): React.JSX.Element {
               <Segmented<Side>
                 options={[
                   { value: "renter", label: "Renting" },
-                  { value: "owner", label: "My cars" },
+                  { value: "owner", label: "Bookings of my cars" },
                 ]}
                 value={side}
                 onChange={setSide}
               />
-              <TodoList items={todo.items} kinds={TRIP_KINDS} />
+              <TodoList items={todo.items} kinds={KINDS[side]} />
               {requests && !hasTodo ? (
                 <Notice tone="warning">
-                  {requests} request{requests === 1 ? "" : "s"} waiting for your answer{side === "renter" ? " on your cars" : ""}. Requests
-                  expire after 24 hours.
+                  {requests} request{requests === 1 ? "" : "s"} waiting for your answer. Requests expire after 24 hours.
                 </Notice>
-              ) : null}
-              {requests && !hasTodo && side === "renter" ? (
-                <Button label={requests === 1 ? "See the request" : "See the requests"} variant="secondary" onPress={() => setSide("owner")} />
               ) : null}
             </View>
           }

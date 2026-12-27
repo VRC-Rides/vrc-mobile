@@ -214,7 +214,7 @@ describe("Trips for an owner", () => {
         : [],
     );
     render(<TripsScreen />);
-    fireEvent.press(await screen.findByText("My cars"));
+    fireEvent.press(await screen.findByText("Bookings of my cars"));
     const rows = await screen.findAllByRole("button", { name: /1977 Cadillac DeVille, / });
     expect(rows[0]!.props.accessibilityLabel).toContain("Jun 27, 2027");
     expect(await screen.findByText("Needs your answer")).toBeTruthy();
@@ -247,12 +247,15 @@ describe("Trips for an owner", () => {
     expect(screen.getAllByTestId("trip-photo-empty")).toHaveLength(4);
   });
 
-  test("on the Renting side an owner is told about waiting requests and can jump to them", async () => {
+  // Deliberate behaviour change: owner work no longer shows on the Renting side (see tripsSides.test.tsx).
+  test("on the Renting side the owner's waiting request is not shown; it is under Bookings of my cars", async () => {
     setRoute("/trips");
     mockList.mockImplementation(async (p: { as: string }) => (p.as === "owner" ? rowsOf(booking({ id: 2 })) : []));
     render(<TripsScreen />);
+    expect(await screen.findByText("No trips yet")).toBeTruthy();
+    expect(screen.queryByText(/waiting for your answer/)).toBeNull();
+    fireEvent.press(screen.getByText("Bookings of my cars"));
     expect(await screen.findByText(/1 request waiting for your answer/)).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "See the request" }));
     expect(await screen.findByText("Needs your answer")).toBeTruthy();
   });
 });
