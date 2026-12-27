@@ -32,14 +32,16 @@ export function TownSuggest({
   query: string;
   country: "US" | "CA";
   onPick: (t: Town) => void;
-}): JSX.Element | null {
+}): React.JSX.Element | null {
   const styles = useStyles();
   const [towns, setTowns] = useState<(Town & { label: string })[]>([]);
+  const [failed, setFailed] = useState(false);
   const typed = query.trim();
 
   useEffect(() => {
     if (typed.length < 2) {
       setTowns([]);
+      setFailed(false);
       return undefined;
     }
     let live = true;
@@ -48,6 +50,7 @@ export function TownSuggest({
         .suggest(typed, "rent")
         .then((found) => {
           if (!live) return;
+          setFailed(false);
           const seen = new Set<string>();
           const list: (Town & { label: string })[] = [];
           for (const s of found) {
@@ -58,7 +61,11 @@ export function TownSuggest({
           }
           setTowns(list.slice(0, 5));
         })
-        .catch(() => live && setTowns([]));
+        .catch(() => {
+          if (!live) return;
+          setTowns([]);
+          setFailed(true);
+        });
     }, 250);
     return () => {
       live = false;
@@ -66,6 +73,9 @@ export function TownSuggest({
     };
   }, [typed, country]);
 
+  if (failed && typed.length >= 2) {
+    return <Text style={styles.note}>Could not look up towns. Type the city and state yourself.</Text>;
+  }
   if (!towns.length) return null;
   return (
     <View style={styles.list} accessibilityLabel="Matching towns">
@@ -91,4 +101,5 @@ const useStyles = makeStyles((t) => ({
   list: { borderWidth: 1, borderColor: palette.border, borderRadius: t.radius.md, backgroundColor: palette.surface },
   row: { minHeight: t.controlTall, justifyContent: "center", paddingHorizontal: t.spacing.md, borderBottomWidth: 1, borderBottomColor: palette.border },
   text: { ...t.typography.body, color: palette.text },
+  note: { ...t.typography.small, color: palette.textMuted },
 }));

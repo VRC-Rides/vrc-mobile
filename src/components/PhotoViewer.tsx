@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { FlatList, Image, Modal, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,7 +20,7 @@ interface Props {
 }
 
 /** Full-screen photos over whatever is behind (the list stays mounted, so closing returns to the same place). */
-export function PhotoViewer({ visible, photos, start = 0, title, price, onViewCar, onClose }: Props): JSX.Element {
+export function PhotoViewer({ visible, photos, start = 0, title, price, onViewCar, onClose }: Props): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const insets = useSafeAreaInsets();
@@ -44,9 +45,10 @@ export function PhotoViewer({ visible, photos, start = 0, title, price, onViewCa
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={[styles.root, { paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, t.spacing.md) }]}>
+        <StatusBar style="light" />
         <View style={styles.head}>
           <View style={styles.headText}>
-            <Text style={styles.title} numberOfLines={1}>
+            <Text style={styles.title}>
               {title}
             </Text>
             {price ? <Text style={styles.price}>{price}</Text> : null}

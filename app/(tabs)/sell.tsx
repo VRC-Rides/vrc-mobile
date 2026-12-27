@@ -1,11 +1,12 @@
 import { useRouter } from "expo-router";
+import { useCallback } from "react";
 import { Image, RefreshControl, ScrollView, Text, View } from "react-native";
 
 import { cars, market, rows, type Offer, type OwnerSaleListing, type OwnerVehicle } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
 import { PageHeader } from "@/components/Chrome";
-import { OfferCard } from "@/components/OfferCard";
+import { OfferCard, foldOffers } from "@/components/OfferCard";
 import { TodoList, useTodo } from "@/components/TodoList";
 import { Badge, ListRow, Loading } from "@/components/UI";
 import { useLoad, useReloadOnFocus } from "@/hooks/useLoad";
@@ -24,7 +25,7 @@ const useStyles = makeStyles((t) => ({
   h2: { ...t.typography.h2, color: palette.text },
   soft: { ...t.typography.body, color: palette.textMuted, marginTop: t.px(0.3), marginBottom: t.px(0.9) },
   stacked: { borderTopWidth: 1, borderTopColor: palette.border, paddingTop: t.px(1.4) },
-  sectionHead: { ...t.typography.h2, color: palette.text, paddingHorizontal: t.gutter, paddingTop: t.px(1.1) },
+  sectionHead: { ...t.typography.h2, color: palette.text, paddingHorizontal: t.gutter, paddingTop: t.px(1.1), paddingBottom: t.spacing.sm },
   list: { paddingHorizontal: t.gutter },
   offers: { paddingHorizontal: t.gutter, gap: t.spacing.md },
   choices: { flexDirection: "row", flexWrap: "wrap", columnGap: t.px(2), rowGap: t.px(1.4) },
@@ -43,7 +44,7 @@ interface Mine {
 }
 
 /** Owners see their cars, listings and offers first; everyone sees the two ways to sell or rent out a car. */
-export default function SellScreen(): JSX.Element {
+export default function SellScreen(): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const router = useRouter();
@@ -58,8 +59,13 @@ export default function SellScreen(): JSX.Element {
     return { cars: mine, listings, offers: rows(offers) };
   }, [user?.id]);
 
-  useReloadOnFocus(reload);
   const todo = useTodo();
+  const todoReload = todo.reload;
+  // After an action (answering an offer) the list and "Needs you now" both change.
+  const reloadAll = useCallback(async () => {
+    await Promise.all([reload(), todoReload()]);
+  }, [reload, todoReload]);
+  useReloadOnFocus(reload);
   const toSell = (): void => {
     if (user) router.push("/sell/new");
     else router.push({ pathname: "/(auth)/login", params: { next: "/sell/new" } });
@@ -101,8 +107,8 @@ export default function SellScreen(): JSX.Element {
               <>
                 <Text style={styles.sectionHead}>Offers received</Text>
                 <View style={styles.offers}>
-                  {data.offers.map((o) => (
-                    <OfferCard key={o.id} o={o} onChange={reload} />
+                  {foldOffers(data.offers).map(({ offer, replaced }) => (
+                    <OfferCard key={offer.id} o={offer} replaced={replaced} onChange={reloadAll} />
                   ))}
                 </View>
               </>
@@ -120,11 +126,13 @@ export default function SellScreen(): JSX.Element {
                           ? c.daily_rate
                             ? `${money(c.daily_rate, c.currency)} a day`
                             : "No price yet"
-                          : c.is_active === false
+                          : c.can_publish
+                            ? "Ready. Open it and press Publish."
+                          : c.is_active === false && !c.is_draft
                             ? "Paused. Turn the listing on when you are ready."
                             : `Continue: ${(c.checklist ?? []).find((x) => !x.done)?.todo ?? "finish the details"}`
                       }
-                      right={<Badge status={c.is_listed ? "active" : "draft"} label={c.is_listed ? "Listed" : c.is_active === false ? "Paused" : "Draft"} />}
+                      right={<Badge status={c.is_listed ? "active" : "draft"} label={c.is_listed ? "Listed" : c.is_active === false && !c.is_draft ? "Paused" : "Draft"} />}
                       onPress={() => router.push({ pathname: "/car/[id]", params: { id: String(c.id) } })}
                     />
                   ))}

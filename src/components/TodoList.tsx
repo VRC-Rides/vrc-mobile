@@ -30,10 +30,10 @@ export function visibleTodo(items: TodoItem[] | null | undefined, kinds?: string
 }
 
 /** The todo list, loaded on focus. `failed` is true when the server cannot say, so a screen can use its own cue. */
-export function useTodo(): { items: TodoItem[]; loaded: boolean; failed: boolean } {
+export function useTodo(): { items: TodoItem[]; loaded: boolean; failed: boolean; reload: () => Promise<void> } {
   const { data, error, reload } = useLoad<TodoItem[]>(async () => (await me.todo()).items ?? [], []);
   useReloadOnFocus(reload);
-  return { items: data ?? [], loaded: !!data, failed: !!error && !data };
+  return { items: data ?? [], loaded: !!data, failed: !!error && !data, reload };
 }
 
 const useStyles = makeStyles((t) => ({
@@ -54,7 +54,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /** What needs me now: one row per item with a button to the right place. Renders nothing when there is nothing to do. */
-export function TodoList({ items, kinds, title = "Needs you now" }: { items: TodoItem[]; kinds?: string[]; title?: string }): JSX.Element | null {
+export function TodoList({ items, kinds, title = "Needs you now" }: { items: TodoItem[]; kinds?: string[]; title?: string }): React.JSX.Element | null {
   const styles = useStyles();
   const router = useRouter();
   const list = visibleTodo(items, kinds);

@@ -127,6 +127,14 @@ async function buildHeaders(options: RequestOptions): Promise<Record<string, str
   return headers;
 }
 
+/** Headers for loading a private file (an Image source) that needs the signed-in token. */
+export async function fileHeaders(): Promise<Record<string, string>> {
+  const headers = baseHeaders();
+  const token = await getAccessToken();
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  return headers;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {},
@@ -148,8 +156,9 @@ export async function apiRequest<T>(
   let response: Response;
   try {
     response = await fetch(url, init);
-  } catch {
+  } catch (err) {
     // fetch only throws when the request never reached the server.
+    console.log("[api] request failed", init.method, path.split("?")[0], String(err));
     throw new ApiError(0, "No connection. Check your internet and try again.");
   }
 

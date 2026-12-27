@@ -55,7 +55,7 @@ export function DateField({
   minimumDate,
   maximumDate,
   error,
-}: DateFieldProps): JSX.Element {
+}: DateFieldProps): React.JSX.Element {
   const styles = useStyles();
   const [open, setOpen] = useState(false);
 

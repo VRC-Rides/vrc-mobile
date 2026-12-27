@@ -17,7 +17,7 @@ import { makeStyles, palette } from "@/theme/tokens";
 type Tab = "details" | "photos" | "preview" | "calendar";
 
 /** Edit a car: details and price, photos, and the availability calendar. */
-export default function EditCarScreen(): JSX.Element {
+export default function EditCarScreen(): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const router = useRouter();
@@ -31,7 +31,19 @@ export default function EditCarScreen(): JSX.Element {
   if (loading && !car) return <Screen><Loading /></Screen>;
   if (error || !car) return <ErrorState message={error ?? undefined} onRetry={reload} />;
 
-  const checklist = car.checklist ?? [];
+  // Only the owner's version of a car has a checklist. Anyone else got the public page of it.
+  if (!Array.isArray(car.checklist)) {
+    return (
+      <Screen>
+        <ErrorState
+          title="This car is not yours"
+          message="You can only edit cars you list. Go back to My cars to see yours."
+        />
+        <Button label="My cars" variant="secondary" onPress={() => router.replace("/(tabs)/sell")} />
+      </Screen>
+    );
+  }
+  const checklist = car.checklist;
 
   return (
     <Screen scroll>
@@ -62,8 +74,21 @@ export default function EditCarScreen(): JSX.Element {
             </Text>
           </View>
         ))}
+        {/* A draft has no on/off switch: the owner presses Publish once nothing is missing. */}
+        {car.is_draft && car.can_publish ? (
+          <View>
+            <Button
+              label="Publish"
+              loading={toggle.busy}
+              onPress={async () => {
+                if (await toggle.run(() => cars.publish(car.id))) await reload();
+              }}
+            />
+            <ErrorText message={toggle.error} />
+          </View>
+        ) : null}
         {/* Pausing only makes sense for a live car; a paused one can be turned back on. */}
-        {car.is_listed || car.is_active === false ? (
+        {!car.is_draft && (car.is_listed || car.is_active === false) ? (
           <View>
             <Button
               label={car.is_active === false ? "Turn listing on" : "Pause listing"}

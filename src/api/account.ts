@@ -10,6 +10,10 @@ export interface Detail {
 export const forgotPassword = (email: string) =>
   apiPost<Detail>("/api/auth/password/forgot/", { email }, { noAuth: true });
 
+/** Set a new password from the emailed link (uid and token come from the link). */
+export const resetPassword = (uid: string, token: string, newPassword: string) =>
+  apiPost<Detail>("/api/auth/password/reset/", { uid, token, new_password: newPassword }, { noAuth: true });
+
 /**
  * Change the password. The API signs out every other session and returns fresh
  * tokens for this one: store them so this device stays logged in.

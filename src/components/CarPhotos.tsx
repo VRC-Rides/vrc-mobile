@@ -23,7 +23,7 @@ interface Props {
  * The photo fills its 3 to 2 frame (cover), centered, so a 4 to 3 photo loses only a little at the top and bottom.
  * The full-screen viewer shows the whole photo.
  */
-export function CarPhotos({ photos, label, onOpen, height, width: fixedWidth, index }: Props): JSX.Element {
+export function CarPhotos({ photos, label, onOpen, height, width: fixedWidth, index }: Props): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const [measured, setMeasured] = useState(0);

@@ -69,7 +69,7 @@ const useStyles = makeStyles((t) => ({
   clear: { ...t.typography.body, color: palette.textMuted, textDecorationLine: "underline", paddingVertical: t.spacing.md, alignSelf: "center" },
 }));
 
-function SelectField({ label, value, placeholder, onPress }: { label: string; value: string; placeholder: string; onPress: () => void }): JSX.Element {
+function SelectField({ label, value, placeholder, onPress }: { label: string; value: string; placeholder: string; onPress: () => void }): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   return (
@@ -81,7 +81,7 @@ function SelectField({ label, value, placeholder, onPress }: { label: string; va
         accessibilityLabel={`${label}: ${value || placeholder}`}
         style={({ pressed }) => [styles.box, pressed ? styles.boxPressed : null]}
       >
-        <Text style={[styles.value, value ? null : styles.placeholder]} numberOfLines={1}>
+        <Text style={[styles.value, value ? null : styles.placeholder]}>
           {value || placeholder}
         </Text>
         <Ionicons name="chevron-down-outline" size={t.iconSmall} color={palette.text} />
@@ -91,7 +91,7 @@ function SelectField({ label, value, placeholder, onPress }: { label: string; va
 }
 
 /** The full search. Rent: Where, Pickup date, Return date, Make. Buy: Make or model, Where, Maximum price. */
-export default function SearchScreen(): JSX.Element {
+export default function SearchScreen(): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const router = useRouter();

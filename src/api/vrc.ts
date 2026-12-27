@@ -91,6 +91,9 @@ export interface ChecklistItem {
 export interface OwnerVehicle extends Vehicle {
   is_listed: boolean;
   is_active?: boolean;
+  /** Never published: no on/off switch, only Publish once nothing is missing. */
+  is_draft?: boolean;
+  can_publish?: boolean;
   fuel?: string;
   condition?: string;
   registration_number?: string;
@@ -186,6 +189,7 @@ export const cars = {
   mineOne: (id: number | string) => apiGet<OwnerVehicle>(`/api/vehicles/${id}/`),
   create: (body: CarPayload) => apiPost<OwnerVehicle>("/api/vehicles/", body),
   update: (id: number, body: CarPayload) => apiPatch<OwnerVehicle>(`/api/vehicles/${id}/`, body),
+  publish: (id: number) => apiPost<OwnerVehicle>(`/api/vehicles/${id}/publish/`, {}),
   regions: () => apiGet<Record<Country, { code: string; name: string }[]>>("/api/meta/regions/"),
   addImage: (id: number, fd: FormData) =>
     apiRequest<VehicleImage>(`/api/vehicles/${id}/add_image/`, { method: "POST", formData: fd }),
@@ -238,7 +242,7 @@ export interface Booking {
   refund_amount: string;
   renter_message: string;
   viewer_role: "renter" | "owner" | "admin" | null;
-  pickup: { address_line?: string; postal_code?: string; pickup_instructions?: string } | null;
+  pickup: { address_line?: string; city?: string; state?: string; postal_code?: string; instructions?: string } | null;
   can_pay: boolean;
 }
 export interface CancelPreview {
@@ -289,6 +293,28 @@ export const bookings = {
   reviews: (id: number) => apiGet<Review[]>(`/api/bookings/${id}/reviews/`),
   review: (id: number, rating: number, comment: string) =>
     apiPost<Review>(`/api/bookings/${id}/reviews/`, { rating, comment }),
+  damageClaim: (id: number, fd: FormData) =>
+    apiRequest<DamageClaim>(`/api/bookings/${id}/damage_claim/`, { method: "POST", formData: fd }),
+};
+
+/** An owner's damage claim on a trip. Both sides see it; an admin decides. */
+export interface DamageClaim {
+  id: number;
+  booking: number;
+  description: string;
+  amount_requested: string;
+  currency: string;
+  status: "open" | "approved" | "rejected";
+  capture_amount: string;
+  decision_note: string;
+  decided_at: string | null;
+  created_at: string;
+  photo_ids: number[];
+}
+export const damageClaims = {
+  list: () => apiGet<Paged<DamageClaim>>("/api/damage-claims/"),
+  /** A claim photo is private: load it with the signed-in token. */
+  photoUrl: (photoId: number) => `${API_BASE_URL}/api/trip-photos/claim/${photoId}/`,
 };
 
 /* ---------- Payments ---------- */
@@ -408,6 +434,7 @@ export interface Offer {
   listing_title: string;
   listing_status: ListingStatus;
   made_by: "buyer" | "seller";
+  parent?: number | null;
   amount: string;
   currency: string;
   message: string;
@@ -435,6 +462,8 @@ export const market = {
   addDocument: (id: number, fd: FormData) => upload(`/api/sale-listings/${id}/documents/`, fd),
   makeOffer: (id: number, amount: string, message: string) =>
     apiPost<Offer>(`/api/sale-listings/${id}/offers/`, { amount, message }),
+  /** The signed-in buyer's offers on one listing (the seller gets all of them). */
+  listingOffers: (id: number) => apiGet<Offer[]>(`/api/sale-listings/${id}/offers/`),
   myOffers: (as: "buyer" | "seller") => apiGet<Paged<Offer>>(`/api/offers/${qs({ as })}`),
   respond: (id: number, name: "accept" | "decline" | "withdraw") =>
     apiPost<Offer>(`/api/offers/${id}/${name}/`),
@@ -453,7 +482,19 @@ export const saved = {
   add: (body: { vehicle?: number; sale_listing?: number }) =>
     apiPost<Favorite>("/api/favorites/", body),
   remove: (id: number) => apiDelete(`/api/favorites/${id}/`),
+  searches: () => apiGet<Paged<SavedSearch>>("/api/saved-searches/"),
+  addSearch: (body: Omit<SavedSearch, "id">) => apiPost<SavedSearch>("/api/saved-searches/", body),
+  setSearchAlerts: (id: number, alerts_enabled: boolean) =>
+    apiPatch<SavedSearch>(`/api/saved-searches/${id}/`, { alerts_enabled }),
+  removeSearch: (id: number) => apiDelete(`/api/saved-searches/${id}/`),
 };
+export interface SavedSearch {
+  id: number;
+  kind: "rent" | "buy";
+  name: string;
+  params: Record<string, string>;
+  alerts_enabled: boolean;
+}
 
 /* ---------- Messages ---------- */
 export interface Conversation {
@@ -462,6 +503,7 @@ export interface Conversation {
   other_party: { id: number; first_name: string } | null;
   unread_count: number;
   last_message: string;
+  last_message_mine?: boolean;
   last_message_at: string | null;
   blocked: boolean;
 }

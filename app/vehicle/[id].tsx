@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
 import { cars, type Vehicle } from "@/api/vrc";
 import { BottomBar, StackHeader } from "@/components/Chrome";
@@ -9,7 +9,7 @@ import { DetailShell, DetailSkeleton } from "@/components/DetailShell";
 import { ErrorState } from "@/components/ErrorState";
 import { useLoad } from "@/hooks/useLoad";
 import { useSaved } from "@/hooks/useSaved";
-import { POLICY_TEXT, money } from "@/lib/format";
+import { POLICY_TEXT, money, reviewsLine, zoneName } from "@/lib/format";
 import { fullPhotos, sizedPhotos } from "@/lib/photos";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
@@ -30,6 +30,8 @@ const useStyles = makeStyles((t) => ({
     marginVertical: t.px(1),
   },
   fact: { flexGrow: 1, flexBasis: t.px(6) },
+  // At large text a label like "Transmission" is wider than the column, so each fact takes the full line.
+  factBig: { flexBasis: "100%" },
   factLabel: { ...t.typography.small, color: palette.textMuted },
   factValue: { ...t.typography.bodyStrong, color: palette.text },
   body: { ...t.typography.body, color: palette.text },
@@ -45,10 +47,10 @@ const useStyles = makeStyles((t) => ({
   last: { borderBottomWidth: 1, borderBottomColor: palette.border },
 }));
 
-function Fact({ label, value }: { label: string; value: string }): JSX.Element {
+function Fact({ label, value }: { label: string; value: string }): React.JSX.Element {
   const styles = useStyles();
   return (
-    <View style={styles.fact}>
+    <View style={[styles.fact, useWindowDimensions().fontScale > 1.4 ? styles.factBig : null]}>
       <Text style={styles.factLabel}>{label}</Text>
       <Text style={styles.factValue}>{value}</Text>
     </View>
@@ -59,7 +61,7 @@ function cap(s: string): string {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
 }
 
-export default function VehicleScreen(): JSX.Element {
+export default function VehicleScreen(): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const { id, start, end } = useLocalSearchParams<{ id: string; start?: string; end?: string }>();
@@ -133,7 +135,7 @@ export default function VehicleScreen(): JSX.Element {
             <Text style={styles.itemTitle}>{car.owner.name}</Text>
             <Text style={styles.itemSub}>
               {car.owner.approved ? "Owner, identity verified" : "Owner, verification pending"}
-              {car.owner.rating ? `, ${car.owner.rating.toFixed(1)} from ${car.owner.review_count} reviews` : ""}
+              {car.owner.rating ? `, ${reviewsLine(car.owner.rating, car.owner.review_count)}` : ""}
             </Text>
           </View>
         </View>
@@ -163,12 +165,12 @@ export default function VehicleScreen(): JSX.Element {
             </Text>
           ) : null}
           <Text style={styles.rule}>
-            {car.drive_mode === "chauffeur_only" ? "Comes with the owner's driver." : "Self drive."} Renters must be {car.min_renter_age} or older.
+            {car.drive_mode === "chauffeur_only" ? "Comes with the owner's driver." : "Self-drive."} Renters must be {car.min_renter_age} or older.
           </Text>
           <Text style={styles.rule}>
             {car.instant_book ? "Instant booking." : "The owner reviews requests within 24 hours. You pay only after they accept."}
           </Text>
-          <Text style={styles.rule}>Pickup and return times are in the car&apos;s local time ({car.timezone}).</Text>
+          <Text style={styles.rule}>Pickup and return times are in the car&apos;s local time ({zoneName(car.timezone)}).</Text>
         </View>
       ) : null}
 

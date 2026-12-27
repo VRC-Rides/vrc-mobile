@@ -18,6 +18,7 @@ const mockAccept = jest.fn(async () => ({ id: 3 }));
 const mockDecline = jest.fn(async () => ({ id: 3 }));
 const mockList = jest.fn();
 const mockSuggest = jest.fn();
+const mockPublish = jest.fn(async () => ({ id: 1 }));
 const mockMarketMine = jest.fn(async () => [] as unknown[]);
 const mockMyOffers = jest.fn(async () => [] as unknown[]);
 const mockCarsMine = jest.fn(async () => [] as unknown[]);
@@ -40,6 +41,7 @@ jest.mock("@/api/vrc", () => ({
     regions: async () => ({ US: [{ code: "ID", name: "Idaho" }], CA: [] }),
     create: jest.fn(),
     update: jest.fn(),
+    publish: (...a: unknown[]) => (mockPublish as (...x: unknown[]) => unknown)(...a),
   },
   placesApi: { suggest: (...a: unknown[]) => (mockSuggest as (...x: unknown[]) => unknown)(...a) },
   bookings: {
@@ -212,18 +214,50 @@ describe("Trips for an owner", () => {
         : [],
     );
     render(<TripsScreen />);
-    fireEvent.press(await screen.findByText("My cars"));
+    fireEvent.press(await screen.findByText("Bookings of my cars"));
     const rows = await screen.findAllByRole("button", { name: /1977 Cadillac DeVille, / });
-    expect(rows[0].props.accessibilityLabel).toContain("Jun 27, 2027");
+    expect(rows[0]!.props.accessibilityLabel).toContain("Jun 27, 2027");
     expect(await screen.findByText("Needs your answer")).toBeTruthy();
   });
 
-  test("on the Renting side an owner is told about waiting requests and can jump to them", async () => {
+  test("trips come as needs action, then upcoming, then past, each with the car photo", async () => {
+    setRoute("/trips");
+    mockList.mockImplementation(async (p: { as: string }) =>
+      p.as === "renter"
+        ? rowsOf(
+            booking({ id: 1, viewer_role: "renter", status: "cancelled", vehicle_name: "Old Cancelled", start_at: "2027-01-10T16:00:00Z" }),
+            booking({ id: 2, viewer_role: "renter", status: "confirmed", vehicle_name: "Later Trip", start_at: "2027-09-10T16:00:00Z", end_at: "2027-09-12T16:00:00Z", vehicle_image: "https://x.test/a.jpg" }),
+            booking({ id: 3, viewer_role: "renter", status: "awaiting_payment", can_pay: true, vehicle_name: "Pay This", start_at: "2027-08-10T16:00:00Z", end_at: "2027-08-12T16:00:00Z" }),
+            booking({ id: 4, viewer_role: "renter", status: "expired", vehicle_name: "Old Expired" }),
+            booking({ id: 5, viewer_role: "renter", status: "declined", vehicle_name: "Old Declined" }),
+          )
+        : [],
+    );
+    render(<TripsScreen />);
+    fireEvent.press(await screen.findByText("Renting"));
+    await screen.findByText("Pay This");
+    const text = screenText();
+    const at = (s: string): number => text.indexOf(s);
+    expect(at("Needs your action")).toBeGreaterThan(-1);
+    expect(at("Needs your action")).toBeLessThan(at("Pay This"));
+    expect(at("Pay This")).toBeLessThan(at("Upcoming"));
+    expect(at("Upcoming")).toBeLessThan(at("Later Trip"));
+    expect(at("Later Trip")).toBeLessThan(at("Past"));
+    for (const past of ["Old Cancelled", "Old Expired", "Old Declined"]) { expect(at(past)).toBeGreaterThan(at("Past")); }
+    expect(screen.getAllByTestId("trip-photo")).toHaveLength(1);
+    expect(screen.getAllByTestId("trip-photo-empty")).toHaveLength(4);
+  });
+
+  // Deliberate behaviour change: owner work no longer shows on the Renting side (see tripsSides.test.tsx).
+  test("on the Renting side the owner's waiting request is not shown; it is under Bookings of my cars", async () => {
     setRoute("/trips");
     mockList.mockImplementation(async (p: { as: string }) => (p.as === "owner" ? rowsOf(booking({ id: 2 })) : []));
     render(<TripsScreen />);
+    fireEvent.press(await screen.findByText("Renting"));
+    expect(await screen.findByText("No trips yet")).toBeTruthy();
+    expect(screen.queryByText(/waiting for your answer/)).toBeNull();
+    fireEvent.press(screen.getByText("Bookings of my cars"));
     expect(await screen.findByText(/1 request waiting for your answer/)).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "See the request" }));
     expect(await screen.findByText("Needs your answer")).toBeTruthy();
   });
 });
@@ -287,6 +321,31 @@ describe("owner car page", () => {
     render(<OwnerCarScreen />);
     expect(await screen.findByText("To go live")).toBeTruthy();
     expect(screen.queryByText("Pause listing")).toBeNull();
+  });
+
+  test("a draft shows what is missing and has no on/off control and no Publish", async () => {
+    mockOwnerCar = { ...base, is_listed: false, is_active: false, is_draft: true, can_publish: false,
+      checklist: [{ code: "photo", label: "Photo added", todo: "Add at least one photo", done: false }] };
+    setRoute("/car/1", { id: "1" });
+    render(<OwnerCarScreen />);
+    expect(await screen.findByText("Add at least one photo")).toBeTruthy();
+    expect(screen.queryByText("Pause listing")).toBeNull();
+    expect(screen.queryByText("Turn listing on")).toBeNull();
+    expect(screen.queryByText("Listing switched on")).toBeNull();
+    expect(screen.queryByText("Publish")).toBeNull();
+  });
+
+  test("a finished draft goes live only when Publish is pressed", async () => {
+    mockPublish.mockClear();
+    mockOwnerCar = { ...base, is_listed: false, is_active: false, is_draft: true, can_publish: true,
+      checklist: [{ code: "photo", label: "Photo added", todo: "Add at least one photo", done: true }] };
+    setRoute("/car/1", { id: "1" });
+    render(<OwnerCarScreen />);
+    const publish = await screen.findByText("Publish");
+    expect(screen.queryByText("Turn listing on")).toBeNull();
+    expect(mockPublish).not.toHaveBeenCalled();
+    fireEvent.press(publish);
+    await waitFor(() => expect(mockPublish).toHaveBeenCalledWith(1));
   });
 
   test("a live car can be paused and does not repeat the checklist", async () => {

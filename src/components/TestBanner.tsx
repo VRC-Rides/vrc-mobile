@@ -12,7 +12,7 @@ export function appEnvironment(): string {
 }
 
 /** Shown on every non-production build so test data is never mistaken for real. Sits in the status bar, between the clock and the camera. */
-export function TestBanner(): JSX.Element | null {
+export function TestBanner(): React.JSX.Element | null {
   const styles = useStyles();
   const t = useTokens();
   const insets = useSafeAreaInsets();

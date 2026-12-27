@@ -8,7 +8,7 @@ import { ErrorText, ListRow } from "@/components/UI";
 import { downloadMyData } from "@/lib/exportData";
 
 /** Notifications, password, a copy of your data, and deleting the account. */
-export default function SettingsScreen(): JSX.Element {
+export default function SettingsScreen(): React.JSX.Element {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

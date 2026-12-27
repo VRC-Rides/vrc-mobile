@@ -11,7 +11,7 @@ import { useAction } from "@/hooks/useLoad";
 import { makeStyles, palette } from "@/theme/tokens";
 
 /** Always the same neutral answer: it never says whether an email has an account. */
-export default function ForgotPasswordScreen(): JSX.Element {
+export default function ForgotPasswordScreen(): React.JSX.Element {
   const styles = useStyles();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);

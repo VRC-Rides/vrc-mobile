@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { NoMatch } from "@/components/NoMatch";
 import { FilterSheet, SortSheet, sortLabel } from "@/components/SearchSheets";
 import { Button } from "@/components/Button";
+import { SaveSearchButton } from "@/components/SaveSearchButton";
 import { Segmented } from "@/components/UI";
 import { VerifyBanner } from "@/components/VerifyBanner";
 import { useLoad } from "@/hooks/useLoad";
@@ -93,7 +94,7 @@ function pageTotal(page: Page, shown: number): number {
 }
 
 /** Results: search summary, filter and sort buttons, removable tags, then photo cards. The full search opens from the summary box. */
-export default function ExploreScreen(): JSX.Element {
+export default function ExploreScreen(): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const router = useRouter();
@@ -188,7 +189,7 @@ export default function ExploreScreen(): JSX.Element {
       >
         <View style={styles.searchText}>
           <Text style={styles.searchLabel}>{filters.mode === "rent" ? "Rent a classic" : "Buy a classic"}</Text>
-          <Text style={styles.searchValue} numberOfLines={1}>
+          <Text style={styles.searchValue}>
             {filterSummary(filters, makeLabel, qLabel)}
           </Text>
         </View>
@@ -210,7 +211,7 @@ export default function ExploreScreen(): JSX.Element {
           accessibilityRole="button"
           accessibilityLabel={`Sort, ${sortLabel(filters.sort)}`}
         >
-          <Text style={styles.toolText} numberOfLines={1}>
+          <Text style={styles.toolText}>
             Sort
           </Text>
           <Ionicons name="chevron-down-outline" size={t.iconSmall} color={palette.text} />
@@ -238,6 +239,7 @@ export default function ExploreScreen(): JSX.Element {
           </Pressable>
         </View>
       ) : null}
+      {fresh ? <SaveSearchButton filters={filters} /> : null}
       {place?.ambiguous && place.choices?.length ? (
         <DidYouMean choices={place.choices} onPick={(near) => apply({ ...filters, city: near, radius: "" })} />
       ) : null}
@@ -318,7 +320,7 @@ export default function ExploreScreen(): JSX.Element {
               {moreFailed ? <Text style={styles.moreError}>We couldn’t load more cars. Try again.</Text> : null}
               <Button label="Show more" variant="secondary" onPress={() => void showMore()} loading={loadingMore} />
             </View>
-          ) : null
+          ) : undefined
         }
         renderItem={({ item }) => (
           <View style={[styles.cell, cols === 1 ? styles.pad : null]}>

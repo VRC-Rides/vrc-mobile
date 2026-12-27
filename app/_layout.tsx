@@ -21,21 +21,13 @@ import { StackHeader } from "@/components/Chrome";
 import { TestBanner } from "@/components/TestBanner";
 import { initAnalytics } from "@/lib/analytics";
 import { initSentry } from "@/lib/sentry";
+import { resolveStripeKey } from "@/lib/stripeKey";
 import { applyDefaultFont } from "@/theme/defaultFont";
 import { palette } from "@/theme/tokens";
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 applyDefaultFont();
-
-function resolveStripeKey(): string {
-  const env = process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY;
-  if (env) return env;
-  const extra = Constants.expoConfig?.extra as
-    | { stripePublishableKey?: string }
-    | undefined;
-  return extra?.stripePublishableKey ?? "";
-}
 
 function resolveMerchantId(): string {
   const env = process.env.EXPO_PUBLIC_STRIPE_MERCHANT_IDENTIFIER;
@@ -46,7 +38,7 @@ function resolveMerchantId(): string {
   return extra?.stripeMerchantIdentifier ?? "merchant.com.vrcrides.app";
 }
 
-export default function RootLayout(): JSX.Element {
+export default function RootLayout(): React.JSX.Element {
   const stripeKey = resolveStripeKey();
   const [fontsLoaded, fontError] = useFonts({
     Archivo_400Regular,
@@ -102,6 +94,7 @@ export default function RootLayout(): JSX.Element {
               <Stack.Screen name="settings/notifications" options={{ title: "Notifications" }} />
               <Stack.Screen name="settings/delete" options={{ title: "Delete account" }} />
               <Stack.Screen name="settings/documents" options={{ title: "Identity and insurance" }} />
+              <Stack.Screen name="saved-searches" options={{ title: "Saved searches" }} />
               <Stack.Screen name="calendar" options={{ title: "Calendar" }} />
               <Stack.Screen name="car/new" options={{ title: "List my car" }} />
               <Stack.Screen name="car/[id]" options={{ title: "Edit car" }} />

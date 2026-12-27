@@ -15,13 +15,12 @@ const ICONS: Record<string, IconName> = {
   account: "person-outline",
 };
 
-interface BarProps {
+/** What the tab navigator hands to a custom tab bar (expo-router 58). */
+export interface BarProps {
   state: { index: number; routes: { key: string; name: string }[] };
   descriptors: Record<string, { options: { title?: string } }>;
-  navigation: {
-    emit: (e: { type: "tabPress"; target: string; canPreventDefault: true }) => { defaultPrevented: boolean };
-    navigate: (name: string) => void;
-  };
+  emitter: { emit: (e: { type: "tabPress"; target: string; canPreventDefault: true }) => { defaultPrevented: boolean } };
+  navigateToTab: (routeKey: string) => void;
 }
 
 const useStyles = makeStyles((t) => ({
@@ -38,7 +37,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /** The five tabs, sized from the screen: icon, small label, oxblood when active. */
-function TabBar({ state, descriptors, navigation }: BarProps): JSX.Element {
+export function TabBar({ state, descriptors, emitter, navigateToTab }: BarProps): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const insets = useSafeAreaInsets();
@@ -58,8 +57,8 @@ function TabBar({ state, descriptors, navigation }: BarProps): JSX.Element {
             style={styles.item}
             hitSlop={{ top: tapSlop(itemHeight), bottom: tapSlop(itemHeight) }}
             onPress={() => {
-              const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-              if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
+              const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+              if (!focused && !event.defaultPrevented) navigateToTab(route.key);
             }}
           >
             <Ionicons name={ICONS[route.name] ?? "ellipse-outline"} size={t.icon} color={color} />
@@ -74,11 +73,11 @@ function TabBar({ state, descriptors, navigation }: BarProps): JSX.Element {
 }
 
 /** Explore, Trips, Sell, Messages, Account. */
-export default function TabsLayout(): JSX.Element {
+export default function TabsLayout(): React.JSX.Element {
   return (
     <Tabs
       screenOptions={{ headerShown: false }}
-      tabBar={(props) => <TabBar {...(props as unknown as BarProps)} />}
+      tabBar={(props) => <TabBar {...props} />}
     >
       <Tabs.Screen name="explore" options={{ title: "Explore" }} />
       <Tabs.Screen name="trips" options={{ title: "Trips" }} />

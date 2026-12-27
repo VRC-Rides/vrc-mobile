@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { cars, type BusyRange } from "@/api/vrc";
 import { RangeCalendar } from "@/components/RangeCalendar";
-import { shortDay } from "@/lib/filters";
+import { boxDay } from "@/lib/filters";
 import { makeStyles, palette } from "@/theme/tokens";
 
 interface Props {
@@ -17,7 +17,7 @@ interface Props {
 }
 
 /** Two bordered fields side by side, Pickup and Return; both open the same calendar sheet. */
-export function DateRangeFields({ start, end, onChange, carId, startLabel = "Pickup date", endLabel = "Return date" }: Props): JSX.Element {
+export function DateRangeFields({ start, end, onChange, carId, startLabel = "Pickup date", endLabel = "Return date" }: Props): React.JSX.Element {
   const styles = useStyles();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<BusyRange[]>([]);
@@ -34,17 +34,17 @@ export function DateRangeFields({ start, end, onChange, carId, startLabel = "Pic
     };
   }, [carId]);
 
-  const field = (label: string, value: string): JSX.Element => (
+  const field = (label: string, value: string): React.JSX.Element => (
     <View style={styles.cell}>
       <Text style={styles.label}>{label}</Text>
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${value ? shortDay(value) : "not chosen"}`}
+        accessibilityLabel={`${label}: ${value ? boxDay(value) : "not chosen"}`}
         style={({ pressed }) => [styles.box, pressed ? styles.pressed : null]}
       >
-        <Text style={[styles.value, value ? null : styles.placeholder]} numberOfLines={1}>
-          {value ? shortDay(value) : "Add date"}
+        <Text style={[styles.value, value ? null : styles.placeholder]}>
+          {value ? boxDay(value) : "Add date"}
         </Text>
       </Pressable>
     </View>

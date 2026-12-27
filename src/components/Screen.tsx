@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ScrollContext } from "@/hooks/useForm";
 import { makeStyles, palette } from "@/theme/tokens";
+import type { ScrollViewRef, ViewRef } from "@/lib/refTypes";
 
 interface ScreenProps {
   children: ReactNode;
@@ -24,10 +25,10 @@ const useStyles = makeStyles((t) => ({
   scrollContent: { flexGrow: 1 },
 }));
 
-export function Screen({ children, scroll = false, style, padded = true, top = false, footer }: ScreenProps): JSX.Element {
+export function Screen({ children, scroll = false, style, padded = true, top = false, footer }: ScreenProps): React.JSX.Element {
   const styles = useStyles();
-  const scrollRef = useRef<ScrollView>(null);
-  const contentRef = useRef<View>(null);
+  const scrollRef = useRef<ScrollViewRef>(null);
+  const contentRef = useRef<ViewRef>(null);
   const target = useMemo(() => ({ scrollRef, contentRef }), []);
   const inner = (
     <View ref={contentRef} collapsable={false} style={[styles.inner, padded ? styles.padded : null, style]}>

@@ -135,7 +135,8 @@ describe("trip stages", () => {
   test("each status lands on its step", () => {
     expect(current(at("requested"))).toBe("Requested");
     expect(current(at("awaiting_payment"))).toBe("Accepted");
-    expect(current(at("confirmed"))).toBe("Paid");
+    // Deliberate wording change: a confirmed trip is at Pickup (Paid is done), as the badge and the website say.
+    expect(current(at("confirmed"))).toBe("Pickup");
     expect(current(at("confirmed", { start_at: "2000-01-01T00:00:00Z" }))).toBe("Pickup");
     expect(current(at("in_progress"))).toBe("On trip");
     expect(at("completed").every((s) => s.state === "done")).toBe(true);
@@ -145,7 +146,8 @@ describe("trip stages", () => {
   test("an instant booking has no request steps", () => {
     const s = at("confirmed", { instant_book: true });
     expect(s.map((x) => x.label)).toEqual(["Paid", "Pickup", "On trip", "Returned", "Closed"]);
-    expect(current(s)).toBe("Paid");
+    expect(current(s)).toBe("Pickup");
+    expect(s[0]?.state).toBe("done");
   });
 
   test("without a first name the next step says 'the owner' in lower case mid-sentence", () => {
@@ -239,6 +241,8 @@ describe("photo order", () => {
     fireEvent.press(screen.getByRole("button", { name: "Move photo 3 earlier" }));
     await waitFor(() => expect(mockReorder).toHaveBeenCalledWith([12, 15, 9]));
     expect(onChange).toHaveBeenCalled();
+    // the move buttons stay off until the first save has finished
+    await waitFor(() => expect(screen.getByRole("button", { name: "Move photo 1 later" }).props.accessibilityState?.disabled).toBeFalsy());
     fireEvent.press(screen.getByRole("button", { name: "Move photo 1 later" }));
     await waitFor(() => expect(mockReorder).toHaveBeenLastCalledWith([9, 12, 15]));
   });
@@ -275,7 +279,25 @@ describe("owner calendar", () => {
     expect(mockOwnerCal).toHaveBeenCalledWith("2027-02-01", "2027-07-30");
     fireEvent.press(screen.getByRole("button", { name: "Go to that month" }));
     await waitFor(() => expect(mockOwnerCal).toHaveBeenCalledWith("2027-03-01", "2027-03-31"));
-    await act(async () => jest.useRealTimers());
+    await act(async () => { jest.useRealTimers(); });
+  });
+
+  test("past days are pale and the month arrows are icons, not text", async () => {
+    jest.useFakeTimers({ now: new Date("2027-01-15T12:00:00Z"), doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+    mockOwnerCal.mockResolvedValue({ cars: [{ id: 3, name: "1977 Chevrolet Caprice", timezone: "America/Boise" }], entries: [] });
+    render(<OwnerCalendar carId={3} />);
+    const past = await screen.findByLabelText("2027-01-10, past");
+    const colorOf = (node: { props: { style?: unknown } }): unknown =>
+      ([] as { color?: string }[]).concat(node.props.style as never).flat(3).reduce((c, s) => (s?.color ? s.color : c), undefined as unknown);
+    expect(colorOf(screen.getByText("10"))).toBe("#B9B2AD");
+    expect(screen.getByLabelText("2027-01-20")).toBeTruthy();
+    expect(colorOf(screen.getByText("20"))).not.toBe("#B9B2AD");
+    expect(past).toBeTruthy();
+    expect(screen.queryByText("<")).toBeNull();
+    expect(screen.queryByText(">")).toBeNull();
+    expect(screen.UNSAFE_getAllByProps({ name: "chevron-back-outline" }).length).toBeGreaterThan(0);
+    expect(screen.UNSAFE_getAllByProps({ name: "chevron-forward-outline" }).length).toBeGreaterThan(0);
+    await act(async () => { jest.useRealTimers(); });
   });
 
   test("the screen lists bookings and blocks for the car and keys only what appears", async () => {
@@ -285,13 +307,13 @@ describe("owner calendar", () => {
       entries: entries.slice(0, 1),
     });
     render(<OwnerCalendar carId={3} />);
-    await waitFor(() => expect(screen.getByText(/Riley: 2027-01-04 to 2027-01-06 \(Confirmed\)/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Riley: Jan 4, 2027 to Jan 6, 2027 \(Confirmed\)/)).toBeTruthy());
     expect(screen.getByText("Booked")).toBeTruthy();
     expect(screen.queryByText("Blocked by you")).toBeNull();
     expect(mockOwnerCal).toHaveBeenCalledWith("2027-01-01", "2027-01-31");
     fireEvent.press(screen.getByRole("button", { name: "See trip" }));
     expect(router.push).toHaveBeenCalledWith({ pathname: "/booking/[id]", params: { id: "41" } });
-    await act(async () => jest.useRealTimers());
+    await act(async () => { jest.useRealTimers(); });
   });
 });
 

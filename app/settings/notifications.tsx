@@ -17,7 +17,7 @@ const ROWS: { key: keyof NotificationSettings; label: string; hint: string }[] =
   { key: "push_trip_reminders", label: "Trip reminders", hint: "Pickup and return reminders." },
 ];
 
-export default function NotificationSettingsScreen(): JSX.Element {
+export default function NotificationSettingsScreen(): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const { data, loading, error, reload } = useLoad(() => notificationSettings.get(), []);

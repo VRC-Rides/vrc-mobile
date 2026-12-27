@@ -37,7 +37,7 @@ const useStyles = makeStyles((t) => ({
   },
 }));
 
-export default function InboxScreen(): JSX.Element {
+export default function InboxScreen(): React.JSX.Element {
   const styles = useStyles();
   const { user } = useAuth();
   if (!user) {
@@ -51,7 +51,7 @@ export default function InboxScreen(): JSX.Element {
   return <Conversations />;
 }
 
-function Conversations(): JSX.Element {
+function Conversations(): React.JSX.Element {
   const styles = useStyles();
   const router = useRouter();
   const { data, loading, error, reload } = useLoad<Conversation[]>(async () => rows(await inbox.list()));
@@ -86,8 +86,8 @@ function Conversations(): JSX.Element {
               <View style={styles.flex}>
                 <Text style={styles.title}>{c.other_party?.first_name ?? "Conversation"}</Text>
                 <Text style={styles.meta}>{c.subject.title}</Text>
-                <Text style={styles.preview} numberOfLines={1}>
-                  {c.last_message}
+                <Text style={styles.preview}>
+                  {c.last_message && c.last_message_mine ? `You: ${c.last_message}` : c.last_message}
                 </Text>
               </View>
               <View style={styles.right}>

@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 
 import { bookings, type Booking, type CancelPreview, type Review, type TripCheck } from "@/api/vrc";
@@ -8,11 +8,12 @@ import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { Card, ErrorText, Line, Notice, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { money } from "@/lib/format";
+import { localDate, money } from "@/lib/format";
+import { appendFile } from "@/lib/upload";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 /** Cancel with the exact refund shown first (policy, timing, who cancels). */
-export function CancelPanel({ b, onDone }: { b: Booking; onDone: () => void }): JSX.Element | null {
+export function CancelPanel({ b, onDone }: { b: Booking; onDone: () => void }): React.JSX.Element | null {
   const ui = useUi();
   const [preview, setPreview] = useState<CancelPreview | null>(null);
   const [reason, setReason] = useState("");
@@ -69,11 +70,15 @@ export function CancelPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
 const FUEL = [0, 25, 50, 75, 100];
 
 /** Check-in (starts the trip) and check-out (owner's check-out completes it), with photos. */
-export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): JSX.Element | null {
+export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): React.JSX.Element | null {
   const ui = useUi();
   const styles = useStyles();
   const { data: checks, reload } = useLoad<TripCheck[]>(() => bookings.checks(b.id), [b.id, b.status]);
-  const kind = b.status === "confirmed" ? "check_in" : b.status === "in_progress" ? "check_out" : null;
+  // The backend opens check-in 24 hours before pickup (trips.services.record_check); the website uses the same rule.
+  const opensAt = new Date(b.start_at).getTime() - 24 * 3600 * 1000;
+  const [now] = useState(() => Date.now());
+  const waitingForWindow = b.status === "confirmed" && now < opensAt;
+  const kind = b.status === "confirmed" && !waitingForWindow ? "check_in" : b.status === "in_progress" ? "check_out" : null;
   const [odometer, setOdometer] = useState("");
   const [fuel, setFuel] = useState(100);
   const [notes, setNotes] = useState("");
@@ -82,7 +87,15 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
   const party = b.viewer_role === "owner" ? "owner" : "renter";
   const mine = checks?.find((c) => c.kind === kind && c.party === party);
 
-  if (!kind && !checks?.length) return null;
+  // A new form (check-in done, now check-out) starts empty, not with the last reading.
+  useEffect(() => {
+    setOdometer("");
+    setFuel(100);
+    setNotes("");
+    setPhotos([]);
+  }, [kind]);
+
+  if (!kind && !waitingForWindow && !checks?.length) return null;
 
   async function pick(): Promise<void> {
     const res = await ImagePicker.launchImageLibraryAsync({
@@ -91,6 +104,16 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
       selectionLimit: 12,
       quality: 0.6,
     });
+    if (!res.canceled) setPhotos((p) => [...p, ...res.assets].slice(0, 12));
+  }
+
+  async function takePhoto(): Promise<void> {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      action.setError("Camera permission was not granted. You can allow it in Settings.");
+      return;
+    }
+    const res = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.6 });
     if (!res.canceled) setPhotos((p) => [...p, ...res.assets].slice(0, 12));
   }
 
@@ -106,11 +129,11 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
     fd.append("fuel_level", String(fuel));
     fd.append("notes", notes);
     photos.forEach((p, i) => {
-      fd.append("photos", {
+      appendFile(fd, "photos", {
         uri: p.uri,
         name: p.fileName ?? `photo-${i + 1}.jpg`,
         type: p.mimeType ?? "image/jpeg",
-      } as unknown as Blob);
+      });
     });
     const ok = await action.run(() => bookings.addCheck(b.id, fd));
     if (ok) {
@@ -128,11 +151,16 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
           {c.kind === "check_in" ? "Check-in" : "Check-out"} by {c.party}: odometer {c.odometer.toLocaleString()}, fuel {c.fuel_level}%
         </Text>
       ))}
+      {waitingForWindow ? (
+        <Text style={ui.body}>
+          Check-in opens {localDate(new Date(opensAt).toISOString(), b.timezone, true)}, 24 hours before pickup.
+        </Text>
+      ) : null}
       {kind && !mine ? (
         <>
           <Text style={ui.muted}>
             {kind === "check_in"
-              ? "Opens 24 hours before pickup. Take photos of every side, the interior and the odometer."
+              ? "Take photos of every side, the interior and the odometer."
               : "Record the return. The trip completes when the owner checks out."}
           </Text>
           <TextField label="Odometer reading" value={odometer} onChangeText={setOdometer} keyboardType="number-pad" />
@@ -151,6 +179,7 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
             ))}
           </View>
           <TextField label="Notes (optional)" value={notes} onChangeText={setNotes} multiline />
+          <Button label="Take a photo" variant="secondary" onPress={takePhoto} />
           <Button label={`Add photos (${photos.length})`} variant="secondary" onPress={pick} />
           <ErrorText message={action.error} />
           <Button label={kind === "check_in" ? "Check in" : "Check out"} onPress={submit} loading={action.busy} />
@@ -161,7 +190,7 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
 }
 
 /** Two-way reviews after a completed trip. */
-export function ReviewPanel({ b }: { b: Booking }): JSX.Element | null {
+export function ReviewPanel({ b }: { b: Booking }): React.JSX.Element | null {
   const ui = useUi();
   const t = useTokens();
   const { data: reviews, reload } = useLoad<Review[]>(() => bookings.reviews(b.id), [b.id]);

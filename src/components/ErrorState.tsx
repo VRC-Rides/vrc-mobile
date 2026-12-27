@@ -13,7 +13,7 @@ export function ErrorState({
   title = "Something went wrong",
   message = "We hit an unexpected error. Please try again.",
   onRetry,
-}: ErrorStateProps): JSX.Element {
+}: ErrorStateProps): React.JSX.Element {
   const styles = useStyles();
   return (
     <View style={styles.wrap}>

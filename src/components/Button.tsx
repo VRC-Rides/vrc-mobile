@@ -3,13 +3,13 @@ import {
   ActivityIndicator,
   Pressable,
   Text,
-  View,
   type GestureResponderEvent,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
 
 import { makeStyles, palette } from "@/theme/tokens";
+import type { ViewRef } from "@/lib/refTypes";
 
 /** primary: the one main button. secondary: outline. ghost: a quiet underlined link. danger: outline in red text. */
 type Variant = "primary" | "secondary" | "ghost" | "danger";
@@ -48,7 +48,7 @@ const useStyles = makeStyles((t) => ({
   underline: { textDecorationLine: "underline", fontFamily: t.typography.body.fontFamily },
 }));
 
-export const Button = forwardRef<View, ButtonProps>(function Button(
+export const Button = forwardRef<ViewRef, ButtonProps>(function Button(
   { label, onPress, variant = "primary", disabled = false, loading = false, style, accessibilityLabel },
   ref,
 ) {

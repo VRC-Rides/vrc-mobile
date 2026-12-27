@@ -5,6 +5,7 @@
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
+import { AndroidImportance } from "expo-notifications";
 import { Platform } from "react-native";
 
 import { pushDevices } from "@/api/account";
@@ -14,7 +15,8 @@ const TOKEN_KEY = "vrc.push_token";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
     shouldPlaySound: false,
     shouldSetBadge: false,
   }),
@@ -29,6 +31,8 @@ export function resolveProjectId(): string | null {
 
 /** Only an app path ("/booking/12") is followed; anything else is ignored. */
 export function safeNotificationPath(data: unknown): string | null {
+  // New cars for a saved search: the server's link is a web page, the app has its own list.
+  if ((data as { type?: unknown } | null | undefined)?.type === "saved_search_match") return "/saved-searches";
   const url = (data as { url?: unknown } | null | undefined)?.url;
   if (typeof url !== "string" || !url.startsWith("/") || url.startsWith("//")) return null;
   return url;
@@ -41,7 +45,7 @@ export async function registerForPush(): Promise<string | null> {
     if (Platform.OS === "android") {
       await Notifications.setNotificationChannelAsync("default", {
         name: "VRC Rides",
-        importance: Notifications.AndroidImportance.DEFAULT,
+        importance: AndroidImportance.DEFAULT,
         lightColor: "#7D1A20",
       });
     }

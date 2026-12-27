@@ -4,7 +4,7 @@ import { RefreshControl, ScrollView } from "react-native";
 import { market, rows, type Offer } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { ErrorState } from "@/components/ErrorState";
-import { OfferCard } from "@/components/OfferCard";
+import { OfferCard, foldOffers } from "@/components/OfferCard";
 import { Empty, Loading } from "@/components/UI";
 import { useLoad, useReloadOnFocus } from "@/hooks/useLoad";
 import { makeStyles, palette } from "@/theme/tokens";
@@ -15,7 +15,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /** Offers I made on cars for sale. Offers I received are under Sell. */
-export default function OffersScreen(): JSX.Element {
+export default function OffersScreen(): React.JSX.Element {
   const styles = useStyles();
   const router = useRouter();
   const { data, loading, error, reload } = useLoad<Offer[]>(async () => rows(await market.myOffers("buyer")));
@@ -29,7 +29,7 @@ export default function OffersScreen(): JSX.Element {
       refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={reload} />}
     >
       {loading && !data ? <Loading /> : null}
-      {data?.map((o) => <OfferCard key={o.id} o={o} onChange={reload} />)}
+      {data ? foldOffers(data).map(({ offer, replaced }) => <OfferCard key={offer.id} o={offer} replaced={replaced} onChange={reload} />) : null}
       {data && !data.length ? (
         <Empty
           title="No offers yet"

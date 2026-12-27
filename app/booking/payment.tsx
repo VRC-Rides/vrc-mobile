@@ -10,13 +10,14 @@ import { PriceLines } from "@/components/PriceLines";
 import { Screen } from "@/components/Screen";
 import { Card, ErrorText, Loading, Notice, useUi } from "@/components/UI";
 import { localDate, POLICY_TEXT } from "@/lib/format";
+import { resolveStripeKey } from "@/lib/stripeKey";
 import { makeStyles } from "@/theme/tokens";
 
 /**
  * Checkout with the Stripe Payment Sheet. Card details go straight to Stripe.
  * The booking is confirmed by the server (webhook or status check), never by the app.
  */
-export default function PaymentScreen(): JSX.Element {
+export default function PaymentScreen(): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const router = useRouter();
@@ -41,6 +42,8 @@ export default function PaymentScreen(): JSX.Element {
         if (!alive) return;
         setBooking(b);
         if (!b.can_pay) return;
+        // Without a key the Stripe sheet crashes the app when it opens, so do not start it.
+        if (!resolveStripeKey()) return;
         const p = await payments.create(b.id, `pay-${b.id}`);
         const secret = p.provider_data?.client_secret;
         if (!secret) throw new Error("Payment could not be started. Please try again.");
@@ -107,6 +110,8 @@ export default function PaymentScreen(): JSX.Element {
       </Card>
       {!booking.can_pay ? (
         <Notice>This booking doesn&apos;t need payment right now.</Notice>
+      ) : !resolveStripeKey() ? (
+        <Notice>Payments are not set up in this version of the app.</Notice>
       ) : (
         <>
           <ErrorText message={error} />

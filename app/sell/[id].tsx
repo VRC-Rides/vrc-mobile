@@ -2,8 +2,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, Text } from "react-native";
 
-import { market, type OwnerSaleListing } from "@/api/vrc";
+import { market, rows, type Offer, type OwnerSaleListing } from "@/api/vrc";
 import { Button } from "@/components/Button";
+import { OfferCard } from "@/components/OfferCard";
 import { ErrorState } from "@/components/ErrorState";
 import { FileField } from "@/components/FileField";
 import { PhotoManager } from "@/components/PhotoManager";
@@ -25,7 +26,7 @@ const KINDS = [
 ] as const;
 
 /** Edit a sale listing: details, photos, private paperwork, and publish / withdraw / mark sold. */
-export default function EditSaleScreen(): JSX.Element {
+export default function EditSaleScreen(): React.JSX.Element {
   const ui = useUi();
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string; tab?: string }>();
@@ -37,6 +38,7 @@ export default function EditSaleScreen(): JSX.Element {
     [id],
   );
   const docs = useLoad(() => market.documents(id), [id]);
+  const offers = useLoad<Offer[]>(async () => rows(await market.listingOffers(id)).filter((o) => o.status === "pending"), [id]);
   const act = useAction();
   const docForm = useForm();
   const docAction = useAction(docForm);
@@ -68,9 +70,7 @@ export default function EditSaleScreen(): JSX.Element {
 
   return (
     <Screen scroll>
-      <Text style={ui.h3}>
-        {l.year} {l.make} {l.model}
-      </Text>
+      <Text style={ui.h3}>{l.title}</Text>
       <Card>
         <Badge status={l.status} />
         {l.publish_issues?.length ? <Notice tone="warning">Before publishing: {l.publish_issues.join("; ")}.</Notice> : null}
@@ -86,6 +86,14 @@ export default function EditSaleScreen(): JSX.Element {
         {l.status === "withdrawn" ? <Button label="Reopen as draft" variant="secondary" onPress={() => run("reopen")} /> : null}
         <ErrorText message={act.error} />
       </Card>
+      {offers.data?.length ? (
+        <>
+          <Text style={ui.h3}>Open offer</Text>
+          {offers.data.map((o) => (
+            <OfferCard key={o.id} o={o} onChange={offers.reload} />
+          ))}
+        </>
+      ) : null}
       <Segmented<Tab>
         options={[
           { value: "details", label: "Details" },

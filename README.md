@@ -1,6 +1,6 @@
 # VRC Rides — Mobile
 
-Native iOS + Android app for VRC Rides, built with **Expo SDK 52**, **React Native**, **TypeScript**, and **Expo Router** (file-based routing). It talks to the same backend as the web app (`vrc-backend`).
+Native iOS + Android app for VRC Rides, built with **Expo SDK 58**, **React Native**, **TypeScript**, and **Expo Router** (file-based routing). It talks to the same backend as the web app (`vrc-backend`).
 
 ## What it covers
 
@@ -95,25 +95,24 @@ npm run android
 npm run web
 ```
 
-### Stripe and dev builds
+### Android test build (not Expo Go)
 
-`@stripe/stripe-react-native` ships native code (Apple Pay / Google Pay). **Expo Go cannot run it** — you need a **development build**:
-
-```bash
-npx expo install --check
-npx expo prebuild --clean   # generates ios/ and android/ from app.config.ts
-npx expo run:ios            # or npx expo run:android
-```
-
-Or use **EAS Build** without local Xcode/Android Studio:
+The app uses native modules (Stripe, notifications, camera, secure storage), so test it as a real build.
+Needs JDK 17 and the Android SDK (`ANDROID_HOME`).
 
 ```bash
-npm install -g eas-cli
-eas login
-eas build --profile development --platform ios     # or android
+npm run android:test-build   # release APK, JS bundled, API at http://10.0.2.2:8010, website at http://10.0.2.2:3010, debug-signed
+npm run android:dev-build    # debug dev-client APK, for fast work with Metro (npm start)
 ```
 
-The first run takes a while; subsequent runs are fast. After that, `npm run start` connects the JS bundle to your dev build automatically.
+`android:test-build` runs `expo prebuild --clean` (the `android/` folder is generated and not in git), then
+`gradlew assembleRelease`, and copies the APK to `../builds/VRC-Rides-<version>-v<n>.apk` with a short `.txt`
+note (commit, SDK, API address, date). Set `VRC_BUILDS_DIR` to put it elsewhere and `EXPO_PUBLIC_API_BASE_URL`
+to use another API. Plain HTTP is allowed only in these builds (`VRC_ALLOW_CLEARTEXT=1`, ignored when
+`EXPO_PUBLIC_ENVIRONMENT=production`). Install on an emulator with `adb -s <device> install -r <apk>`.
+There is no Stripe test key in this setup, so payment is simulated on the test build.
+
+Cloud builds use **EAS Build** (`eas build --profile development --platform android`).
 
 ## End-to-end test flow
 
@@ -143,5 +142,3 @@ npm run export   # bundles Android and iOS into dist/
 - Native forms for listing a car, sale listings, identity uploads and payouts (these open the web).
 - Maps for car locations.
 
-`package.json` pins `@react-navigation/*` to the SDK 52 line with `overrides`, and lists `query-string`
-directly because `expo-router` 4 uses it without declaring it.

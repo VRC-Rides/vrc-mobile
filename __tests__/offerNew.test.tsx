@@ -33,7 +33,7 @@ test("negotiable car: an empty box cannot be sent and never sends the asking pri
   expect(screen.getByText(/Enter your offer in dollars/)).toBeTruthy();
 
   for (const bad of ["0", "0.00", "-5", "abc", " "]) {
-    fireEvent.changeText(screen.getByPlaceholderText("14900"), bad);
+    fireEvent.changeText(screen.getByPlaceholderText("e.g. 14,200"), bad);
     fireEvent.press(screen.getByRole("button", { name: "Send offer" }));
     expect(mockMakeOffer).not.toHaveBeenCalled();
     expect(screen.getByText(/Enter your offer in dollars/)).toBeTruthy();
@@ -43,7 +43,7 @@ test("negotiable car: an empty box cannot be sent and never sends the asking pri
 test("negotiable car: a valid amount is sent", async () => {
   mockNegotiable = true;
   render(<OfferScreen />);
-  fireEvent.changeText(await screen.findByPlaceholderText("14900"), "13500");
+  fireEvent.changeText(await screen.findByPlaceholderText("e.g. 14,200"), "13500");
   const send = screen.getByRole("button", { name: "Send offer" });
   expect(send.props.accessibilityState.disabled).toBe(false);
   fireEvent.press(send);
@@ -57,4 +57,15 @@ test("fixed price car: the button names the asking price and sends it", async ()
   expect(send.props.accessibilityState.disabled).toBe(false);
   fireEvent.press(send);
   await waitFor(() => expect(mockMakeOffer).toHaveBeenCalledWith(9, "14900", ""));
+});
+
+test("the offer box has a dollar prefix, an example and the asking price; commas are accepted", async () => {
+  mockNegotiable = true;
+  render(<OfferScreen />);
+  const box = await screen.findByPlaceholderText("e.g. 14,200");
+  expect(screen.getByText("$")).toBeTruthy();
+  expect(screen.getByText("Asking price $14,900.")).toBeTruthy();
+  fireEvent.changeText(box, "13,500");
+  fireEvent.press(screen.getByRole("button", { name: "Send offer" }));
+  await waitFor(() => expect(mockMakeOffer).toHaveBeenCalledWith(9, "13500", ""));
 });

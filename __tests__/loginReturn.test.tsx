@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react-native";
+import { act, render, waitFor } from "@testing-library/react-native";
 import { Text } from "react-native";
 
 import { AuthProvider } from "@/auth/AuthContext";
@@ -21,6 +21,10 @@ describe("safeNext", () => {
   });
   test.each(["https://evil.example", "//evil.example", "/x?u=http://evil.example", "javascript:alert(1)", "/\\evil.example", "", undefined])(
     "rejects %s",
+    (value) => expect(safeNext(value)).toBeNull(),
+  );
+  test.each(["/settings/delete", "/settings/delete?x=1"])(
+    "never sends you back to delete an account after logging in again (%s)",
     (value) => expect(safeNext(value)).toBeNull(),
   );
 });
@@ -58,5 +62,29 @@ describe("private screens send a logged-out person to login with the full path a
       expect(router.replace).toHaveBeenCalledWith({ pathname: "/(auth)/login", params: { next: expected } }),
     );
     expect(safeNext(expected)).toBe(expected);
+  });
+});
+
+describe("an ended session", () => {
+  test("a private screen sends you to login with reason=expired when the session ends", async () => {
+    const { setSessionExpiredHandler } = jest.requireMock("@/api/client") as { setSessionExpiredHandler: jest.Mock };
+    setRoute("/booking/12", { id: "12" });
+    const { me } = jest.requireMock("@/api/auth") as { me: jest.Mock };
+    const { getAccessToken } = jest.requireMock("@/auth/storage") as { getAccessToken: jest.Mock };
+    getAccessToken.mockResolvedValueOnce("tok");
+    me.mockResolvedValueOnce({ id: 1, email: "a@example.com" });
+    render(
+      <AuthProvider>
+        <Text>x</Text>
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(setSessionExpiredHandler).toHaveBeenCalledWith(expect.any(Function)));
+    await waitFor(() => expect(me).toHaveBeenCalled());
+    const handler = setSessionExpiredHandler.mock.calls.map((c) => c[0]).filter(Boolean).pop() as () => void;
+    router.replace.mockReset();
+    act(() => handler());
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({ pathname: "/(auth)/login", params: { next: "/booking/12", reason: "expired" } }),
+    );
   });
 });

@@ -2,8 +2,9 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, RefreshControl, ScrollView, Text } from "react-native";
 
-import { bookings, inbox, rows, type Booking, type Conversation, type Requirements } from "@/api/vrc";
+import { bookings, cars, inbox, rows, type Booking, type Conversation, type Requirements } from "@/api/vrc";
 import { Button } from "@/components/Button";
+import { DamageClaimSection } from "@/components/DamageClaim";
 import { InsuranceProofForm } from "@/components/InsuranceProofForm";
 import { ErrorState } from "@/components/ErrorState";
 import { PriceLines } from "@/components/PriceLines";
@@ -12,12 +13,12 @@ import { CancelPanel, ChecksPanel, ReviewPanel } from "@/components/TripActions"
 import { TripStages } from "@/components/TripStages";
 import { Badge, Card, ErrorText, Line, Loading, Notice, Title, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { bookingBadgeLabel, localDate, money } from "@/lib/format";
+import { bookingBadgeLabel, localDate, money, regionName } from "@/lib/format";
 import { nextStep } from "@/lib/tripStages";
 import { makeStyles, palette } from "@/theme/tokens";
 
 /** One trip page for both sides: the renter and the car's owner. */
-export default function BookingScreen(): JSX.Element {
+export default function BookingScreen(): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -32,6 +33,11 @@ export default function BookingScreen(): JSX.Element {
     const list = rows(await inbox.list());
     return list.find((c) => c.subject.type === "booking" && c.subject.id === Number(id)) ?? null;
   }, [id]);
+  // A trip still waiting for the owner has no thread yet, so the owner's name comes from the car.
+  const { data: carOwner } = useLoad<string>(
+    async () => (b && b.viewer_role === "renter" ? ((await cars.get(b.vehicle)).owner?.name ?? "") : ""),
+    [b?.id, b?.viewer_role],
+  );
   const [declineReason, setDeclineReason] = useState("");
   const action = useAction();
 
@@ -41,7 +47,7 @@ export default function BookingScreen(): JSX.Element {
   const owner = b.viewer_role === "owner";
   const blockers = req?.blockers ?? [];
   const answering = owner && b.status === "requested";
-  const otherFirst = (owner ? b.renter_name : thread?.other_party?.first_name ?? "").split(" ")[0] ?? "";
+  const otherFirst = (owner ? b.renter_name : thread?.other_party?.first_name ?? carOwner ?? "").split(" ")[0] ?? "";
   const next = nextStep(b, otherFirst);
 
   const messageOther = async (): Promise<void> => {
@@ -144,7 +150,7 @@ export default function BookingScreen(): JSX.Element {
         <Card>
           <Text style={ui.h3}>Messages</Text>
           {thread.last_message ? (
-            <Text style={ui.body} numberOfLines={2}>
+            <Text style={ui.body}>
               {thread.last_message}
             </Text>
           ) : (
@@ -158,17 +164,34 @@ export default function BookingScreen(): JSX.Element {
         </Card>
       ) : null}
 
-      {b.pickup && (b.pickup.address_line || b.pickup.pickup_instructions) ? (
+      {b.pickup && (b.pickup.address_line || b.pickup.instructions || ["confirmed", "in_progress"].includes(b.status)) ? (
         <Card>
           <Text style={ui.h3}>Pickup</Text>
-          <Text style={ui.body}>
-            {b.pickup.address_line} {b.pickup.postal_code}
-          </Text>
-          {b.pickup.pickup_instructions ? <Text style={ui.muted}>{b.pickup.pickup_instructions}</Text> : null}
+          {b.pickup.address_line ? (
+            <Text style={ui.body}>
+              {[
+                b.pickup.address_line,
+                b.pickup.city,
+                [regionName(b.pickup.state), b.pickup.postal_code].filter(Boolean).join(" "),
+              ]
+                .filter(Boolean)
+                .join(", ")}
+            </Text>
+          ) : (
+            <Text style={ui.muted}>
+              {owner
+                ? "You have not added a pickup address to this car. Add it on the car's page."
+                : b.viewer_role === "admin"
+                  ? "This car has no pickup address."
+                  : "The owner has not added the pickup address yet. Message them."}
+            </Text>
+          )}
+          {b.pickup.instructions ? <Text style={ui.muted}>{b.pickup.instructions}</Text> : null}
         </Card>
       ) : null}
 
       <ChecksPanel b={b} onDone={reload} />
+      <DamageClaimSection b={b} onMessage={messageOther} />
       <ReviewPanel b={b} />
       {answering ? null : <CancelPanel b={b} onDone={reload} />}
 

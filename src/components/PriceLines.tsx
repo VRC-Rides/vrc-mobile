@@ -13,7 +13,7 @@ interface Lines {
 }
 
 /** The same breakdown the renter is charged: rental, add-ons, fee, tax, total; deposit is a hold. */
-export function PriceLines({ q }: { q: Lines }): JSX.Element {
+export function PriceLines({ q }: { q: Lines }): React.JSX.Element {
   const m = (v: string) => money(v, q.currency);
   return (
     <>

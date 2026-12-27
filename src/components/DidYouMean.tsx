@@ -5,7 +5,7 @@ import { Button } from "@/components/Button";
 import { makeStyles, palette } from "@/theme/tokens";
 
 /** Several towns share the typed name: a short line of buttons that switch the search to the one meant. */
-export function DidYouMean({ choices, onPick }: { choices: PlaceChoice[]; onPick: (near: string) => void }): JSX.Element {
+export function DidYouMean({ choices, onPick }: { choices: PlaceChoice[]; onPick: (near: string) => void }): React.JSX.Element {
   const styles = useStyles();
   return (
     <View style={styles.row} accessibilityLabel="Did you mean">

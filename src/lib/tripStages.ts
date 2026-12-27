@@ -9,7 +9,7 @@ export interface Stage {
 const FULL = ["Requested", "Accepted", "Paid", "Pickup", "On trip", "Returned", "Closed"];
 
 /** Where the trip is, from request to return. Instant bookings skip the two request steps. */
-export function tripStages(b: Pick<Booking, "status" | "instant_book" | "start_at">, now: Date = new Date()): Stage[] {
+export function tripStages(b: Pick<Booking, "status" | "instant_book">): Stage[] {
   const skip = b.instant_book ? 2 : 0;
   const labels = FULL.slice(skip);
   let at: number;
@@ -22,7 +22,8 @@ export function tripStages(b: Pick<Booking, "status" | "instant_book" | "start_a
       at = 1;
       break;
     case "confirmed":
-      at = new Date(b.start_at).getTime() <= now.getTime() ? 3 : 2;
+      // Paid is done; the next step is Pickup, before and after pickup time (the website says the same).
+      at = 3;
       break;
     case "in_progress":
       at = 4;
@@ -77,7 +78,7 @@ export function nextStep(b: Booking, otherFirst: string, now: Date = new Date())
     case "confirmed":
       return new Date(b.start_at).getTime() <= now.getTime()
         ? { text: owner ? "Pickup time has come. Check in when you hand over the car." : "Pickup time has come. Check in when you collect the car.", kind: "none" }
-        : { text: `Pickup is ${pick}.${owner ? "" : " The pickup address is below once it is shared."}`, kind: "none" };
+        : { text: `Pickup is ${pick}.${owner ? "" : b.pickup?.address_line ? " The pickup address and notes are below." : " The pickup address is below once it is shared."}`, kind: "none" };
     case "in_progress":
       return { text: `On trip. Return is ${ret}. Check out when the car is back.`, kind: "none" };
     case "completed":
@@ -92,4 +93,35 @@ const ENDED = new Set(["cancelled", "declined", "expired", "completed"]);
 /** Trips still going (waiting, to pay, booked, on the road) first; ended ones after. Otherwise the order given. */
 export function liveFirst<T extends Pick<Booking, "status">>(list: T[]): T[] {
   return [...list.filter((b) => !ENDED.has(b.status)), ...list.filter((b) => ENDED.has(b.status))];
+}
+
+export type TripGroup = "action" | "upcoming" | "past";
+
+/**
+ * Where a trip sits in the Trips list. Needs action: an owner's request to answer, a renter's payment, a trip
+ * whose pickup time has come or that is on the road. Past: finished, canceled, declined or expired.
+ */
+export function tripGroup(b: Pick<Booking, "status" | "viewer_role" | "can_pay" | "start_at">, now: Date = new Date()): TripGroup {
+  if (ENDED.has(b.status)) return "past";
+  const owner = b.viewer_role === "owner";
+  if (b.status === "requested") return owner ? "action" : "upcoming";
+  if (b.status === "awaiting_payment" || b.status === "created") return !owner && b.can_pay ? "action" : "upcoming";
+  if (b.status === "in_progress") return "action";
+  if (b.status === "confirmed" && new Date(b.start_at).getTime() <= now.getTime()) return "action";
+  return "upcoming";
+}
+
+/** Rows in order for the Trips list: sections with their trips, empty sections left out. */
+export function tripSections<T extends Pick<Booking, "status" | "viewer_role" | "can_pay" | "start_at">>(
+  list: T[],
+  now: Date = new Date(),
+): { key: TripGroup; title: string; data: T[] }[] {
+  const titles: Record<TripGroup, string> = { action: "Needs your action", upcoming: "Upcoming", past: "Past" };
+  const byStart = (a: T, b: T): number => new Date(a.start_at).getTime() - new Date(b.start_at).getTime();
+  return (["action", "upcoming", "past"] as TripGroup[])
+    .map((key) => {
+      const data = list.filter((b) => tripGroup(b, now) === key).sort(byStart);
+      return { key, title: titles[key], data: key === "past" ? data.reverse() : data };
+    })
+    .filter((s) => s.data.length > 0);
 }

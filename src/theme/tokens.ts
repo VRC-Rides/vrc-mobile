@@ -105,11 +105,11 @@ export function makeTokens(width: number, height: number) {
     icon: r(1.45),
     iconSmall: r(1.25),
     /** Square Back and Save buttons over the car photo. */
-    square: r(2.75),
+    square: Math.max(r(2.75), MIN_TAP),
     badgeLogo: r(3.25),
     /** Minimum height of a tappable control (button, field, row). */
-    control: r(2.75),
-    controlTall: r(3),
+    control: Math.max(r(2.75), MIN_TAP),
+    controlTall: Math.max(r(3), MIN_TAP),
     multiline: r(6),
     typography: {
       h1: heading(1.25, 1.2),

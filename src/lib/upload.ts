@@ -1,5 +1,6 @@
 /** Pick a photo (camera or library) or a document (PDF) and turn it into a multipart part. */
 import * as DocumentPicker from "expo-document-picker";
+import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 
 export interface PickedFile {
@@ -44,9 +45,16 @@ export async function pickDocument(): Promise<PickedFile | null> {
   return { uri: asset.uri, name: asset.name, type: asset.mimeType ?? "application/pdf" };
 }
 
-/** React Native's FormData takes {uri, name, type} objects for files. */
+/**
+ * The file as a form part. The app's fetch (expo/fetch) cannot send React Native's {uri, name, type}
+ * objects ("Unsupported FormDataPart implementation"); it sends parts that have bytes(), name and type.
+ */
+export function filePart(file: PickedFile): Blob {
+  return { name: file.name, type: file.type, bytes: () => new File(file.uri).bytes() } as unknown as Blob;
+}
+
 export function appendFile(fd: FormData, field: string, file: PickedFile): void {
-  fd.append(field, { uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
+  fd.append(field, filePart(file));
 }
 
 export function buildForm(

@@ -14,7 +14,7 @@ import { useForm } from "@/hooks/useForm";
 import { useAction, useLoad } from "@/hooks/useLoad";
 
 /** Blocked while trips, payouts, claims or disputes are open. Needs password + typing DELETE. */
-export default function DeleteAccountScreen(): JSX.Element {
+export default function DeleteAccountScreen(): React.JSX.Element {
   const ui = useUi();
   const router = useRouter();
   const { logout } = useAuth();

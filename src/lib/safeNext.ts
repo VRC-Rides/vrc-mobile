@@ -3,6 +3,8 @@ import type { Href } from "expo-router";
 /** Only in-app paths are allowed as a "next" destination after logging in. */
 export function safeNext(next: string | undefined): Href | null {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("://") || next.includes("\\")) return null;
+  // After an account is deleted the screen sends you to login; never send the next login back to it.
+  if (next.split("?")[0] === "/settings/delete") return null;
   return next as Href;
 }
 
