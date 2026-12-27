@@ -7,7 +7,7 @@ import { ApiError } from "@/api/client";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
-import { ErrorText, Notice } from "@/components/UI";
+import { ErrorText } from "@/components/UI";
 import { useForm } from "@/hooks/useForm";
 import { makeStyles, palette } from "@/theme/tokens";
 

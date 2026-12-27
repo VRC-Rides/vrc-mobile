@@ -293,6 +293,28 @@ export const bookings = {
   reviews: (id: number) => apiGet<Review[]>(`/api/bookings/${id}/reviews/`),
   review: (id: number, rating: number, comment: string) =>
     apiPost<Review>(`/api/bookings/${id}/reviews/`, { rating, comment }),
+  damageClaim: (id: number, fd: FormData) =>
+    apiRequest<DamageClaim>(`/api/bookings/${id}/damage_claim/`, { method: "POST", formData: fd }),
+};
+
+/** An owner's damage claim on a trip. Both sides see it; an admin decides. */
+export interface DamageClaim {
+  id: number;
+  booking: number;
+  description: string;
+  amount_requested: string;
+  currency: string;
+  status: "open" | "approved" | "rejected";
+  capture_amount: string;
+  decision_note: string;
+  decided_at: string | null;
+  created_at: string;
+  photo_ids: number[];
+}
+export const damageClaims = {
+  list: () => apiGet<Paged<DamageClaim>>("/api/damage-claims/"),
+  /** A claim photo is private: load it with the signed-in token. */
+  photoUrl: (photoId: number) => `${API_BASE_URL}/api/trip-photos/claim/${photoId}/`,
 };
 
 /* ---------- Payments ---------- */

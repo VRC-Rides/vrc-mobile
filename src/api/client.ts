@@ -127,6 +127,14 @@ async function buildHeaders(options: RequestOptions): Promise<Record<string, str
   return headers;
 }
 
+/** Headers for loading a private file (an Image source) that needs the signed-in token. */
+export async function fileHeaders(): Promise<Record<string, string>> {
+  const headers = baseHeaders();
+  const token = await getAccessToken();
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  return headers;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {},

@@ -4,6 +4,7 @@ import { Alert, RefreshControl, ScrollView, Text } from "react-native";
 
 import { bookings, inbox, rows, type Booking, type Conversation, type Requirements } from "@/api/vrc";
 import { Button } from "@/components/Button";
+import { DamageClaimSection } from "@/components/DamageClaim";
 import { InsuranceProofForm } from "@/components/InsuranceProofForm";
 import { ErrorState } from "@/components/ErrorState";
 import { PriceLines } from "@/components/PriceLines";
@@ -169,6 +170,7 @@ export default function BookingScreen(): JSX.Element {
       ) : null}
 
       <ChecksPanel b={b} onDone={reload} />
+      <DamageClaimSection b={b} onMessage={messageOther} />
       <ReviewPanel b={b} />
       {answering ? null : <CancelPanel b={b} onDone={reload} />}
 

@@ -6,7 +6,7 @@ import { NO_FILTERS } from "@/lib/filters";
 import { filtersFromSaved, newSavedSearch } from "@/lib/savedSearch";
 import SavedSearchesScreen from "../app/saved-searches";
 import { SaveSearchButton } from "@/components/SaveSearchButton";
-import { resetRouter, router, setRoute } from "../test-utils/routerMock";
+import { resetRouter, router } from "../test-utils/routerMock";
 
 let mockUser: { id: number } | null = { id: 1 };
 jest.mock("@/auth/AuthContext", () => ({ useAuth: () => ({ user: mockUser }) }));

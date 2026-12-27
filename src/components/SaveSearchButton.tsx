@@ -40,7 +40,7 @@ export function SaveSearchButton({ filters }: { filters: Filters }): JSX.Element
     return (
       <View style={styles.wrap}>
         <Notice tone="success">Saved. We will tell you when new cars match.</Notice>
-        <Button label="See saved searches" variant="ghost" onPress={() => router.push("/saved-searches")} />
+        <Button label="See saved searches" variant="ghost" onPress={() => router.push("/saved-searches" as never)} />
       </View>
     );
   }
