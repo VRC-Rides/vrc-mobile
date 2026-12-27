@@ -494,6 +494,8 @@ export interface SavedSearch {
   name: string;
   params: Record<string, string>;
   alerts_enabled: boolean;
+  /** True when the saved trip dates are over: no alerts are sent. */
+  dates_passed?: boolean;
 }
 
 /* ---------- Messages ---------- */
