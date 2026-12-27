@@ -1,13 +1,24 @@
 import type { SavedSearch } from "@/api/vrc";
-import { NO_FILTERS, type Filters } from "@/lib/filters";
+import { boxDay, DEFAULT_RADIUS_KM, formatRadius, NO_FILTERS, type Filters } from "@/lib/filters";
 
-/** What the saved-searches API accepts and the alerts can match: no dates, no distance. */
+/** What the saved-searches API accepts and the alerts can match. Rent keeps place + distance and trip dates, under the names the search uses. */
 export function savedParams(f: Filters): Record<string, string> {
   const out: Record<string, string> = {};
   const put = (key: string, value: string): void => {
     if (value.trim()) out[key] = value.trim();
   };
-  put("city", f.city);
+  if (f.mode === "rent") {
+    if (f.city.trim()) {
+      out.near = f.city.trim();
+      out.radius_km = f.radius || String(DEFAULT_RADIUS_KM);
+    }
+    if (f.start && f.end) {
+      out.start_date = f.start;
+      out.end_date = f.end;
+    }
+  } else {
+    put("city", f.city);
+  }
   put("make", f.make);
   if (f.mode === "buy") put("q", f.q);
   put("year_min", f.yearMin);
@@ -23,7 +34,7 @@ export function savedParams(f: Filters): Record<string, string> {
 /** A short name for the list, like the website: era, make, city or search words. */
 export function savedName(f: Filters): string {
   const p = savedParams(f);
-  return [p.era, p.make, p.city ?? p.q].filter(Boolean).join(" ") || "All cars";
+  return [p.era, p.make, p.near ?? p.city ?? p.q].filter(Boolean).join(" ") || "All cars";
 }
 
 export function newSavedSearch(f: Filters): Omit<SavedSearch, "id"> {
@@ -36,7 +47,10 @@ export function filtersFromSaved(s: SavedSearch): Filters {
   return {
     ...NO_FILTERS,
     mode: s.kind,
-    city: p.city ?? "",
+    city: p.near ?? p.city ?? "",
+    radius: p.near ? p.radius_km ?? "" : "",
+    start: p.start_date ?? "",
+    end: p.end_date ?? "",
     make: p.make ?? "",
     q: p.q ?? "",
     yearMin: p.year_min ?? "",
@@ -52,7 +66,10 @@ export function filtersFromSaved(s: SavedSearch): Filters {
 /** "Rent: Boise, 1960s, Ford": what the saved search looks for, in plain words. */
 export function savedSummary(s: SavedSearch): string {
   const p = s.params ?? {};
-  const parts = [p.city, p.era, p.make, p.q].filter(Boolean) as string[];
+  const parts = [p.near ?? p.city, p.era, p.make, p.q].filter(Boolean) as string[];
+  if (p.near && p.radius_km) parts.splice(1, 0, `within ${formatRadius(Number(p.radius_km), "mi")}`);
+  if (p.start_date && p.end_date) parts.push(`${boxDay(p.start_date)} – ${boxDay(p.end_date)}`);
+  if (s.dates_passed) parts.push("dates passed");
   if (p.year_min || p.year_max) parts.push(`${p.year_min || "any"} to ${p.year_max || "any"}`);
   if (p.price_min) parts.push(`from ${p.price_min}`);
   if (p.price_max) parts.push(`up to ${p.price_max}`);
