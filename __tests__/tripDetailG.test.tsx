@@ -57,3 +57,10 @@ test("a trip waiting for the owner names the owner like a confirmed one", async 
   expect(await screen.findByText("Owner")).toBeTruthy();
   expect(await screen.findByText("Sam")).toBeTruthy();
 });
+
+test("an owner's booking request shows the payout after commission", async () => {
+  mockBooking = booking({ status: "requested", viewer_role: "owner", owner_payout_amount: "382.50" });
+  render(<TripScreen />);
+  expect(await screen.findByText("Your payout (after commission)")).toBeTruthy();
+  expect(screen.getByText("$382.50")).toBeTruthy();
+});
