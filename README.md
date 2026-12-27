@@ -142,5 +142,3 @@ npm run export   # bundles Android and iOS into dist/
 - Native forms for listing a car, sale listings, identity uploads and payouts (these open the web).
 - Maps for car locations.
 
-`package.json` pins `@react-navigation/*` to the SDK 52 line with `overrides`, and lists `query-string`
-directly because `expo-router` 4 uses it without declaring it.
