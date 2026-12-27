@@ -23,6 +23,10 @@ describe("safeNext", () => {
     "rejects %s",
     (value) => expect(safeNext(value)).toBeNull(),
   );
+  test.each(["/settings/delete", "/settings/delete?x=1"])(
+    "never sends you back to delete an account after logging in again (%s)",
+    (value) => expect(safeNext(value)).toBeNull(),
+  );
 });
 
 describe("currentPath", () => {
