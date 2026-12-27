@@ -78,6 +78,7 @@ export default function SavedSearchesScreen(): React.JSX.Element {
                   accessibilityLabel={`Alerts for ${s.name || "saved search"}`}
                   accessibilityRole="switch"
                   trackColor={{ true: palette.primary, false: palette.borderStrong }}
+                  thumbColor={palette.surface}
                 />
               </View>
             </View>
