@@ -16,6 +16,7 @@ export default function AuthLayout(): JSX.Element {
       <Stack.Screen name="login" options={{ title: "Log in" }} />
       <Stack.Screen name="signup" options={{ title: "Create an account" }} />
       <Stack.Screen name="forgot-password" options={{ title: "Reset password" }} />
+      <Stack.Screen name="reset-password" options={{ title: "New password" }} />
     </Stack>
   );
 }

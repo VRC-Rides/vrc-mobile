@@ -7,7 +7,7 @@ import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
-import { ErrorText } from "@/components/UI";
+import { ErrorText, Notice } from "@/components/UI";
 import { useForm } from "@/hooks/useForm";
 import { safeNext } from "@/lib/safeNext";
 import { makeStyles, palette } from "@/theme/tokens";
@@ -51,6 +51,7 @@ export default function LoginScreen(): JSX.Element {
         <Text style={styles.subtitle}>Log in to book or manage your rides.</Text>
       </View>
 
+      {reason === "reset" ? <Notice tone="success">Your password was changed. Log in with the new password.</Notice> : null}
       <ErrorText message={form.formError ?? expired} />
       <TextField
         form={form}
