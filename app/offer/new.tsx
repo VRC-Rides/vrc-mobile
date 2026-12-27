@@ -12,6 +12,7 @@ import { TextField } from "@/components/TextField";
 import { ErrorText, Loading, Notice, Title, useUi } from "@/components/UI";
 import { useForm } from "@/hooks/useForm";
 import { useAction, useLoad } from "@/hooks/useLoad";
+import { cleanAmount, currencyPrefix, exampleAmount, validAmount } from "@/lib/amount";
 import { money } from "@/lib/format";
 import { makeStyles, palette } from "@/theme/tokens";
 
@@ -19,11 +20,6 @@ const useStyles = makeStyles((t) => ({
   barPrice: { ...t.typography.priceLarge, color: palette.text },
   barSub: { ...t.typography.small, color: palette.textMuted },
 }));
-
-/** A typed offer must be a plain number above zero, with at most two decimals. */
-function validAmount(text: string): boolean {
-  return /^\d+(\.\d{1,2})?$/.test(text.trim()) && Number(text) > 0;
-}
 
 /** The offer step: amount and message. Logging in is asked only when the offer is sent. */
 export default function OfferScreen(): React.JSX.Element {
@@ -50,11 +46,11 @@ export default function OfferScreen(): React.JSX.Element {
     if (!user) {
       router.push({
         pathname: "/(auth)/login",
-        params: { next: `/offer/new?listing=${listing.id}${listing.negotiable && amount ? `&amount=${encodeURIComponent(amount.trim())}` : ""}` },
+        params: { next: `/offer/new?listing=${listing.id}${listing.negotiable && amount ? `&amount=${encodeURIComponent(cleanAmount(amount))}` : ""}` },
       });
       return;
     }
-    const ok = await action.run(() => market.makeOffer(listing.id, listing.negotiable ? amount.trim() : listing.asking_price, message.trim()));
+    const ok = await action.run(() => market.makeOffer(listing.id, listing.negotiable ? cleanAmount(amount) : listing.asking_price, message.trim()));
     if (ok) setSent(true);
   }
 
@@ -101,7 +97,9 @@ export default function OfferScreen(): React.JSX.Element {
           value={amount}
           onChangeText={setAmount}
           keyboardType="decimal-pad"
-          placeholder={listing.asking_price}
+          prefix={currencyPrefix(listing.currency)}
+          placeholder={exampleAmount(listing.asking_price, 0.95)}
+          helper={`Asking price ${money(listing.asking_price, listing.currency)}.`}
         />
       ) : (
         <Text style={ui.body}>This seller takes the asking price only. Your offer will be {money(listing.asking_price, listing.currency)}.</Text>

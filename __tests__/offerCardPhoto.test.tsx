@@ -11,7 +11,7 @@ jest.mock("@/api/vrc", () => ({
 }));
 
 const offer = {
-  id: 5, listing: 31, listing_title: "1964 Ford Falcon", listing_status: "active", made_by: "buyer", amount: "100",
+  id: 5, listing: 31, listing_title: "1964 Ford Falcon", listing_status: "active", made_by: "buyer", amount: "14200",
   currency: "USD", message: "", status: "pending", expires_at: "2099-01-01T00:00:00Z", viewer_party: "buyer",
   can_respond: false, contacts: null, buyer_name: "Sam",
 } as never;
@@ -24,4 +24,11 @@ test("the offer card shows the car's photo and opens the listing", async () => {
   expect(photo.props.source.uri).toContain("falcon.jpg");
   fireEvent.press(screen.getByRole("link", { name: "1964 Ford Falcon" }));
   await waitFor(() => expect(router.push).toHaveBeenCalledWith({ pathname: "/listing/[id]", params: { id: "31" } }));
+});
+
+test("the counter-offer box has a dollar prefix and an example", async () => {
+  const mine = { ...(offer as object), can_respond: true, viewer_party: "seller", made_by: "buyer" } as never;
+  render(<OfferCard o={mine} onChange={jest.fn()} />);
+  expect(await screen.findByPlaceholderText("e.g. 14,200")).toBeTruthy();
+  expect(screen.getByText("$")).toBeTruthy();
 });

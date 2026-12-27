@@ -8,6 +8,7 @@ import { TextField } from "@/components/TextField";
 import { Badge, Card, ErrorText, Notice, useUi } from "@/components/UI";
 import { useForm } from "@/hooks/useForm";
 import { useAction, useLoad } from "@/hooks/useLoad";
+import { cleanAmount, currencyPrefix, exampleAmount, validAmount } from "@/lib/amount";
 import { localDate, money } from "@/lib/format";
 import { photoFor } from "@/lib/photos";
 import { fonts, makeStyles, palette } from "@/theme/tokens";
@@ -41,8 +42,8 @@ export function OfferCard({ o, onChange }: { o: Offer; onChange: () => void }): 
     if (await action.run(fn)) onChange();
   };
   const sendCounter = (): void => {
-    const amount = counter.trim();
-    if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
+    const amount = cleanAmount(counter);
+    if (!validAmount(counter)) {
       form.check({ counter: `Enter an amount in ${o.currency === "CAD" ? "Canadian " : ""}dollars, like 14200.` });
       return;
     }
@@ -95,6 +96,9 @@ export function OfferCard({ o, onChange }: { o: Offer; onChange: () => void }): 
                 form={form}
                 name="counter"
                 label="Counter-offer"
+                prefix={currencyPrefix(o.currency)}
+                placeholder={exampleAmount(o.amount)}
+                helper={o.currency === "CAD" ? "In Canadian dollars." : "In US dollars."}
                 value={counter}
                 onChangeText={setCounter}
                 keyboardType="decimal-pad"
