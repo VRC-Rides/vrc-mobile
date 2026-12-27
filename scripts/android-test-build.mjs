@@ -17,6 +17,8 @@ if (process.platform === "win32" && root.length > 12) {
 }
 const android = path.join(root, "android");
 const apiUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? "http://10.0.2.2:8010";
+// Payouts, help and legal pages open the website; 127.0.0.1 would be the emulator itself.
+const webUrl = process.env.EXPO_PUBLIC_WEB_BASE_URL ?? "http://10.0.2.2:3010";
 const outDir = path.resolve(process.env.VRC_BUILDS_DIR ?? path.join(root, "..", "builds"));
 
 const sdk =
@@ -30,6 +32,7 @@ const env = {
   ANDROID_HOME: sdk,
   ANDROID_SDK_ROOT: sdk,
   EXPO_PUBLIC_API_BASE_URL: apiUrl,
+  EXPO_PUBLIC_WEB_BASE_URL: webUrl,
   EXPO_PUBLIC_ENVIRONMENT: "development",
   VRC_ALLOW_CLEARTEXT: "1",
   CI: "1",
@@ -77,6 +80,7 @@ if (mode === "dev") {
       `Commit: ${sha("git rev-parse --short HEAD")}${sha("git status --porcelain") ? " (with local changes)" : ""}`,
       `Expo SDK: ${sdkVersion}`,
       `API address: ${apiUrl} (the emulator's name for this computer)`,
+      `Web address (payouts, help, legal pages): ${webUrl}`,
       `Signed with the debug keystore. Plain HTTP allowed. For local testing only.`,
       `Built: ${new Date().toISOString().slice(0, 10)}`,
       "",

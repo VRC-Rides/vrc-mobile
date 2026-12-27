@@ -101,7 +101,7 @@ The app uses native modules (Stripe, notifications, camera, secure storage), so 
 Needs JDK 17 and the Android SDK (`ANDROID_HOME`).
 
 ```bash
-npm run android:test-build   # release APK, JS bundled, API at http://10.0.2.2:8010, debug-signed
+npm run android:test-build   # release APK, JS bundled, API at http://10.0.2.2:8010, website at http://10.0.2.2:3010, debug-signed
 npm run android:dev-build    # debug dev-client APK, for fast work with Metro (npm start)
 ```
 
