@@ -43,3 +43,22 @@ test("the Rent and Buy tabs reach sideways so a short word is still a wide targe
   expect(hit.left).toBeGreaterThanOrEqual(8);
   expect(hit.right).toBeGreaterThanOrEqual(8);
 });
+
+test.each([320, 360, 393, 412, 600, 900])("buttons, rows and fields are at least 44 points tall on a %i wide screen", (width) => {
+  const { makeTokens } = require("@/theme/tokens");
+  const t = makeTokens(width, 800);
+  expect(t.control).toBeGreaterThanOrEqual(MIN_TAP);
+  expect(t.controlTall).toBeGreaterThanOrEqual(MIN_TAP);
+  expect(t.square).toBeGreaterThanOrEqual(MIN_TAP);
+});
+
+test("the new screens use only controls that are 44 points or taller", () => {
+  const fs = require("fs") as typeof import("fs");
+  for (const file of ["app/saved-searches.tsx", "src/components/DamageClaim.tsx", "src/components/SaveSearchButton.tsx", "app/(auth)/reset-password.tsx"]) {
+    const source = fs.readFileSync(file, "utf8");
+    // Only the shared Button, TextField and Switch box are tapped here; no small Pressable of their own.
+    expect(source).not.toMatch(/<Pressable/);
+  }
+  const box = fs.readFileSync("app/saved-searches.tsx", "utf8").match(/switchBox: \{[^}]*minHeight: (\d+)/);
+  expect(Number(box?.[1])).toBeGreaterThanOrEqual(MIN_TAP);
+});
