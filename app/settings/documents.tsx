@@ -143,7 +143,7 @@ function InsuranceForm({ myCars, onDone }: { myCars: OwnerVehicle[]; onDone: () 
   }
   return (
     <>
-      <Text style={ui.muted}>Every booking needs insurance. An approved policy covers renters for the dates it is valid.</Text>
+      <Text style={ui.muted}>Every booking needs insurance on record. Once an admin has checked your policy, renters don't need to upload their own for the dates it lists. Check with your insurer that it covers renting out your car: many policies may not cover rentals. VRC Rides does not provide insurance.</Text>
       <TextField form={form} name="provider_name" label="Insurer" value={f.provider_name} onChangeText={(v) => setF({ ...f, provider_name: v })} />
       <TextField form={form} name="policy_number" label="Policy number" value={f.policy_number} onChangeText={(v) => setF({ ...f, policy_number: v })} />
       <TextField form={form} name="coverage_amount" label="Coverage amount" value={f.coverage_amount} onChangeText={(v) => setF({ ...f, coverage_amount: v })} keyboardType="decimal-pad" />

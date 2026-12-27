@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { Text } from "react-native";
 
 import { bookings } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { FileField } from "@/components/FileField";
 import { TextField } from "@/components/TextField";
-import { ErrorText } from "@/components/UI";
+import { ErrorText, useUi } from "@/components/UI";
 import { useForm } from "@/hooks/useForm";
 import { useAction } from "@/hooks/useLoad";
 import { buildForm, type PickedFile } from "@/lib/upload";
@@ -17,6 +18,7 @@ export function InsuranceProofForm({ bookingId, onDone }: { bookingId: number; o
   const [file, setFile] = useState<PickedFile | null>(null);
   const form = useForm({ proof_document: "file" });
   const action = useAction(form);
+  const ui = useUi();
 
   async function submit(): Promise<void> {
     const e: Record<string, string> = {};
@@ -29,6 +31,10 @@ export function InsuranceProofForm({ bookingId, onDone }: { bookingId: number; o
 
   return (
     <>
+      <Text style={ui.muted}>
+        The owner has no checked policy on file for your dates, so add proof of your own insurance. Check with your insurer that it
+        covers driving a rented car: many policies may not cover rentals. VRC Rides does not provide insurance.
+      </Text>
       <TextField form={form} name="provider_name" label="Insurer" value={provider} onChangeText={setProvider} />
       <TextField form={form} name="policy_number" label="Policy number" value={policy} onChangeText={setPolicy} />
       <Field form={form} name="file">

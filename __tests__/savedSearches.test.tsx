@@ -2,8 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import { Alert } from "react-native";
 
 import { ApiError } from "@/api/client";
+import type { SavedSearch } from "@/api/vrc";
 import { NO_FILTERS } from "@/lib/filters";
-import { filtersFromSaved, newSavedSearch } from "@/lib/savedSearch";
+import { filtersFromSaved, newSavedSearch, savedSummary } from "@/lib/savedSearch";
 import SavedSearchesScreen from "../app/saved-searches";
 import { SaveSearchButton } from "@/components/SaveSearchButton";
 import { resetRouter, router } from "../test-utils/routerMock";
@@ -22,9 +23,9 @@ jest.mock("@/api/vrc", () => ({
   },
 }));
 
-const search = (over: Record<string, unknown> = {}) => ({
+const search = (over: Record<string, unknown> = {}): SavedSearch => ({
   id: 3, kind: "rent", name: "1960s Ford Boise", params: { city: "Boise", make: "Ford", era: "1960s" }, alerts_enabled: true, ...over,
-});
+}) as SavedSearch;
 
 beforeEach(() => {
   resetRouter();
@@ -34,12 +35,30 @@ beforeEach(() => {
 });
 
 describe("saved search helpers", () => {
-  test("only what the API accepts is saved, with a short name", () => {
+  test("a rent search keeps place, distance and dates, with a short name", () => {
     const body = newSavedSearch({ ...NO_FILTERS, city: "Boise", make: "Ford", era: "1960s", start: "2027-03-04", end: "2027-03-07", radius: "50", instant: true });
     expect(body).toEqual({
       kind: "rent", name: "1960s Ford Boise", alerts_enabled: true,
-      params: { city: "Boise", make: "Ford", era: "1960s", instant_book: "1" },
+      params: { near: "Boise", radius_km: "50", start_date: "2027-03-04", end_date: "2027-03-07", make: "Ford", era: "1960s", instant_book: "1" },
     });
+  });
+  test("a place without a chosen distance saves the default distance", () => {
+    expect(newSavedSearch({ ...NO_FILTERS, city: "Boise" }).params).toEqual({ near: "Boise", radius_km: "161" });
+  });
+  test("one date alone is not saved", () => {
+    expect(newSavedSearch({ ...NO_FILTERS, start: "2027-03-04" }).params).toEqual({});
+  });
+  test("re-opening puts place, distance and dates back", () => {
+    const body = newSavedSearch({ ...NO_FILTERS, city: "Boise", radius: "80", start: "2027-03-04", end: "2027-03-07" });
+    expect(filtersFromSaved({ id: 1, ...body })).toMatchObject({ city: "Boise", radius: "80", start: "2027-03-04", end: "2027-03-07" });
+  });
+  test("an older saved search with a city still opens", () => {
+    expect(filtersFromSaved(search())).toMatchObject({ city: "Boise", make: "Ford" });
+  });
+  test("the list line shows distance and dates, and says when the dates passed", () => {
+    const s = search({ params: { near: "Boise", radius_km: "161", start_date: "2099-03-04", end_date: "2099-03-07" } });
+    expect(savedSummary(s)).toBe("Rent: Boise, within 100 mi, Mar 4, 2099 – Mar 7, 2099");
+    expect(savedSummary({ ...s, dates_passed: true })).toContain("dates passed");
   });
   test("an empty search is called All cars", () => {
     expect(newSavedSearch(NO_FILTERS).name).toBe("All cars");
@@ -57,7 +76,7 @@ describe("Save this search button", () => {
     render(<SaveSearchButton filters={{ ...NO_FILTERS, city: "Boise" }} />);
     fireEvent.press(screen.getByRole("button", { name: "Save this search" }));
     await waitFor(() =>
-      expect(mockApi.addSearch).toHaveBeenCalledWith({ kind: "rent", name: "Boise", params: { city: "Boise" }, alerts_enabled: true }),
+      expect(mockApi.addSearch).toHaveBeenCalledWith({ kind: "rent", name: "Boise", params: { near: "Boise", radius_km: "161" }, alerts_enabled: true }),
     );
     expect(await screen.findByText("Saved. We will tell you when new cars match.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "See saved searches" })).toBeTruthy();

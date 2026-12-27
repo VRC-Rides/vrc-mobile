@@ -5,6 +5,7 @@ import { ApiError } from "@/api/client";
 import { CarForm, EMPTY_CAR, validateCar } from "@/components/CarForm";
 import { OfferCard } from "@/components/OfferCard";
 import { EMPTY_SALE, SaleForm, validateSale } from "@/components/SaleForm";
+import { InsuranceProofForm } from "@/components/InsuranceProofForm";
 import { ScrollContext, useForm } from "@/hooks/useForm";
 import { resetRouter } from "../test-utils/routerMock";
 
@@ -217,6 +218,20 @@ describe("sign up, log in, password", () => {
 });
 
 describe("documents and offers", () => {
+  test("insurance never promises cover and says VRC Rides provides none", async () => {
+    render(<DocumentsScreen />);
+    fireEvent.press(await screen.findByText("Insurance"));
+    expect(await screen.findByText(/may not cover/)).toBeTruthy();
+    expect(screen.getByText(/VRC Rides does not provide insurance/)).toBeTruthy();
+    expect(screen.queryByText(/covers renters/)).toBeNull();
+  });
+
+  test("the renter's insurance proof form asks them to check their cover", () => {
+    render(<InsuranceProofForm bookingId={4} onDone={jest.fn()} />);
+    expect(screen.getByText(/may not cover/)).toBeTruthy();
+    expect(screen.getByText(/VRC Rides does not provide insurance/)).toBeTruthy();
+  });
+
   test("the license form names every missing field", async () => {
     render(<DocumentsScreen />);
     press("Submit license");
