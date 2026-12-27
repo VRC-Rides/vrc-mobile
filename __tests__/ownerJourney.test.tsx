@@ -234,6 +234,7 @@ describe("Trips for an owner", () => {
         : [],
     );
     render(<TripsScreen />);
+    fireEvent.press(await screen.findByText("Renting"));
     await screen.findByText("Pay This");
     const text = screenText();
     const at = (s: string): number => text.indexOf(s);
@@ -252,6 +253,7 @@ describe("Trips for an owner", () => {
     setRoute("/trips");
     mockList.mockImplementation(async (p: { as: string }) => (p.as === "owner" ? rowsOf(booking({ id: 2 })) : []));
     render(<TripsScreen />);
+    fireEvent.press(await screen.findByText("Renting"));
     expect(await screen.findByText("No trips yet")).toBeTruthy();
     expect(screen.queryByText(/waiting for your answer/)).toBeNull();
     fireEvent.press(screen.getByText("Bookings of my cars"));

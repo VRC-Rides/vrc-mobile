@@ -72,7 +72,7 @@ function SignedIn(): React.JSX.Element {
   const router = useRouter();
   const { user, logout } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
-  const { data } = useLoad<{ licence: ReviewRecord | null; owner: ReviewRecord | null; hasCars: boolean }>(async () => {
+  const { data, error: dataError } = useLoad<{ licence: ReviewRecord | null; owner: ReviewRecord | null; hasCars: boolean }>(async () => {
     const [licence, owner, mine] = await Promise.all([
       identity.myLicence(),
       identity.myVerification(),
@@ -83,7 +83,7 @@ function SignedIn(): React.JSX.Element {
   const todo = useTodo();
   if (!user) return <View />;
   const hasTodo = visibleTodo(todo.items).length > 0;
-  const none = todo.loaded && !!data && !hasTodo;
+  const none = todo.loaded && (!!data || !!dataError) && !hasTodo;
   const nothing = user.is_admin
     ? "Nothing needs you right now."
     : data?.hasCars

@@ -19,6 +19,12 @@ jest.mock("@/api/vrc", () => ({
   inbox: { list: async () => [], start: jest.fn() },
 }));
 
+// At normal text size; the one-line-per-step layout for large text is tested in bigWords.test.tsx.
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
+  __esModule: true,
+  default: () => ({ width: 411, height: 900, scale: 2.6, fontScale: 1 }),
+}));
+
 const hoursFromNow = (h: number): string => new Date(Date.now() + h * 3600 * 1000).toISOString();
 const booking = (over: Record<string, unknown> = {}) => ({
   id: 12, status: "confirmed", viewer_role: "renter", instant_book: false, vehicle_name: "1977 Cadillac DeVille",
