@@ -62,8 +62,21 @@ export default function EditCarScreen(): JSX.Element {
             </Text>
           </View>
         ))}
+        {/* A draft has no on/off switch: the owner presses Publish once nothing is missing. */}
+        {car.is_draft && car.can_publish ? (
+          <View>
+            <Button
+              label="Publish"
+              loading={toggle.busy}
+              onPress={async () => {
+                if (await toggle.run(() => cars.publish(car.id))) await reload();
+              }}
+            />
+            <ErrorText message={toggle.error} />
+          </View>
+        ) : null}
         {/* Pausing only makes sense for a live car; a paused one can be turned back on. */}
-        {car.is_listed || car.is_active === false ? (
+        {!car.is_draft && (car.is_listed || car.is_active === false) ? (
           <View>
             <Button
               label={car.is_active === false ? "Turn listing on" : "Pause listing"}

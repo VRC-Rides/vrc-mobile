@@ -18,6 +18,7 @@ const mockAccept = jest.fn(async () => ({ id: 3 }));
 const mockDecline = jest.fn(async () => ({ id: 3 }));
 const mockList = jest.fn();
 const mockSuggest = jest.fn();
+const mockPublish = jest.fn(async () => ({ id: 1 }));
 const mockMarketMine = jest.fn(async () => [] as unknown[]);
 const mockMyOffers = jest.fn(async () => [] as unknown[]);
 const mockCarsMine = jest.fn(async () => [] as unknown[]);
@@ -40,6 +41,7 @@ jest.mock("@/api/vrc", () => ({
     regions: async () => ({ US: [{ code: "ID", name: "Idaho" }], CA: [] }),
     create: jest.fn(),
     update: jest.fn(),
+    publish: (...a: unknown[]) => (mockPublish as (...x: unknown[]) => unknown)(...a),
   },
   placesApi: { suggest: (...a: unknown[]) => (mockSuggest as (...x: unknown[]) => unknown)(...a) },
   bookings: {
@@ -287,6 +289,31 @@ describe("owner car page", () => {
     render(<OwnerCarScreen />);
     expect(await screen.findByText("To go live")).toBeTruthy();
     expect(screen.queryByText("Pause listing")).toBeNull();
+  });
+
+  test("a draft shows what is missing and has no on/off control and no Publish", async () => {
+    mockOwnerCar = { ...base, is_listed: false, is_active: false, is_draft: true, can_publish: false,
+      checklist: [{ code: "photo", label: "Photo added", todo: "Add at least one photo", done: false }] };
+    setRoute("/car/1", { id: "1" });
+    render(<OwnerCarScreen />);
+    expect(await screen.findByText("Add at least one photo")).toBeTruthy();
+    expect(screen.queryByText("Pause listing")).toBeNull();
+    expect(screen.queryByText("Turn listing on")).toBeNull();
+    expect(screen.queryByText("Listing switched on")).toBeNull();
+    expect(screen.queryByText("Publish")).toBeNull();
+  });
+
+  test("a finished draft goes live only when Publish is pressed", async () => {
+    mockPublish.mockClear();
+    mockOwnerCar = { ...base, is_listed: false, is_active: false, is_draft: true, can_publish: true,
+      checklist: [{ code: "photo", label: "Photo added", todo: "Add at least one photo", done: true }] };
+    setRoute("/car/1", { id: "1" });
+    render(<OwnerCarScreen />);
+    const publish = await screen.findByText("Publish");
+    expect(screen.queryByText("Turn listing on")).toBeNull();
+    expect(mockPublish).not.toHaveBeenCalled();
+    fireEvent.press(publish);
+    await waitFor(() => expect(mockPublish).toHaveBeenCalledWith(1));
   });
 
   test("a live car can be paused and does not repeat the checklist", async () => {
