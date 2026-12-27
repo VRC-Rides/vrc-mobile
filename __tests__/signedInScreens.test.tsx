@@ -295,7 +295,7 @@ describe("owner calendar", () => {
     expect(screen.queryByText(">")).toBeNull();
     expect(screen.UNSAFE_getAllByProps({ name: "chevron-back-outline" }).length).toBeGreaterThan(0);
     expect(screen.UNSAFE_getAllByProps({ name: "chevron-forward-outline" }).length).toBeGreaterThan(0);
-    await act(async () => jest.useRealTimers());
+    await act(async () => { jest.useRealTimers(); });
   });
 
   test("the screen lists bookings and blocks for the car and keys only what appears", async () => {
