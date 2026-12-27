@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
-import { inbox, market, type SaleListing } from "@/api/vrc";
+import { inbox, market, type Offer, type SaleListing } from "@/api/vrc";
+import { Button } from "@/components/Button";
 import { useAuth } from "@/auth/AuthContext";
 import { BottomBar, StackHeader } from "@/components/Chrome";
 import { DetailShell, DetailSkeleton } from "@/components/DetailShell";
@@ -73,6 +74,16 @@ export default function ListingScreen(): React.JSX.Element {
   const { data: listing, loading, error, reload } = useLoad<SaleListing>(() => market.get(id), [id]);
   const fav = useSaved({ sale_listing: Number(id) });
   const action = useAction();
+  // The buyer's open offer on this car, if any, so the page shows it instead of "Make an offer".
+  const { data: offers, reload: reloadOffers } = useLoad<Offer[]>(async () => {
+    if (!user) return [];
+    try {
+      return await market.listingOffers(Number(id));
+    } catch {
+      return [];
+    }
+  }, [id, user?.id]);
+  const myOffer = listing && !listing.is_seller ? (offers ?? []).find((o) => o.status === "pending") ?? null : null;
 
   async function ask(): Promise<void> {
     if (!listing) return;
@@ -116,12 +127,14 @@ export default function ListingScreen(): React.JSX.Element {
               <Text style={styles.barSub}>{listing.negotiable ? "Open to offers" : "Fixed price"}</Text>
             </>
           }
-          label={listing.is_seller ? "Edit listing" : "Make an offer"}
-          disabled={!listing.is_seller && !open}
+          label={listing.is_seller ? "Manage listing" : myOffer ? "See my offers" : "Make an offer"}
+          disabled={!listing.is_seller && !myOffer && !open}
           onPress={() =>
             listing.is_seller
               ? router.push({ pathname: "/sell/[id]", params: { id: String(listing.id) } })
-              : router.push({ pathname: "/offer/new", params: { listing: String(listing.id) } })
+              : myOffer
+                ? router.push("/offers")
+                : router.push({ pathname: "/offer/new", params: { listing: String(listing.id) } })
           }
         />
       }
@@ -173,6 +186,28 @@ export default function ListingScreen(): React.JSX.Element {
         </View>
       </View>
 
+      {myOffer ? (
+        <View style={styles.gap}>
+          {myOffer.made_by === "seller" ? (
+            <>
+              <Text style={styles.body}>The seller countered: {money(myOffer.amount, myOffer.currency)}.</Text>
+              <Button label="Answer" onPress={() => router.push("/offers")} />
+            </>
+          ) : (
+            <>
+              <Text style={styles.body}>Your offer of {money(myOffer.amount, myOffer.currency)} is waiting for the seller.</Text>
+              <Button
+                label="Withdraw"
+                variant="secondary"
+                loading={action.busy}
+                onPress={async () => {
+                  if (await action.run(() => market.respond(myOffer.id, "withdraw"))) await reloadOffers();
+                }}
+              />
+            </>
+          )}
+        </View>
+      ) : null}
       {!listing.is_seller ? (
         <Pressable onPress={ask} style={[styles.item, styles.last]} accessibilityRole="button">
           <View style={styles.itemBody}>
@@ -189,7 +224,15 @@ export default function ListingScreen(): React.JSX.Element {
           VRC Rides introduces buyers and sellers. Payment, inspection and title transfer happen directly between you. Never send
           money before seeing the car and its title.
         </Notice>
-        {listing.is_seller ? <Notice tone="warning">This is your listing. Offers you receive are under Sell.</Notice> : null}
+        {listing.is_seller ? (
+          <>
+            <Notice tone="warning">This is your listing.</Notice>
+            <Button
+              label="Manage listing and offers"
+              onPress={() => router.push({ pathname: "/sell/[id]", params: { id: String(listing.id) } })}
+            />
+          </>
+        ) : null}
         {!listing.is_seller && !open ? <Notice>This car isn&apos;t taking offers right now.</Notice> : null}
       </View>
     </DetailShell>

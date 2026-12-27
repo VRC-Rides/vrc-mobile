@@ -461,6 +461,8 @@ export const market = {
   addDocument: (id: number, fd: FormData) => upload(`/api/sale-listings/${id}/documents/`, fd),
   makeOffer: (id: number, amount: string, message: string) =>
     apiPost<Offer>(`/api/sale-listings/${id}/offers/`, { amount, message }),
+  /** The signed-in buyer's offers on one listing (the seller gets all of them). */
+  listingOffers: (id: number) => apiGet<Offer[]>(`/api/sale-listings/${id}/offers/`),
   myOffers: (as: "buyer" | "seller") => apiGet<Paged<Offer>>(`/api/offers/${qs({ as })}`),
   respond: (id: number, name: "accept" | "decline" | "withdraw") =>
     apiPost<Offer>(`/api/offers/${id}/${name}/`),
