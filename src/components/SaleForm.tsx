@@ -9,6 +9,7 @@ import { TownSuggest } from "@/components/TownSuggest";
 import { Choice, ErrorText, Segmented, useUi } from "@/components/UI";
 import { useForm, type FieldErrors } from "@/hooks/useForm";
 import { useAction } from "@/hooks/useLoad";
+import { cleanAmount, currencyPrefix, validAmount } from "@/lib/amount";
 import { makeStyles } from "@/theme/tokens";
 
 export interface SaleDraft {
@@ -47,19 +48,26 @@ export const EMPTY_SALE: SaleDraft = {
   service_history: "",
 };
 
+/** "14900.00" as "14,900" and 92300 as "92,300", so a saved number reads like one typed into the form. */
+function shownNumber(v: string | number | null | undefined): string {
+  if (v == null || v === "") return "";
+  const n = Number(v);
+  return Number.isFinite(n) ? n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : String(v);
+}
+
 export function draftFromListing(l: OwnerSaleListing): SaleDraft {
   return {
     year: String(l.year ?? ""),
     make: l.make ?? "",
     model: l.model ?? "",
-    asking_price: l.asking_price ?? "",
+    asking_price: shownNumber(l.asking_price),
     negotiable: l.negotiable !== false,
     title_status: l.title_status || "",
     country: l.country,
     state: l.state ?? "",
     city: l.city ?? "",
-    mileage: l.mileage != null ? String(l.mileage) : "",
-    transmission: l.transmission ?? "",
+    mileage: shownNumber(l.mileage),
+    transmission: (l.transmission ?? "").toLowerCase(),
     vin: l.vin ?? "",
     description: l.description ?? "",
     condition_report: l.condition_report ?? "",
@@ -72,13 +80,13 @@ export function salePayload(d: SaleDraft): SalePayload {
     year: Number(d.year),
     make: d.make.trim(),
     model: d.model.trim(),
-    asking_price: d.asking_price,
+    asking_price: cleanAmount(d.asking_price),
     negotiable: d.negotiable,
     title_status: d.title_status,
     country: d.country,
     state: d.state.trim().toUpperCase(),
     city: d.city.trim(),
-    mileage: d.mileage.trim() ? Number(d.mileage) : null,
+    mileage: cleanAmount(d.mileage) ? Number(cleanAmount(d.mileage)) : null,
     transmission: d.transmission,
     vin: d.vin.trim(),
     description: d.description,
@@ -108,7 +116,7 @@ export function validateSale(d: SaleDraft): FieldErrors {
   else if (year < 1885 || year > new Date().getFullYear() + 1) e.year = "Check the year.";
   if (!d.make.trim()) e.make = "Enter the make.";
   if (!d.model.trim()) e.model = "Enter the model.";
-  if (!(Number(d.asking_price) > 0)) e.asking_price = "Set an asking price.";
+  if (!validAmount(d.asking_price)) e.asking_price = "Set an asking price.";
   if (!d.title_status) e.title_status = "Choose the title status.";
   if (!d.transmission) e.transmission = "Choose the transmission.";
   return e;
@@ -146,7 +154,7 @@ export function SaleForm({ initial, listingId, submitLabel, onSaved }: Props): R
       <TextField form={form} name="year" label="Year" value={d.year} onChangeText={(v) => set({ year: v })} keyboardType="number-pad" maxLength={4} placeholder="1964" />
       <TextField form={form} name="make" label="Make" value={d.make} onChangeText={(v) => set({ make: v })} />
       <TextField form={form} name="model" label="Model" value={d.model} onChangeText={(v) => set({ model: v })} />
-      <TextField form={form} name="asking_price" label={`Asking price (${currency})`} value={d.asking_price} onChangeText={(v) => set({ asking_price: v })} keyboardType="decimal-pad" />
+      <TextField form={form} name="asking_price" label={`Asking price (${currency})`} prefix={currencyPrefix(currency)} value={d.asking_price} onChangeText={(v) => set({ asking_price: v })} keyboardType="decimal-pad" />
       <Segmented
         options={[
           { value: "neg", label: "Open to offers" },
