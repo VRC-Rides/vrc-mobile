@@ -8,6 +8,8 @@ const env = process.env;
 const environment = env.EXPO_PUBLIC_ENVIRONMENT ?? "development";
 const suffix = environment === "production" ? "" : environment === "staging" ? " (Staging)" : " (Dev)";
 const idSuffix = environment === "production" ? "" : `.${environment}`;
+// Plain HTTP is allowed only in the local test build (npm run android:test-build sets this); never in production.
+const allowCleartext = env.VRC_ALLOW_CLEARTEXT === "1" && environment !== "production";
 const projectId = env.EXPO_PUBLIC_EAS_PROJECT_ID ?? "";
 
 const config: ExpoConfig = {
@@ -39,6 +41,7 @@ const config: ExpoConfig = {
   plugins: [
     "expo-router",
     "expo-secure-store",
+    ["expo-build-properties", { android: { usesCleartextTraffic: allowCleartext } }],
     [
       "expo-splash-screen",
       { image: "./assets/splash-icon.png", resizeMode: "contain", backgroundColor: "#5A1217", imageWidth: 200 },
