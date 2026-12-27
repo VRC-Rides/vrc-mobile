@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import VehicleScreen from "../app/vehicle/[id]";
 import { resetRouter, setRoute } from "../test-utils/routerMock";
@@ -19,5 +19,6 @@ beforeEach(resetRouter);
 test("the car page says Self-drive, with a hyphen, like the website", async () => {
   setRoute("/vehicle/7", { id: "7" });
   render(<VehicleScreen />);
+  fireEvent.press(await screen.findByText("Deposit and refunds"));
   expect(await screen.findByText(/Self-drive\./)).toBeTruthy();
 });
