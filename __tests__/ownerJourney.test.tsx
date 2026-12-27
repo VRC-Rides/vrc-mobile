@@ -214,7 +214,7 @@ describe("Trips for an owner", () => {
     render(<TripsScreen />);
     fireEvent.press(await screen.findByText("My cars"));
     const rows = await screen.findAllByRole("button", { name: /1977 Cadillac DeVille, / });
-    expect(rows[0].props.accessibilityLabel).toContain("Jun 27, 2027");
+    expect(rows[0]!.props.accessibilityLabel).toContain("Jun 27, 2027");
     expect(await screen.findByText("Needs your answer")).toBeTruthy();
   });
 

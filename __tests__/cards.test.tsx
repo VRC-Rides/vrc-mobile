@@ -32,7 +32,7 @@ test("the arrows step through the photos and the count follows", () => {
 
 test("only the photo on screen and the next one are loaded", () => {
   render(<CarCard car={car({ images: [1, 2, 3, 4].map((n) => ({ id: n, url: `http://x/${n}.webp`, position: n })) })} onPress={jest.fn()} />);
-  const loaded = () => screen.UNSAFE_getAllByType(require("react-native").Image).map((i: { props: { source: { uri: string } } }) => i.props.source.uri);
+  const loaded = () => screen.UNSAFE_getAllByType(require("react-native").Image).map((i) => (i.props as { source: { uri: string } }).source.uri);
   expect(loaded()).toEqual(["http://x/1.webp", "http://x/2.webp"]);
   fireEvent.press(screen.getByLabelText("Next photo"));
   expect(loaded()).toContain("http://x/3.webp");
@@ -54,7 +54,7 @@ test("the photo opens the viewer, the name opens the car, closing keeps the list
     />,
   );
   expect(screen.queryByLabelText("Close photos")).toBeNull();
-  fireEvent.press(screen.getAllByLabelText("1966 Ford Mustang, photo 1 of 3. Open the photos")[0]);
+  fireEvent.press(screen.getAllByLabelText("1966 Ford Mustang, photo 1 of 3. Open the photos")[0]!);
   expect(screen.getByLabelText("Close photos")).toBeTruthy();
   expect(screen.getByText("View car")).toBeTruthy();
   expect(screen.getByLabelText("Show photo 3")).toBeTruthy();
@@ -63,7 +63,7 @@ test("the photo opens the viewer, the name opens the car, closing keeps the list
   expect(screen.queryByLabelText("Close photos")).toBeNull();
   expect(screen.getByTestId("list")).toBeTruthy();
   expect(screen.getAllByText("1966 Ford Mustang")).toHaveLength(2);
-  fireEvent.press(screen.getAllByText("1966 Ford Mustang")[1]);
+  fireEvent.press(screen.getAllByText("1966 Ford Mustang")[1]!);
   expect(onPress).toHaveBeenCalledWith(8);
 });
 

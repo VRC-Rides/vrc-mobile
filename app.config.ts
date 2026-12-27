@@ -18,11 +18,6 @@ const config: ExpoConfig = {
   orientation: "default",
   userInterfaceStyle: "automatic",
   icon: "./assets/icon.png",
-  splash: {
-    image: "./assets/splash-icon.png",
-    resizeMode: "contain",
-    backgroundColor: "#5A1217",
-  },
   assetBundlePatterns: ["**/*"],
   ios: {
     supportsTablet: true,
@@ -44,6 +39,10 @@ const config: ExpoConfig = {
   plugins: [
     "expo-router",
     "expo-secure-store",
+    [
+      "expo-splash-screen",
+      { image: "./assets/splash-icon.png", resizeMode: "contain", backgroundColor: "#5A1217", imageWidth: 200 },
+    ],
     "expo-document-picker",
     [
       "@stripe/stripe-react-native",

@@ -277,7 +277,7 @@ describe("owner calendar", () => {
     expect(mockOwnerCal).toHaveBeenCalledWith("2027-02-01", "2027-07-30");
     fireEvent.press(screen.getByRole("button", { name: "Go to that month" }));
     await waitFor(() => expect(mockOwnerCal).toHaveBeenCalledWith("2027-03-01", "2027-03-31"));
-    await act(async () => jest.useRealTimers());
+    await act(async () => { jest.useRealTimers(); });
   });
 
   test("the screen lists bookings and blocks for the car and keys only what appears", async () => {
@@ -293,7 +293,7 @@ describe("owner calendar", () => {
     expect(mockOwnerCal).toHaveBeenCalledWith("2027-01-01", "2027-01-31");
     fireEvent.press(screen.getByRole("button", { name: "See trip" }));
     expect(router.push).toHaveBeenCalledWith({ pathname: "/booking/[id]", params: { id: "41" } });
-    await act(async () => jest.useRealTimers());
+    await act(async () => { jest.useRealTimers(); });
   });
 });
 
