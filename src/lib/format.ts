@@ -29,6 +29,11 @@ export function localDate(
   }).format(new Date(iso));
 }
 
+/** A calendar day (YYYY-MM-DD) as "Dec 30, 2026", the same style as every other date in the app. */
+export function dayLabel(day: string): string {
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
 export function isoDay(date: Date): string {
   return date.toISOString().slice(0, 10);
 }

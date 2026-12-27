@@ -9,7 +9,7 @@ import { DateField } from "@/components/DateField";
 import { TextField } from "@/components/TextField";
 import { Card, Chip, Empty, ErrorText, Loading, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { addDays, isoDay } from "@/lib/format";
+import { addDays, dayLabel, isoDay } from "@/lib/format";
 import { dayMap, ENTRY_STATUS, kindsPresent, monthGrid } from "@/lib/ownerCalendar";
 import { fonts, makeStyles, palette, useTokens } from "@/theme/tokens";
 
@@ -37,7 +37,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 function when(e: CalendarEntry): string {
-  return e.start_date === e.end_date ? e.start_date : `${e.start_date} to ${e.end_date}`;
+  return e.start_date === e.end_date ? dayLabel(e.start_date) : `${dayLabel(e.start_date)} to ${dayLabel(e.end_date)}`;
 }
 
 /** Bookings and blocked days of the owner's cars in one month view. Pass carId to fix the car; otherwise pick one. */

@@ -305,7 +305,7 @@ describe("owner calendar", () => {
       entries: entries.slice(0, 1),
     });
     render(<OwnerCalendar carId={3} />);
-    await waitFor(() => expect(screen.getByText(/Riley: 2027-01-04 to 2027-01-06 \(Confirmed\)/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Riley: Jan 4, 2027 to Jan 6, 2027 \(Confirmed\)/)).toBeTruthy());
     expect(screen.getByText("Booked")).toBeTruthy();
     expect(screen.queryByText("Blocked by you")).toBeNull();
     expect(mockOwnerCal).toHaveBeenCalledWith("2027-01-01", "2027-01-31");
