@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { ErrorText, Loading, Notice, Title, useUi } from "@/components/UI";
+import { useForm } from "@/hooks/useForm";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { money } from "@/lib/format";
 import { makeStyles, palette } from "@/theme/tokens";
@@ -35,12 +36,17 @@ export default function OfferScreen(): JSX.Element {
   const [amount, setAmount] = useState(amountParam ?? "");
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(false);
-  const action = useAction();
-
-  const canSend = !!listing && (!listing.negotiable || validAmount(amount));
+  const form = useForm();
+  const action = useAction(form);
 
   async function send(): Promise<void> {
-    if (!listing || !canSend) return;
+    if (!listing) return;
+    if (listing.negotiable && !validAmount(amount)) {
+      form.check({
+        amount: `Enter your offer in ${listing.currency === "CAD" ? "Canadian " : ""}dollars, like ${listing.asking_price}.`,
+      });
+      return;
+    }
     if (!user) {
       router.push({
         pathname: "/(auth)/login",
@@ -79,7 +85,7 @@ export default function OfferScreen(): JSX.Element {
           label={listing.negotiable ? "Send offer" : `Offer the asking price, ${money(listing.asking_price, listing.currency)}`}
           onPress={send}
           loading={action.busy}
-          disabled={!canSend}
+          disabled={!listing}
         />
       }
     >
@@ -89,6 +95,8 @@ export default function OfferScreen(): JSX.Element {
       </Text>
       {listing.negotiable ? (
         <TextField
+          form={form}
+          name="amount"
           label={`Your offer (${listing.currency})`}
           value={amount}
           onChangeText={setAmount}
@@ -98,8 +106,8 @@ export default function OfferScreen(): JSX.Element {
       ) : (
         <Text style={ui.body}>This seller takes the asking price only. Your offer will be {money(listing.asking_price, listing.currency)}.</Text>
       )}
-      <TextField label="Message (optional)" value={message} onChangeText={setMessage} multiline />
-      <ErrorText message={action.error} />
+      <TextField form={form} name="message" label="Message (optional)" value={message} onChangeText={setMessage} multiline />
+      <ErrorText message={form.formError ?? action.error} />
       <Text style={ui.muted}>
         VRC Rides introduces buyers and sellers. Payment, inspection and title transfer happen directly between you.
       </Text>

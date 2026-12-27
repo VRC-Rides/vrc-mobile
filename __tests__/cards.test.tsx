@@ -78,7 +78,7 @@ test("View car in the viewer opens the car", () => {
 test("the card shows name, price, place, gearbox and seats, with a save heart", () => {
   render(<CarCard car={car()} onPress={jest.fn()} />);
   expect(screen.getByText("1966 Ford Mustang")).toBeTruthy();
-  expect(screen.getByText("Boise, ID")).toBeTruthy();
+  expect(screen.getByText("Boise, Idaho")).toBeTruthy();
   expect(screen.getByText("Manual, 4 seats")).toBeTruthy();
   expect(screen.getByLabelText("Save 1966 Ford Mustang")).toBeTruthy();
 });
@@ -114,4 +114,9 @@ test("swiping the photo row moves to the next photo and updates the count", () =
   const x = row.props.getItemLayout(null, 1).offset;
   fireEvent(row, "momentumScrollEnd", { nativeEvent: { contentOffset: { x } } });
   expect(screen.getByText("2 / 3")).toBeTruthy();
+});
+
+test("one seat reads in the singular", () => {
+  render(<CarCard car={car({ seats: 1 })} onPress={jest.fn()} />);
+  expect(screen.getByText("Manual, 1 seat")).toBeTruthy();
 });

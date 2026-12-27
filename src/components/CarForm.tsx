@@ -3,9 +3,11 @@ import { Text, View } from "react-native";
 
 import { cars, type CarPayload, type OwnerVehicle } from "@/api/vrc";
 import { Button } from "@/components/Button";
+import { Field } from "@/components/Field";
 import { TextField } from "@/components/TextField";
 import { TownSuggest } from "@/components/TownSuggest";
 import { Choice, ErrorText, Segmented, useUi } from "@/components/UI";
+import { useForm, type FieldErrors } from "@/hooks/useForm";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { makeStyles } from "@/theme/tokens";
 
@@ -95,19 +97,31 @@ export function draftFromCar(c: OwnerVehicle): CarDraft {
   };
 }
 
-/** Returns the first problem in plain words, or null when the draft can be saved. */
-export function validateCar(d: CarDraft, regionCodes?: string[]): string | null {
+/** Field errors in the order the fields appear. Empty when the draft can be saved. */
+export function validateCar(d: CarDraft, regionCodes?: string[]): FieldErrors {
+  const e: FieldErrors = {};
   const year = Number(d.year);
-  if (!d.make.trim() || !d.model.trim() || !year) return "Fill in year, make and model.";
-  if (year < 1885 || year > new Date().getFullYear() + 1) return "Check the year.";
-  if (!d.transmission) return "Choose the transmission.";
-  if (!Number(d.seats)) return "Choose the number of seats.";
-  if (!d.registration_number.trim()) return "Add the license plate (it stays private).";
-  if (!d.state.trim() || !d.city.trim()) return "Choose the state or province and city.";
-  if (regionCodes?.length && !regionCodes.includes(d.state.trim().toUpperCase()))
-    return d.country === "CA" ? "Use the two-letter province code, like ON." : "Use the two-letter state code, like ID.";
-  if (!(Number(d.daily_rate) > 0)) return "Set a daily rate.";
-  return null;
+  if (!year) e.year = "Enter the year.";
+  else if (year < 1885 || year > new Date().getFullYear() + 1) e.year = "Check the year.";
+  if (!d.make.trim()) e.make = "Enter the make.";
+  if (!d.model.trim()) e.model = "Enter the model.";
+  if (!d.transmission) e.transmission = "Choose the transmission.";
+  if (!Number(d.seats)) e.seats = "Choose the number of seats.";
+  if (!d.registration_number.trim()) e.registration_number = "Add the license plate (it stays private).";
+  if (!d.state.trim()) e.state = "Enter the state or province.";
+  else if (regionCodes?.length && !regionCodes.includes(d.state.trim().toUpperCase()))
+    e.state = d.country === "CA" ? "Use the two-letter province code, like ON." : "Use the two-letter state code, like ID.";
+  if (!d.city.trim()) e.city = "Choose the city.";
+  if (!(Number(d.daily_rate) > 0)) e.daily_rate = "Set a daily rate.";
+  return e;
+}
+
+/** What a draft needs before it can be kept: enough to recognise the car. The rest can wait. */
+export function validateDraft(d: CarDraft): FieldErrors {
+  const all = validateCar(d);
+  const e: FieldErrors = {};
+  for (const k of ["year", "make", "model", "registration_number"]) if (all[k]) e[k] = all[k];
+  return e;
 }
 
 export function carPayload(d: CarDraft): CarPayload {
@@ -146,58 +160,70 @@ interface Props {
   submitLabel: string;
   onSaved: (car: OwnerVehicle) => void;
   carId?: number;
+  /** Shows a second button that keeps what is filled in so far, without the full checks. */
+  draftLabel?: string;
+  onDraftSaved?: (car: OwnerVehicle) => void;
 }
 
 /** Details, location, price and rules in one scrolling form. Create (no carId) or edit. */
-export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.Element {
+export function CarForm({ initial, submitLabel, onSaved, carId, draftLabel, onDraftSaved }: Props): JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const [d, setD] = useState<CarDraft>(initial);
-  const set = (patch: Partial<CarDraft>): void => setD((x) => ({ ...x, ...patch }));
+  const form = useForm({ capacity: "seats" });
+  const set = (patch: Partial<CarDraft>): void => {
+    setD((x) => ({ ...x, ...patch }));
+    Object.keys(patch).forEach(form.clear);
+  };
   const [lookup, setLookup] = useState<{ field: "city" | "zip"; text: string }>({ field: "city", text: "" });
-  const action = useAction();
+  const action = useAction(form);
   const regions = useLoad(() => cars.regions(), []);
   const codes = regions.data?.[d.country]?.map((r) => r.code);
   const currency = d.country === "CA" ? "CAD" : "USD";
 
-  async function save(): Promise<void> {
-    const problem = validateCar(d, codes);
-    if (problem) return action.setError(problem);
-    const saved = await action.run(() => (carId ? cars.update(carId, carPayload(d)) : cars.create(carPayload(d))));
-    if (saved) onSaved(saved);
+  async function save(asDraft = false): Promise<void> {
+    if (!form.check(asDraft ? validateDraft(d) : validateCar(d, codes))) return;
+    const body = carPayload(d);
+    // A draft keeps only what is filled in; empty strings would fail the server's checks.
+    const send = asDraft
+      ? (Object.fromEntries(Object.entries(body).filter(([k, v]) => v !== "" && v !== null && !(k === "capacity" && !v))) as typeof body)
+      : body;
+    const saved = await action.run(() => (carId ? cars.update(carId, send) : cars.create(send)));
+    if (saved) (asDraft ? (onDraftSaved ?? onSaved) : onSaved)(saved);
   }
 
   return (
     <View style={styles.form}>
       <Text style={ui.h3}>Your car</Text>
-      <TextField label="Year" value={d.year} onChangeText={(v) => set({ year: v })} keyboardType="number-pad" maxLength={4} placeholder="1964" />
-      <TextField label="Make" value={d.make} onChangeText={(v) => set({ make: v })} placeholder="Chevrolet" />
-      <TextField label="Model" value={d.model} onChangeText={(v) => set({ model: v })} placeholder="Corvette" />
-      <TextField label="Trim (optional)" value={d.trim} onChangeText={(v) => set({ trim: v })} />
-      <Choice
-        label="Transmission"
-        options={[
-          { value: "manual", label: "Manual" },
-          { value: "automatic", label: "Automatic" },
-        ]}
-        value={d.transmission}
-        onChange={(v) => set({ transmission: v })}
-      />
-      <Choice
-        label="Seats"
-        options={SEATS}
-        value={d.seats}
-        onChange={(v) => set({ seats: v })}
-      />
-      <TextField label="Mileage (optional)" value={d.mileage} onChangeText={(v) => set({ mileage: v })} keyboardType="number-pad" />
+      <TextField form={form} name="year" label="Year" value={d.year} onChangeText={(v) => set({ year: v })} keyboardType="number-pad" maxLength={4} placeholder="1964" />
+      <TextField form={form} name="make" label="Make" value={d.make} onChangeText={(v) => set({ make: v })} placeholder="Chevrolet" />
+      <TextField form={form} name="model" label="Model" value={d.model} onChangeText={(v) => set({ model: v })} placeholder="Corvette" />
+      <TextField form={form} name="trim" label="Trim (optional)" value={d.trim} onChangeText={(v) => set({ trim: v })} />
+      <Field form={form} name="transmission">
+        <Choice
+          label="Transmission"
+          options={[
+            { value: "manual", label: "Manual" },
+            { value: "automatic", label: "Automatic" },
+          ]}
+          value={d.transmission}
+          onChange={(v) => set({ transmission: v })}
+        />
+      </Field>
+      <Field form={form} name="seats">
+        <Choice label="Seats" options={SEATS} value={d.seats} onChange={(v) => set({ seats: v })} />
+      </Field>
+      <TextField form={form} name="mileage" label="Mileage (optional)" value={d.mileage} onChangeText={(v) => set({ mileage: v })} keyboardType="number-pad" />
       <TextField
+        form={form}
+        name="registration_number"
         label="License plate"
         value={d.registration_number}
         onChangeText={(v) => set({ registration_number: v })}
         autoCapitalize="characters"
         helper="Private: never shown publicly."
       />
-      <TextField label="Description" value={d.description} onChangeText={(v) => set({ description: v })} multiline style={styles.multiline} placeholder="History, restoration, what makes it special" />
+      <TextField form={form} name="description" label="Description" value={d.description} onChangeText={(v) => set({ description: v })} multiline style={styles.multiline} placeholder="History, restoration, what makes it special" />
 
       <Text style={ui.h3}>Location</Text>
       <Segmented
@@ -209,6 +235,8 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
         onChange={(v) => set({ country: v, state: "" })}
       />
       <TextField
+        form={form}
+        name="state"
         label={d.country === "CA" ? "Province (2 letters)" : "State (2 letters)"}
         value={d.state}
         onChangeText={(v) => set({ state: v.toUpperCase() })}
@@ -220,6 +248,8 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
         <TownSuggest query={lookup.text} country={d.country} onPick={(t) => set({ city: t.city, state: t.state })} />
       ) : null}
       <TextField
+        form={form}
+        name="city"
         label="City"
         value={d.city}
         onChangeText={(v) => {
@@ -236,6 +266,8 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
         />
       ) : null}
       <TextField
+        form={form}
+        name="postal_code"
         label={d.country === "CA" ? "Postal code" : "ZIP code"}
         value={d.postal_code}
         onChangeText={(v) => {
@@ -246,18 +278,22 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
         helper="Private."
       />
       <TextField
+        form={form}
+        name="address_line"
         label="Pickup address"
         value={d.address_line}
         onChangeText={(v) => set({ address_line: v })}
         helper="Private: shared only with a confirmed renter. Searches show the city only."
       />
-      <TextField label="Pickup instructions (optional)" value={d.pickup_instructions} onChangeText={(v) => set({ pickup_instructions: v })} multiline style={styles.multiline} />
+      <TextField form={form} name="pickup_instructions" label="Pickup instructions (optional)" value={d.pickup_instructions} onChangeText={(v) => set({ pickup_instructions: v })} multiline style={styles.multiline} />
 
       <Text style={ui.h3}>Price and rules</Text>
-      <TextField label={`Daily rate (${currency})`} value={d.daily_rate} onChangeText={(v) => set({ daily_rate: v })} keyboardType="decimal-pad" />
-      <TextField label={`Weekend daily rate (${currency}, optional)`} value={d.weekend_rate} onChangeText={(v) => set({ weekend_rate: v })} keyboardType="decimal-pad" />
-      <TextField label="Minimum days" value={d.min_days} onChangeText={(v) => set({ min_days: v })} keyboardType="number-pad" maxLength={2} />
+      <TextField form={form} name="daily_rate" label={`Daily rate (${currency})`} value={d.daily_rate} onChangeText={(v) => set({ daily_rate: v })} keyboardType="decimal-pad" />
+      <TextField form={form} name="weekend_rate" label={`Weekend daily rate (${currency}, optional)`} value={d.weekend_rate} onChangeText={(v) => set({ weekend_rate: v })} keyboardType="decimal-pad" />
+      <TextField form={form} name="min_days" label="Minimum days" value={d.min_days} onChangeText={(v) => set({ min_days: v })} keyboardType="number-pad" maxLength={2} />
       <TextField
+        form={form}
+        name="security_deposit"
         label={`Security deposit hold (${currency})`}
         value={d.security_deposit}
         onChangeText={(v) => set({ security_deposit: v })}
@@ -295,9 +331,11 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
         {d.drive_mode === "chauffeur_only" ? "You drive the renter in your car." : "The renter drives your car themselves."}
       </Text>
       {d.drive_mode === "self_drive" ? (
-        <TextField label="Minimum renter age" value={d.min_renter_age} onChangeText={(v) => set({ min_renter_age: v })} keyboardType="number-pad" maxLength={2} />
+        <TextField form={form} name="min_renter_age" label="Minimum renter age" value={d.min_renter_age} onChangeText={(v) => set({ min_renter_age: v })} keyboardType="number-pad" maxLength={2} />
       ) : null}
       <TextField
+        form={form}
+        name="daily_distance_limit"
         label={`Daily distance included (${d.country === "CA" ? "km" : "miles"}, optional)`}
         value={d.daily_distance_limit}
         onChangeText={(v) => set({ daily_distance_limit: v })}
@@ -305,8 +343,9 @@ export function CarForm({ initial, submitLabel, onSaved, carId }: Props): JSX.El
       />
       <Text style={ui.muted}>VRC Rides keeps a 15% commission from each rental; you receive the rest after the trip.</Text>
 
-      <ErrorText message={action.error} />
-      <Button label={submitLabel} onPress={save} loading={action.busy} />
+      <ErrorText message={form.formError ?? action.error} />
+      <Button label={submitLabel} onPress={() => void save()} loading={action.busy} />
+      {draftLabel ? <Button label={draftLabel} variant="secondary" onPress={() => void save(true)} loading={action.busy} /> : null}
     </View>
   );
 }

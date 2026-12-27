@@ -28,13 +28,15 @@ test("negotiable car: an empty box cannot be sent and never sends the asking pri
   mockNegotiable = true;
   render(<OfferScreen />);
   const send = await screen.findByRole("button", { name: "Send offer" });
-  expect(send.props.accessibilityState.disabled).toBe(true);
   fireEvent.press(send);
   expect(mockMakeOffer).not.toHaveBeenCalled();
+  expect(screen.getByText(/Enter your offer in dollars/)).toBeTruthy();
 
   for (const bad of ["0", "0.00", "-5", "abc", " "]) {
     fireEvent.changeText(screen.getByPlaceholderText("14900"), bad);
-    expect(screen.getByRole("button", { name: "Send offer" }).props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(screen.getByRole("button", { name: "Send offer" }));
+    expect(mockMakeOffer).not.toHaveBeenCalled();
+    expect(screen.getByText(/Enter your offer in dollars/)).toBeTruthy();
   }
 });
 

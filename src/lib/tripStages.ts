@@ -1,0 +1,95 @@
+import type { Booking } from "@/api/vrc";
+import { localDate } from "@/lib/format";
+
+export interface Stage {
+  label: string;
+  state: "done" | "current" | "todo";
+}
+
+const FULL = ["Requested", "Accepted", "Paid", "Pickup", "On trip", "Returned", "Closed"];
+
+/** Where the trip is, from request to return. Instant bookings skip the two request steps. */
+export function tripStages(b: Pick<Booking, "status" | "instant_book" | "start_at">, now: Date = new Date()): Stage[] {
+  const skip = b.instant_book ? 2 : 0;
+  const labels = FULL.slice(skip);
+  let at: number;
+  switch (b.status) {
+    case "requested":
+      at = 0;
+      break;
+    case "awaiting_payment":
+    case "created":
+      at = 1;
+      break;
+    case "confirmed":
+      at = new Date(b.start_at).getTime() <= now.getTime() ? 3 : 2;
+      break;
+    case "in_progress":
+      at = 4;
+      break;
+    case "completed":
+      at = 6;
+      break;
+    default:
+      return [];
+  }
+  const cur = Math.max(0, at - skip);
+  return labels.map((label, i) => ({
+    label,
+    state: b.status === "completed" || i < cur ? "done" : i === cur ? "current" : "todo",
+  }));
+}
+
+/** Plain words for a trip that did not go ahead. Empty when it is still going. */
+export function endedText(b: Pick<Booking, "status" | "cancelled_by" | "viewer_role">): string {
+  if (b.status === "declined") return b.viewer_role === "owner" ? "You declined this request." : "The owner declined this request.";
+  if (b.status === "expired") return "This request ran out of time and was closed.";
+  if (b.status === "cancelled") {
+    const by = b.cancelled_by;
+    if (by === "owner") return b.viewer_role === "owner" ? "You canceled this trip." : "The owner canceled this trip.";
+    if (by === "renter") return b.viewer_role === "renter" ? "You canceled this trip." : "The renter canceled this trip.";
+    return "This trip was canceled.";
+  }
+  return "";
+}
+
+export type NextKind = "pay" | "answer" | "none";
+
+/** What the viewer does next, in one sentence, and whether a button belongs with it. */
+export function nextStep(b: Booking, otherFirst: string, now: Date = new Date()): { text: string; kind: NextKind } {
+  const owner = b.viewer_role === "owner";
+  const pick = localDate(b.start_at, b.timezone, true);
+  const ret = localDate(b.end_at, b.timezone, true);
+  const who = otherFirst || (owner ? "The renter" : "The owner");
+  const whoMid = otherFirst || (owner ? "the renter" : "the owner");
+  switch (b.status) {
+    case "requested":
+      return owner
+        ? { text: `Answer this request. ${who} is waiting.`, kind: "answer" }
+        : { text: `Waiting for ${whoMid} to answer. You pay only after they accept.`, kind: "none" };
+    case "awaiting_payment":
+    case "created":
+      return owner
+        ? { text: `Waiting for ${whoMid} to pay. Nothing to do yet.`, kind: "none" }
+        : b.can_pay
+          ? { text: "Pay to confirm the trip.", kind: "pay" }
+          : { text: "Finish the items below, then pay to confirm.", kind: "none" };
+    case "confirmed":
+      return new Date(b.start_at).getTime() <= now.getTime()
+        ? { text: owner ? "Pickup time has come. Check in when you hand over the car." : "Pickup time has come. Check in when you collect the car.", kind: "none" }
+        : { text: `Pickup is ${pick}.${owner ? "" : " The pickup address is below once it is shared."}`, kind: "none" };
+    case "in_progress":
+      return { text: `On trip. Return is ${ret}. Check out when the car is back.`, kind: "none" };
+    case "completed":
+      return { text: "The trip is done. Leave a review below.", kind: "none" };
+    default:
+      return { text: "", kind: "none" };
+  }
+}
+
+const ENDED = new Set(["cancelled", "declined", "expired", "completed"]);
+
+/** Trips still going (waiting, to pay, booked, on the road) first; ended ones after. Otherwise the order given. */
+export function liveFirst<T extends Pick<Booking, "status">>(list: T[]): T[] {
+  return [...list.filter((b) => !ENDED.has(b.status)), ...list.filter((b) => ENDED.has(b.status))];
+}

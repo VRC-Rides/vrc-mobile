@@ -11,6 +11,8 @@ import { Screen } from "@/components/Screen";
 import { draftFromListing, SaleForm } from "@/components/SaleForm";
 import { TextField } from "@/components/TextField";
 import { Badge, Card, ErrorText, Loading, Notice, Segmented, useUi } from "@/components/UI";
+import { Field } from "@/components/Field";
+import { useForm } from "@/hooks/useForm";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { buildForm, type PickedFile } from "@/lib/upload";
 
@@ -36,7 +38,8 @@ export default function EditSaleScreen(): JSX.Element {
   );
   const docs = useLoad(() => market.documents(id), [id]);
   const act = useAction();
-  const docAction = useAction();
+  const docForm = useForm();
+  const docAction = useAction(docForm);
   const [kind, setKind] = useState<(typeof KINDS)[number]["value"]>("title");
   const [label, setLabel] = useState("");
   const [file, setFile] = useState<PickedFile | null>(null);
@@ -54,7 +57,7 @@ export default function EditSaleScreen(): JSX.Element {
     ]);
 
   async function addDoc(): Promise<void> {
-    if (!file) return docAction.setError("Choose a file first.");
+    if (!docForm.check(file ? {} : { file: "Choose a file first." })) return;
     const ok = await docAction.run(() => market.addDocument(id, buildForm({ kind, label }, { file })));
     if (ok !== undefined) {
       setFile(null);
@@ -111,6 +114,7 @@ export default function EditSaleScreen(): JSX.Element {
           photos={l.images}
           upload={(fd) => market.addImage(l.id, fd)}
           remove={(imageId) => market.removeImage(l.id, imageId)}
+          reorder={(order) => market.reorderImages(l.id, order)}
           onChange={reload}
         />
       ) : null}
@@ -127,9 +131,11 @@ export default function EditSaleScreen(): JSX.Element {
             value={kind}
             onChange={setKind}
           />
-          <TextField label="Label (optional)" value={label} onChangeText={setLabel} />
-          <FileField label="File" file={file} onChange={setFile} />
-          <ErrorText message={docAction.error} />
+          <TextField form={docForm} name="label" label="Label (optional)" value={label} onChangeText={setLabel} />
+          <Field form={docForm} name="file">
+            <FileField label="File" file={file} onChange={(x) => { setFile(x); docForm.clear("file"); }} />
+          </Field>
+          <ErrorText message={docForm.formError ?? docAction.error} />
           <Button label="Upload" onPress={addDoc} loading={docAction.busy} />
         </>
       ) : null}

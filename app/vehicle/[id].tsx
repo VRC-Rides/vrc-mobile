@@ -3,13 +3,14 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { cars, mediaUrl, type Vehicle } from "@/api/vrc";
+import { cars, type Vehicle } from "@/api/vrc";
 import { BottomBar, StackHeader } from "@/components/Chrome";
 import { DetailShell, DetailSkeleton } from "@/components/DetailShell";
 import { ErrorState } from "@/components/ErrorState";
 import { useLoad } from "@/hooks/useLoad";
 import { useSaved } from "@/hooks/useSaved";
 import { POLICY_TEXT, money } from "@/lib/format";
+import { fullPhotos, sizedPhotos } from "@/lib/photos";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 const useStyles = makeStyles((t) => ({
@@ -78,13 +79,14 @@ export default function VehicleScreen(): JSX.Element {
   }
 
   const title = `${car.year} ${car.make} ${car.model}`.trim() || car.name;
-  const photos = car.images.map((i) => mediaUrl(i.url ?? i.image)).filter((u): u is string => !!u);
+  const photos = sizedPhotos(car.images, t.width);
   const deposit = Number(car.security_deposit) > 0 ? `${money(car.security_deposit, car.currency)} deposit held on your card. ` : "";
   const refundLine = POLICY_TEXT[car.cancellation_policy] ?? "";
 
   return (
     <DetailShell
       photos={photos}
+      full={fullPhotos(car.images)}
       label={title}
       saved={fav.saved}
       onToggleSave={fav.toggle}

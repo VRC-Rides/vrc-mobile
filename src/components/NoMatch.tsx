@@ -23,7 +23,7 @@ export function NoMatch({ summary, filters, onFilters, onOpen }: {
   const other = help?.other_mode ?? null;
   const drops = (help?.drop ?? []).filter((d) => d.count > 0 && d.filter !== "where").slice(0, 3);
   const word = filters.mode === "buy" ? "for sale" : "for rent";
-  const term = summary.terms[0];
+  const term = summary.q_label || summary.terms[0];
 
   let headline: string;
   if (nearest.length && place) {

@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
 import { FlatList, Image, Pressable, Text, View, type LayoutChangeEvent } from "react-native";
 
-import { makeStyles, palette, useTokens } from "@/theme/tokens";
+import { makeStyles, palette, tapSlop, useTokens } from "@/theme/tokens";
 
 interface Props {
   photos: string[];
@@ -92,7 +92,7 @@ export function CarPhotos({ photos, label, onOpen, height, width: fixedWidth, in
               style={[styles.arrow, styles.left]}
               accessibilityRole="button"
               accessibilityLabel="Previous photo"
-              hitSlop={t.spacing.xs}
+              hitSlop={tapSlop(t.px(2.2))}
             >
               <Ionicons name="chevron-back-outline" size={t.iconSmall} color={palette.text} />
             </Pressable>
@@ -103,7 +103,7 @@ export function CarPhotos({ photos, label, onOpen, height, width: fixedWidth, in
               style={[styles.arrow, styles.right]}
               accessibilityRole="button"
               accessibilityLabel="Next photo"
-              hitSlop={t.spacing.xs}
+              hitSlop={tapSlop(t.px(2.2))}
             >
               <Ionicons name="chevron-forward-outline" size={t.iconSmall} color={palette.text} />
             </Pressable>

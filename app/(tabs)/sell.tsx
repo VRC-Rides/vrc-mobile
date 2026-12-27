@@ -6,6 +6,7 @@ import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
 import { PageHeader } from "@/components/Chrome";
 import { OfferCard } from "@/components/OfferCard";
+import { TodoList, useTodo } from "@/components/TodoList";
 import { Badge, ListRow, Loading } from "@/components/UI";
 import { useLoad, useReloadOnFocus } from "@/hooks/useLoad";
 import { money } from "@/lib/format";
@@ -19,6 +20,7 @@ const useStyles = makeStyles((t) => ({
   content: { paddingBottom: t.spacing.xl, width: "100%", maxWidth: t.px(46), alignSelf: "center" },
   hero: { width: "100%", backgroundColor: palette.surfaceAlt },
   pad: { paddingHorizontal: t.gutter, paddingVertical: t.px(1.1) },
+  todoPad: { paddingHorizontal: t.gutter },
   h2: { ...t.typography.h2, color: palette.text },
   soft: { ...t.typography.body, color: palette.textMuted, marginTop: t.px(0.3), marginBottom: t.px(0.9) },
   stacked: { borderTopWidth: 1, borderTopColor: palette.border, paddingTop: t.px(1.4) },
@@ -30,6 +32,9 @@ const useStyles = makeStyles((t) => ({
   addRow: { flexDirection: "row", flexWrap: "wrap", gap: t.spacing.sm },
   addButton: { flexGrow: 1, flexBasis: t.px(18) },
 }));
+
+/** The todo kinds that belong on the Sell tab; trips and messages show elsewhere. */
+const SELL_KINDS = ["offer_to_answer", "booking_request", "claim_to_answer", "listing_incomplete", "payouts_setup"];
 
 interface Mine {
   cars: OwnerVehicle[];
@@ -54,6 +59,7 @@ export default function SellScreen(): JSX.Element {
   }, [user?.id]);
 
   useReloadOnFocus(reload);
+  const todo = useTodo();
   const toSell = (): void => {
     if (user) router.push("/sell/new");
     else router.push({ pathname: "/(auth)/login", params: { next: "/sell/new" } });
@@ -84,6 +90,12 @@ export default function SellScreen(): JSX.Element {
               <View style={styles.addButton}>
                 <Button label="List another car for sale" variant="secondary" onPress={toSell} />
               </View>
+              <View style={styles.addButton}>
+                <Button label="Calendar of your cars" variant="secondary" onPress={() => router.push("/calendar" as never)} />
+              </View>
+            </View>
+            <View style={styles.todoPad}>
+              <TodoList items={todo.items} kinds={SELL_KINDS} />
             </View>
             {data.offers.length ? (
               <>
@@ -103,8 +115,16 @@ export default function SellScreen(): JSX.Element {
                     <ListRow
                       key={c.id}
                       title={`${c.year} ${c.make} ${c.model}`}
-                      subtitle={c.daily_rate ? `${money(c.daily_rate, c.currency)} a day` : "No price yet"}
-                      right={<Badge status={c.is_listed ? "active" : "draft"} label={c.is_listed ? "Listed" : "Not listed"} />}
+                      subtitle={
+                        c.is_listed
+                          ? c.daily_rate
+                            ? `${money(c.daily_rate, c.currency)} a day`
+                            : "No price yet"
+                          : c.is_active === false
+                            ? "Paused. Turn the listing on when you are ready."
+                            : `Continue: ${(c.checklist ?? []).find((x) => !x.done)?.todo ?? "finish the details"}`
+                      }
+                      right={<Badge status={c.is_listed ? "active" : "draft"} label={c.is_listed ? "Listed" : c.is_active === false ? "Paused" : "Draft"} />}
                       onPress={() => router.push({ pathname: "/car/[id]", params: { id: String(c.id) } })}
                     />
                   ))}

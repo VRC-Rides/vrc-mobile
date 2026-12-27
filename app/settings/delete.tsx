@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { Card, ErrorText, Loading, Notice, useUi } from "@/components/UI";
+import { useForm } from "@/hooks/useForm";
 import { useAction, useLoad } from "@/hooks/useLoad";
 
 /** Blocked while trips, payouts, claims or disputes are open. Needs password + typing DELETE. */
@@ -21,7 +22,8 @@ export default function DeleteAccountScreen(): JSX.Element {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [blockers, setBlockers] = useState<{ code: string; message: string }[] | null>(null);
-  const action = useAction();
+  const form = useForm();
+  const action = useAction(form);
 
   if (loading && !data) return <Screen><Loading /></Screen>;
   if (error || !data) return <ErrorState message={error ?? undefined} onRetry={reload} />;
@@ -30,8 +32,10 @@ export default function DeleteAccountScreen(): JSX.Element {
   const canDelete = blockers ? false : data.can_delete;
 
   async function submit(): Promise<void> {
-    if (confirm.trim() !== "DELETE") return action.setError("Type DELETE in capitals to confirm.");
-    if (!password) return action.setError("Enter your password.");
+    const e: Record<string, string> = {};
+    if (!password) e.password = "Enter your password.";
+    if (confirm.trim() !== "DELETE") e.confirm = "Type DELETE in capitals to confirm.";
+    if (!form.check(e)) return;
     Alert.alert(
       "Delete your account?",
       "This cannot be undone. Your personal data and documents are removed. Booking and payment records we must keep are anonymised.",
@@ -77,8 +81,8 @@ export default function DeleteAccountScreen(): JSX.Element {
       ) : null}
       {canDelete ? (
         <>
-          <TextField label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />
-          <TextField label='Type "DELETE" to confirm' value={confirm} onChangeText={setConfirm} autoCapitalize="characters" />
+          <TextField form={form} name="password" label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />
+          <TextField form={form} name="confirm" label='Type "DELETE" to confirm' value={confirm} onChangeText={setConfirm} autoCapitalize="characters" />
           <ErrorText message={action.error} />
           <Button label="Delete my account" variant="danger" onPress={submit} loading={action.busy} />
         </>

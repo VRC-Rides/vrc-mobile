@@ -1,5 +1,5 @@
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 
 import { ApiError } from "@/api/client";
@@ -7,6 +7,8 @@ import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
+import { ErrorText } from "@/components/UI";
+import { useForm } from "@/hooks/useForm";
 import { safeNext } from "@/lib/safeNext";
 import { makeStyles, palette } from "@/theme/tokens";
 
@@ -18,25 +20,26 @@ export default function LoginScreen(): JSX.Element {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(
-    reason === "expired" ? "Your session expired. Please log in again." : null,
-  );
+  const form = useForm();
+  const sending = useRef(false);
+  const expired = reason === "expired" ? "Your session expired. Please log in again." : null;
 
   async function handleSubmit(): Promise<void> {
-    if (!email || !password) {
-      setError("Email and password are required.");
-      return;
-    }
+    const missing: Record<string, string> = {};
+    if (!email.trim()) missing.email = "Enter your email address.";
+    if (!password) missing.password = "Enter your password.";
+    if (sending.current || !form.check(missing)) return;
+    sending.current = true;
     setSubmitting(true);
-    setError(null);
     try {
       await login(email.trim(), password);
       router.replace(safeNext(next) ?? "/(tabs)/explore");
     } catch (err) {
-      const message =
-        err instanceof ApiError ? err.message : "Could not log you in. Try again.";
-      setError(message);
+      // A wrong password belongs to the password field; anything else is a general message.
+      if (err instanceof ApiError && (err.status === 400 || err.status === 401)) form.check({ password: err.message });
+      else form.fail(err);
     } finally {
+      sending.current = false;
       setSubmitting(false);
     }
   }
@@ -48,7 +51,10 @@ export default function LoginScreen(): JSX.Element {
         <Text style={styles.subtitle}>Log in to book or manage your rides.</Text>
       </View>
 
+      <ErrorText message={form.formError ?? expired} />
       <TextField
+        form={form}
+        name="email"
         label="Email"
         value={email}
         onChangeText={setEmail}
@@ -59,6 +65,8 @@ export default function LoginScreen(): JSX.Element {
         placeholder="you@example.com"
       />
       <TextField
+        form={form}
+        name="password"
         label="Password"
         value={password}
         onChangeText={setPassword}
@@ -66,7 +74,6 @@ export default function LoginScreen(): JSX.Element {
         autoComplete="password"
         textContentType="password"
         placeholder="Your password"
-        error={error}
       />
 
       <Button label="Log in" onPress={handleSubmit} loading={submitting} />

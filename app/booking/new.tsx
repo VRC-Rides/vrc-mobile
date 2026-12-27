@@ -7,10 +7,12 @@ import { useAuth } from "@/auth/AuthContext";
 import { BottomBar } from "@/components/Chrome";
 import { DateRangeFields } from "@/components/DateRangeFields";
 import { ErrorState } from "@/components/ErrorState";
+import { Field } from "@/components/Field";
 import { PriceLines } from "@/components/PriceLines";
 import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { ErrorText, Loading, Notice, Title, useUi } from "@/components/UI";
+import { useForm } from "@/hooks/useForm";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { POLICY_TEXT, addDays, isoDay, money } from "@/lib/format";
 import { makeStyles, palette } from "@/theme/tokens";
@@ -36,7 +38,8 @@ export default function BookingDatesScreen(): JSX.Element {
   // The quote is kept with the dates it was made for, so a quote for other dates is never shown.
   const [fetched, setFetched] = useState<{ key: string; quote: Quote } | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
-  const action = useAction();
+  const form = useForm({ start_date: "dates", end_date: "dates" });
+  const action = useAction(form);
   const datesKey = `${start}|${end}`;
   const quote = fetched && fetched.key === datesKey ? fetched.quote : null;
 
@@ -62,6 +65,15 @@ export default function BookingDatesScreen(): JSX.Element {
 
   async function book(): Promise<void> {
     if (!car) return;
+    if (!quote) {
+      form.check({
+        dates:
+          end <= start
+            ? "Choose a return date after the pickup date."
+            : quoteError ?? "Pick the dates to see the price.",
+      });
+      return;
+    }
     if (!user) {
       router.push({
         pathname: "/(auth)/login",
@@ -106,7 +118,7 @@ export default function BookingDatesScreen(): JSX.Element {
           label={car.instant_book ? "Book now" : "Request to book"}
           onPress={book}
           loading={action.busy}
-          disabled={!quote}
+          disabled={updating}
         />
       }
     >
@@ -114,24 +126,27 @@ export default function BookingDatesScreen(): JSX.Element {
       <Text style={ui.muted}>
         {car.city}, {car.state}. Dates are in the car&apos;s local time ({car.timezone}).
       </Text>
-      <DateRangeFields
-        start={start}
-        end={end}
-        carId={car.id}
-        onChange={(s, e) => {
-          setStart(s);
-          setEnd(e > s ? e : addDays(s, Math.max(car.min_days, 1)));
-        }}
-      />
+      <Field form={form} name="dates">
+        <DateRangeFields
+          start={start}
+          end={end}
+          carId={car.id}
+          onChange={(s, e) => {
+            setStart(s);
+            setEnd(e > s ? e : addDays(s, Math.max(car.min_days, 1)));
+            form.clear("dates");
+          }}
+        />
+      </Field>
       {quote ? <PriceLines q={quote} /> : null}
       <ErrorText message={quoteError} />
       {!car.instant_book ? (
         <>
           <Notice>The owner reviews requests within 24 hours. You pay only after they accept.</Notice>
-          <TextField label="Message to the owner (optional)" value={message} onChangeText={setMessage} multiline />
+          <TextField form={form} name="message" label="Message to the owner (optional)" value={message} onChangeText={setMessage} multiline />
         </>
       ) : null}
-      <ErrorText message={action.error} />
+      <ErrorText message={form.formError ?? action.error} />
       <Text style={ui.muted}>{POLICY_TEXT[car.cancellation_policy]}</Text>
     </Screen>
   );

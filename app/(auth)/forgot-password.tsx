@@ -6,6 +6,7 @@ import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { Notice } from "@/components/UI";
+import { useForm } from "@/hooks/useForm";
 import { useAction } from "@/hooks/useLoad";
 import { makeStyles, palette } from "@/theme/tokens";
 
@@ -14,13 +15,11 @@ export default function ForgotPasswordScreen(): JSX.Element {
   const styles = useStyles();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
-  const action = useAction();
+  const form = useForm();
+  const action = useAction(form);
 
   async function submit(): Promise<void> {
-    if (!email.trim()) {
-      action.setError("Enter your email address.");
-      return;
-    }
+    if (!form.check(email.trim() ? {} : { email: "Enter your email address." })) return;
     const ok = await action.run(() => forgotPassword(email.trim()));
     if (ok) setSent(true);
   }
@@ -40,6 +39,8 @@ export default function ForgotPasswordScreen(): JSX.Element {
         </Notice>
       ) : null}
       <TextField
+        form={form}
+        name="email"
         label="Email"
         value={email}
         onChangeText={setEmail}
@@ -48,7 +49,6 @@ export default function ForgotPasswordScreen(): JSX.Element {
         autoComplete="email"
         textContentType="emailAddress"
         placeholder="you@example.com"
-        error={action.error}
       />
       <Button label={sent ? "Send again" : "Send reset link"} onPress={submit} loading={action.busy} />
     </Screen>

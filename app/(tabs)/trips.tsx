@@ -8,11 +8,26 @@ import { BookingRow } from "@/components/BookingRow";
 import { Button } from "@/components/Button";
 import { LoginPrompt, PageHeader } from "@/components/Chrome";
 import { ErrorState } from "@/components/ErrorState";
+import { TodoList, useTodo, visibleTodo } from "@/components/TodoList";
 import { Empty, Loading, Notice, Segmented } from "@/components/UI";
 import { useLoad, useReloadOnFocus } from "@/hooks/useLoad";
+import { liveFirst } from "@/lib/tripStages";
 import { makeStyles, palette } from "@/theme/tokens";
 
 type Side = "renter" | "owner";
+
+/** Todo kinds about trips; the rest show on the Account and Sell tabs. */
+const TRIP_KINDS = [
+  "booking_request",
+  "payment_due",
+  "trip_starting",
+  "trip_ending",
+  "check_in_needed",
+  "check_out_needed",
+  "claim_to_answer",
+  "review_to_write",
+  "license_needed",
+];
 
 const useStyles = makeStyles((t) => ({
   root: { flex: 1, backgroundColor: palette.bg },
@@ -42,8 +57,9 @@ function TripsList(): JSX.Element {
   const [side, setSide] = useState<Side>("renter");
   const { data, loading, error, reload } = useLoad<Booking[]>(async () => {
     const list = rows(await bookings.list({ as: side }));
-    // Owners answer waiting requests first; the rest keep the order the server gave.
-    return side === "owner" ? [...list].sort((a, b) => Number(b.status === "requested") - Number(a.status === "requested")) : list;
+    // Owners answer waiting requests first; then trips still going, then ended ones.
+    const live = liveFirst(list);
+    return side === "owner" ? [...live].sort((a, b) => Number(b.status === "requested") - Number(a.status === "requested")) : live;
   }, [side]);
   // Requests on my cars that wait for my answer, shown also on the Renting side so they are not missed.
   const waiting = useLoad<number>(
@@ -55,6 +71,8 @@ function TripsList(): JSX.Element {
     await Promise.all([reload(), reloadWaiting()]);
   }, [reload, reloadWaiting]);
   useReloadOnFocus(reloadAll);
+  const todo = useTodo();
+  const hasTodo = visibleTodo(todo.items, TRIP_KINDS).length > 0;
   const requests = side === "owner" ? (data ?? []).filter((b) => b.status === "requested").length : waiting.data ?? 0;
 
   return (
@@ -79,13 +97,14 @@ function TripsList(): JSX.Element {
                 value={side}
                 onChange={setSide}
               />
-              {requests ? (
+              <TodoList items={todo.items} kinds={TRIP_KINDS} />
+              {requests && !hasTodo ? (
                 <Notice tone="warning">
                   {requests} request{requests === 1 ? "" : "s"} waiting for your answer{side === "renter" ? " on your cars" : ""}. Requests
                   expire after 24 hours.
                 </Notice>
               ) : null}
-              {requests && side === "renter" ? (
+              {requests && !hasTodo && side === "renter" ? (
                 <Button label={requests === 1 ? "See the request" : "See the requests"} variant="secondary" onPress={() => setSide("owner")} />
               ) : null}
             </View>

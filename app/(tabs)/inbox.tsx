@@ -3,6 +3,7 @@ import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 
 import { inbox, rows, type Conversation } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
+import { Button } from "@/components/Button";
 import { LoginPrompt, PageHeader } from "@/components/Chrome";
 import { ErrorState } from "@/components/ErrorState";
 import { Empty, Loading } from "@/components/UI";
@@ -69,7 +70,11 @@ function Conversations(): JSX.Element {
           keyExtractor={(c) => String(c.id)}
           refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={reload} />}
           ListEmptyComponent={
-            loading ? <Loading /> : <Empty title="No messages yet" body="Messages about trips and cars for sale appear here." />
+            loading ? <Loading /> : <Empty
+              title="No messages yet"
+              body="Messages about trips and cars for sale appear here. To start one, open a car and tap Message."
+              action={<Button label="Explore cars" onPress={() => router.push("/(tabs)/explore")} />}
+            />
           }
           renderItem={({ item: c }) => (
             <Pressable

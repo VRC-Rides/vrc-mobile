@@ -102,6 +102,7 @@ export default function RootLayout(): JSX.Element {
               <Stack.Screen name="settings/notifications" options={{ title: "Notifications" }} />
               <Stack.Screen name="settings/delete" options={{ title: "Delete account" }} />
               <Stack.Screen name="settings/documents" options={{ title: "Identity and insurance" }} />
+              <Stack.Screen name="calendar" options={{ title: "Calendar" }} />
               <Stack.Screen name="car/new" options={{ title: "List my car" }} />
               <Stack.Screen name="car/[id]" options={{ title: "Edit car" }} />
               <Stack.Screen name="sell/new" options={{ title: "Sell a car" }} />

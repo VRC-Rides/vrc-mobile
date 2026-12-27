@@ -3,7 +3,7 @@ import { Tabs } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { makeStyles, palette, useTokens } from "@/theme/tokens";
+import { makeStyles, palette, tapSlop, useTokens } from "@/theme/tokens";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -42,6 +42,7 @@ function TabBar({ state, descriptors, navigation }: BarProps): JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   const insets = useSafeAreaInsets();
+  const itemHeight = t.icon + t.px(0.2) + (t.typography.tab.lineHeight ?? 0);
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, t.px(0.5)) }]}>
       {state.routes.map((route, index) => {
@@ -55,6 +56,7 @@ function TabBar({ state, descriptors, navigation }: BarProps): JSX.Element {
             accessibilityState={{ selected: focused }}
             accessibilityLabel={title}
             style={styles.item}
+            hitSlop={{ top: tapSlop(itemHeight), bottom: tapSlop(itemHeight) }}
             onPress={() => {
               const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
               if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
