@@ -73,14 +73,24 @@ export function PickerSheet({ visible, title, placeholder, options, selected, an
     if (visible) setText("");
   }, [visible]);
   const [remote, setRemote] = useState<PickOption[] | null>(null);
+  // The lookup itself failed (network or server): say so, which is not the same as "nothing matches".
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     const word = text.trim();
     if (!suggest || word.length < 2) return;
     let alive = true;
     const timer = setTimeout(() => {
       suggest(word)
-        .then((found) => alive && setRemote(found.length ? found : null))
-        .catch(() => alive && setRemote(null));
+        .then((found) => {
+          if (!alive) return;
+          setFailed(false);
+          setRemote(found.length ? found : null);
+        })
+        .catch(() => {
+          if (!alive) return;
+          setFailed(true);
+          setRemote(null);
+        });
     }, 200);
     return () => {
       alive = false;
@@ -94,6 +104,7 @@ export function PickerSheet({ visible, title, placeholder, options, selected, an
     return needle ? options.filter((o) => o.label.toLowerCase().includes(needle) || o.value.toLowerCase().includes(needle)) : options;
   }, [options, text, asking, remote]);
   const typed = text.trim();
+  const lookupFailed = failed && asking;
   const exact = options.some((o) => o.value.toLowerCase() === typed.toLowerCase());
   return (
     <Sheet visible={visible} title={title} onClose={onClose} scroll={false}>
@@ -115,7 +126,7 @@ export function PickerSheet({ visible, title, placeholder, options, selected, an
             <Text style={[styles.rowText, !selected ? styles.rowOn : null]}>{anyLabel}</Text>
           </Pressable>
         ) : null}
-        {allowTyped && typed && !exact ? (
+        {(allowTyped || lookupFailed) && typed && !exact ? (
           <Pressable onPress={() => onPick(typed)} accessibilityRole="button" style={styles.rowItem}>
             <Text style={styles.rowText}>Use “{typed}”</Text>
           </Pressable>
@@ -132,7 +143,8 @@ export function PickerSheet({ visible, title, placeholder, options, selected, an
             {o.count ? <Text style={styles.count}>{o.count}</Text> : null}
           </Pressable>
         ))}
-        {!shown.length && !(allowTyped && typed) ? <Text style={styles.none}>Nothing matches “{typed}”.</Text> : null}
+        {lookupFailed ? <Text style={styles.none}>Could not look up towns. You can still search.</Text> : null}
+        {!shown.length && !lookupFailed && !(allowTyped && typed) ? <Text style={styles.none}>Nothing matches “{typed}”.</Text> : null}
       </ScrollView>
     </Sheet>
   );

@@ -91,6 +91,9 @@ export interface ChecklistItem {
 export interface OwnerVehicle extends Vehicle {
   is_listed: boolean;
   is_active?: boolean;
+  /** Never published: no on/off switch, only Publish once nothing is missing. */
+  is_draft?: boolean;
+  can_publish?: boolean;
   fuel?: string;
   condition?: string;
   registration_number?: string;
@@ -186,6 +189,7 @@ export const cars = {
   mineOne: (id: number | string) => apiGet<OwnerVehicle>(`/api/vehicles/${id}/`),
   create: (body: CarPayload) => apiPost<OwnerVehicle>("/api/vehicles/", body),
   update: (id: number, body: CarPayload) => apiPatch<OwnerVehicle>(`/api/vehicles/${id}/`, body),
+  publish: (id: number) => apiPost<OwnerVehicle>(`/api/vehicles/${id}/publish/`, {}),
   regions: () => apiGet<Record<Country, { code: string; name: string }[]>>("/api/meta/regions/"),
   addImage: (id: number, fd: FormData) =>
     apiRequest<VehicleImage>(`/api/vehicles/${id}/add_image/`, { method: "POST", formData: fd }),

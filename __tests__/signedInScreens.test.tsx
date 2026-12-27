@@ -280,6 +280,24 @@ describe("owner calendar", () => {
     await act(async () => { jest.useRealTimers(); });
   });
 
+  test("past days are pale and the month arrows are icons, not text", async () => {
+    jest.useFakeTimers({ now: new Date("2027-01-15T12:00:00Z"), doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+    mockOwnerCal.mockResolvedValue({ cars: [{ id: 3, name: "1977 Chevrolet Caprice", timezone: "America/Boise" }], entries: [] });
+    render(<OwnerCalendar carId={3} />);
+    const past = await screen.findByLabelText("2027-01-10, past");
+    const colorOf = (node: { props: { style?: unknown } }): unknown =>
+      ([] as { color?: string }[]).concat(node.props.style as never).flat(3).reduce((c, s) => (s?.color ? s.color : c), undefined as unknown);
+    expect(colorOf(screen.getByText("10"))).toBe("#B9B2AD");
+    expect(screen.getByLabelText("2027-01-20")).toBeTruthy();
+    expect(colorOf(screen.getByText("20"))).not.toBe("#B9B2AD");
+    expect(past).toBeTruthy();
+    expect(screen.queryByText("<")).toBeNull();
+    expect(screen.queryByText(">")).toBeNull();
+    expect(screen.UNSAFE_getAllByProps({ name: "chevron-back-outline" }).length).toBeGreaterThan(0);
+    expect(screen.UNSAFE_getAllByProps({ name: "chevron-forward-outline" }).length).toBeGreaterThan(0);
+    await act(async () => jest.useRealTimers());
+  });
+
   test("the screen lists bookings and blocks for the car and keys only what appears", async () => {
     jest.useFakeTimers({ now: new Date("2027-01-15T12:00:00Z"), doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
     mockOwnerCal.mockResolvedValue({

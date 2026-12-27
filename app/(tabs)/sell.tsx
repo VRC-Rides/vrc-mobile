@@ -120,11 +120,13 @@ export default function SellScreen(): React.JSX.Element {
                           ? c.daily_rate
                             ? `${money(c.daily_rate, c.currency)} a day`
                             : "No price yet"
-                          : c.is_active === false
+                          : c.can_publish
+                            ? "Ready. Open it and press Publish."
+                          : c.is_active === false && !c.is_draft
                             ? "Paused. Turn the listing on when you are ready."
                             : `Continue: ${(c.checklist ?? []).find((x) => !x.done)?.todo ?? "finish the details"}`
                       }
-                      right={<Badge status={c.is_listed ? "active" : "draft"} label={c.is_listed ? "Listed" : c.is_active === false ? "Paused" : "Draft"} />}
+                      right={<Badge status={c.is_listed ? "active" : "draft"} label={c.is_listed ? "Listed" : c.is_active === false && !c.is_draft ? "Paused" : "Draft"} />}
                       onPress={() => router.push({ pathname: "/car/[id]", params: { id: String(c.id) } })}
                     />
                   ))}

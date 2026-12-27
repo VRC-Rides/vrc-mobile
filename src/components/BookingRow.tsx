@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from "react-native";
+import { Image, Pressable, Text, View } from "react-native";
 
 import type { Booking } from "@/api/vrc";
 import { Badge } from "@/components/UI";
@@ -13,6 +13,7 @@ const useStyles = makeStyles((t) => ({
     borderBottomWidth: 1,
     borderBottomColor: palette.border,
   },
+  photo: { width: t.px(6), height: t.px(4.5), borderRadius: t.radius.md, backgroundColor: palette.border },
   flex: { flex: 1, gap: t.px(0.1) },
   right: { alignItems: "flex-end", gap: t.spacing.xs },
   title: { ...t.typography.h3, color: palette.text },
@@ -25,6 +26,11 @@ export function BookingRow({ b, onPress }: { b: Booking; onPress: () => void }):
   const dates = `${localDate(b.start_at, b.timezone)} to ${localDate(b.end_at, b.timezone)}`;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${b.vehicle_name}, ${dates}`} style={styles.row}>
+      {b.vehicle_image ? (
+        <Image source={{ uri: b.vehicle_image }} style={styles.photo} testID="trip-photo" accessibilityIgnoresInvertColors />
+      ) : (
+        <View style={styles.photo} testID="trip-photo-empty" />
+      )}
       <View style={styles.flex}>
         <Text style={styles.title}>{b.vehicle_name}</Text>
         <Text style={styles.meta}>{dates}</Text>
