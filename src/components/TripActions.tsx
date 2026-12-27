@@ -94,6 +94,16 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
     if (!res.canceled) setPhotos((p) => [...p, ...res.assets].slice(0, 12));
   }
 
+  async function takePhoto(): Promise<void> {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      action.setError("Camera permission was not granted. You can allow it in Settings.");
+      return;
+    }
+    const res = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.6 });
+    if (!res.canceled) setPhotos((p) => [...p, ...res.assets].slice(0, 12));
+  }
+
   async function submit(): Promise<void> {
     if (!kind) return;
     if (!/^\d+$/.test(odometer)) {
@@ -151,6 +161,7 @@ export function ChecksPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
             ))}
           </View>
           <TextField label="Notes (optional)" value={notes} onChangeText={setNotes} multiline />
+          <Button label="Take a photo" variant="secondary" onPress={takePhoto} />
           <Button label={`Add photos (${photos.length})`} variant="secondary" onPress={pick} />
           <ErrorText message={action.error} />
           <Button label={kind === "check_in" ? "Check in" : "Check out"} onPress={submit} loading={action.busy} />
