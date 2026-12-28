@@ -199,7 +199,7 @@ describe("guest checkout", () => {
     });
     expect(got).not.toHaveProperty("license_number");
     // QA shows the private link with the contract's note, then the card step with the hold text.
-    expect(await screen.findByText("QA sends no emails: this is the private link the guest would get by email.")).toBeTruthy();
+    expect(await screen.findByText("Test site: most emails stay in the test mailbox, so here is the private link the guest gets by email.")).toBeTruthy();
     expect(screen.getByText(/\/trip\/tok123/)).toBeTruthy();
     expect(await screen.findByText("Test payment, no real money")).toBeTruthy();
     expect(screen.getByText("We hold $690.00 now.")).toBeTruthy();
