@@ -6,6 +6,7 @@ import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { Screen } from "@/components/Screen";
+import { QA_NO_EMAIL_SIGNUP, TestSiteNote } from "@/components/TestSiteNote";
 import { TextField } from "@/components/TextField";
 import { ErrorText, Segmented } from "@/components/UI";
 import { useForm, type FieldErrors } from "@/hooks/useForm";
@@ -69,6 +70,7 @@ export default function SignupScreen(): React.JSX.Element {
         </Text>
         <Text style={styles.subtitle}>One account to rent, list your car, sell and buy.</Text>
       </View>
+      <TestSiteNote>{QA_NO_EMAIL_SIGNUP}</TestSiteNote>
 
       <View style={styles.row}>
         <View style={styles.col}>

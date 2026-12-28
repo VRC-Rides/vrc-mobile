@@ -1,8 +1,8 @@
 // One command for a local Android test build (not Expo Go).
 //   npm run android:test-build   release APK, JS bundled, points at the local API, debug-signed
 //   npm run android:dev-build    debug dev-client APK for fast work with Metro
-//   npm run android:staging-build  release APK for the private QA test site qa.vrcrides.com (HTTPS only). Needs
-//     EXPO_PUBLIC_STAGING_KEY (the site's access key, from AWS SSM /vrcrides/staging/staging-access-key).
+//   npm run android:staging-build  release APK for the QA test site qa.vrcrides.com (HTTPS only). The QA site is
+//     open to everyone, so no key is needed.
 // Needs JDK 17 and the Android SDK (ANDROID_HOME or ANDROID_SDK_ROOT). Nothing here is for production:
 // plain HTTP is allowed only because VRC_ALLOW_CLEARTEXT=1 is set for these builds.
 import { execSync } from "node:child_process";
@@ -12,9 +12,6 @@ import path from "node:path";
 
 const mode = ["dev", "staging"].includes(process.argv[2]) ? process.argv[2] : "test";
 const staging = mode === "staging";
-if (staging && !process.env.EXPO_PUBLIC_STAGING_KEY) {
-  throw new Error("Set EXPO_PUBLIC_STAGING_KEY to the test site's access key (never commit it).");
-}
 const root = path.resolve(import.meta.dirname, "..");
 // Windows stops at 260-character paths and the native build (CMake) goes past it in a deep folder.
 // Keep the project in a short folder such as C:\\a when you build on Windows.

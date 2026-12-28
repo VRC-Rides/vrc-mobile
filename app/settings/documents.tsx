@@ -71,9 +71,9 @@ function LicenceForm({ existing, onDone }: { existing: ReviewRecord | null; onDo
         <DateField label="Date of birth" value={f.date_of_birth} onChange={(v) => set({ date_of_birth: v })} maximumDate={new Date()} />
       </Field>
       <Field form={form} name="front">
-        <FileField label="Front of license" file={front} onChange={(x) => { setFront(x); form.clear("front"); }} allowDocument={false} />
+        <FileField personalDocument label="Front of license" file={front} onChange={(x) => { setFront(x); form.clear("front"); }} allowDocument={false} />
       </Field>
-      <FileField label="Back of license (optional)" file={back} onChange={setBack} allowDocument={false} />
+      <FileField personalDocument label="Back of license (optional)" file={back} onChange={setBack} allowDocument={false} />
       <ErrorText message={form.formError ?? action.error} />
       <Button label={existing?.status === "rejected" ? "Resubmit license" : "Submit license"} onPress={submit} loading={action.busy} />
     </>
@@ -112,9 +112,9 @@ function OwnerForm({ existing, onDone }: { existing: ReviewRecord | null; onDone
       />
       <TextField form={form} name="document_number" label="ID number" value={f.document_number} onChangeText={(v) => setF({ ...f, document_number: v })} autoCapitalize="characters" />
       <Field form={form} name="id">
-        <FileField label="Photo ID" file={id} onChange={(x) => { setId(x); form.clear("id"); }} />
+        <FileField personalDocument label="Photo ID" file={id} onChange={(x) => { setId(x); form.clear("id"); }} />
       </Field>
-      <FileField label="Proof of ownership (optional)" file={proof} onChange={setProof} />
+      <FileField personalDocument label="Proof of ownership (optional)" file={proof} onChange={setProof} />
       <ErrorText message={form.formError ?? action.error} />
       <Button label={existing?.status === "rejected" ? "Resubmit" : "Submit for review"} onPress={submit} loading={action.busy} />
     </>
@@ -163,7 +163,7 @@ function InsuranceForm({ myCars, onDone }: { myCars: OwnerVehicle[]; onDone: () 
         </>
       ) : null}
       <Field form={form} name="document">
-        <FileField label="Policy document" file={doc} onChange={(x) => { setDoc(x); form.clear("document"); }} />
+        <FileField personalDocument label="Policy document" file={doc} onChange={(x) => { setDoc(x); form.clear("document"); }} />
       </Field>
       <ErrorText message={form.formError ?? action.error} />
       <Button label="Upload policy" onPress={submit} loading={action.busy} />
