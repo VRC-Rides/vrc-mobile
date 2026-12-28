@@ -9,6 +9,7 @@ import { TownSuggest } from "@/components/TownSuggest";
 import { Choice, ErrorText, Segmented, useUi } from "@/components/UI";
 import { useForm, type FieldErrors } from "@/hooks/useForm";
 import { useAction, useLoad } from "@/hooks/useLoad";
+import { DEFAULT_HOURS, timeLabel } from "@/lib/times";
 import { makeStyles } from "@/theme/tokens";
 
 /** Text-field draft of a car: everything is a string until it is sent. */
@@ -37,7 +38,18 @@ export interface CarDraft {
   drive_mode: "self_drive" | "chauffeur_only";
   min_renter_age: string;
   daily_distance_limit: string;
+  /** "HH:MM", the car's local time. */
+  pickup_hours_start: string;
+  pickup_hours_end: string;
+  turnaround_hours: string;
+  show_exact_address: boolean;
 }
+
+/** Whole hours an owner can open and close at. */
+const HOURS = Array.from({ length: 19 }, (_, i) => {
+  const v = `${String(i + 5).padStart(2, "0")}:00`;
+  return { value: v, label: timeLabel(v) };
+});
 
 const SEATS = ["1", "2", "3", "4", "5", "6", "7", "8"].map((n) => ({ value: n, label: n }));
 
@@ -66,6 +78,10 @@ export const EMPTY_CAR: CarDraft = {
   drive_mode: "chauffeur_only",
   min_renter_age: "25",
   daily_distance_limit: "",
+  pickup_hours_start: DEFAULT_HOURS.start,
+  pickup_hours_end: DEFAULT_HOURS.end,
+  turnaround_hours: "2",
+  show_exact_address: false,
 };
 
 export function draftFromCar(c: OwnerVehicle): CarDraft {
@@ -94,6 +110,10 @@ export function draftFromCar(c: OwnerVehicle): CarDraft {
     drive_mode: c.drive_mode ?? "chauffeur_only",
     min_renter_age: String(c.min_renter_age ?? 25),
     daily_distance_limit: c.daily_distance_limit != null ? String(c.daily_distance_limit) : "",
+    pickup_hours_start: c.pickup_hours?.start ?? DEFAULT_HOURS.start,
+    pickup_hours_end: c.pickup_hours?.end ?? DEFAULT_HOURS.end,
+    turnaround_hours: String(c.turnaround_hours ?? 2),
+    show_exact_address: !!c.show_exact_address,
   };
 }
 
@@ -113,6 +133,9 @@ export function validateCar(d: CarDraft, regionCodes?: string[]): FieldErrors {
     e.state = d.country === "CA" ? "Use the two-letter province code, like ON." : "Use the two-letter state code, like ID.";
   if (!d.city.trim()) e.city = "Choose the city.";
   if (!(Number(d.daily_rate) > 0)) e.daily_rate = "Set a daily rate.";
+  if (d.pickup_hours_end <= d.pickup_hours_start) e.pickup_hours_end = "Pickup and return hours must end after they start.";
+  const gap = Number(d.turnaround_hours);
+  if (d.turnaround_hours.trim() === "" || !Number.isInteger(gap) || gap < 0 || gap > 24) e.turnaround_hours = "Enter a whole number of hours between 0 and 24.";
   return e;
 }
 
@@ -152,6 +175,10 @@ export function carPayload(d: CarDraft): CarPayload {
     drive_mode: d.drive_mode,
     min_renter_age: Number(d.min_renter_age) || 25,
     daily_distance_limit: num(d.daily_distance_limit),
+    pickup_hours_start: d.pickup_hours_start,
+    pickup_hours_end: d.pickup_hours_end,
+    turnaround_hours: Number(d.turnaround_hours) || 0,
+    show_exact_address: d.show_exact_address,
   };
 }
 
@@ -286,6 +313,38 @@ export function CarForm({ initial, submitLabel, onSaved, carId, draftLabel, onDr
         helper="Private: shared only with a confirmed renter. Searches show the city only."
       />
       <TextField form={form} name="pickup_instructions" label="Pickup instructions (optional)" value={d.pickup_instructions} onChangeText={(v) => set({ pickup_instructions: v })} multiline style={styles.multiline} />
+      <Text style={ui.muted}>Address on the car page</Text>
+      <Segmented
+        options={[
+          { value: "private", label: "Keep private" },
+          { value: "shown", label: "Show it (business)" },
+        ]}
+        value={d.show_exact_address ? "shown" : "private"}
+        onChange={(v) => set({ show_exact_address: v === "shown" })}
+      />
+      <Text style={ui.muted}>
+        {d.show_exact_address
+          ? "Anyone can see this address and its map pin on the car's page, before any booking. Leave it private for a home address."
+          : "Only the area is shown until a booking is confirmed. Leave it private for a home address."}
+      </Text>
+
+      <Text style={ui.h3}>Pickup and return hours</Text>
+      <Field form={form} name="pickup_hours_start">
+        <Choice label="Pickup and return from" options={HOURS} value={d.pickup_hours_start} onChange={(v) => set({ pickup_hours_start: v })} />
+      </Field>
+      <Field form={form} name="pickup_hours_end">
+        <Choice label="Pickup and return until" options={HOURS} value={d.pickup_hours_end} onChange={(v) => set({ pickup_hours_end: v })} />
+      </Field>
+      <TextField
+        form={form}
+        name="turnaround_hours"
+        label="Hours kept free between trips"
+        value={d.turnaround_hours}
+        onChangeText={(v) => set({ turnaround_hours: v.replace(/[^0-9]/g, "") })}
+        keyboardType="number-pad"
+        maxLength={2}
+        helper="Time for cleaning and checks. Nobody can book into this gap."
+      />
 
       <Text style={ui.h3}>Price and rules</Text>
       <TextField form={form} name="daily_rate" label={`Daily rate (${currency})`} value={d.daily_rate} onChangeText={(v) => set({ daily_rate: v })} keyboardType="decimal-pad" />

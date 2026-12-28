@@ -118,6 +118,8 @@ export interface OwnerVehicle extends Vehicle {
   address_line?: string;
   postal_code?: string;
   pickup_instructions?: string;
+  /** Owner chose to show a business address and its pin on the car page. */
+  show_exact_address?: boolean;
   checklist: ChecklistItem[];
 }
 export interface Quote {
@@ -164,8 +166,8 @@ export type CarPayload = Partial<
     | "mileage" | "country" | "state" | "city" | "postal_code" | "address_line" | "pickup_instructions"
     | "registration_number" | "daily_rate" | "weekend_rate" | "min_days" | "security_deposit"
     | "cancellation_policy" | "instant_book" | "drive_mode" | "min_renter_age"
-    | "daily_distance_limit" | "is_active" | "distance_unit"
-  > & { capacity: number }
+    | "daily_distance_limit" | "is_active" | "distance_unit" | "turnaround_hours" | "show_exact_address"
+  > & { capacity: number; pickup_hours_start: string; pickup_hours_end: string }
 >;
 
 /** One thing that needs the signed-in person now (GET /api/me/todo/). Only items with a count above zero come back. */

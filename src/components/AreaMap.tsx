@@ -7,6 +7,11 @@ import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 const TILE = "https://tile.openstreetmap.org";
 
+/** OpenStreetMap refuses tile requests that do not say which app asks ("Access blocked"), so every tile names the app. */
+export function tileSource(url: string): { uri: string; headers: Record<string, string> } {
+  return { uri: url, headers: { "User-Agent": "VRCRides-app/0.1 (vrcrides@gmail.com)" } };
+}
+
 /** Which map tiles to draw and where the circle goes, for a map `width` dp wide. Pure, so it can be tested. */
 export function areaLayout(area: AreaCircle, width: number): {
   zoom: number;
@@ -65,7 +70,7 @@ export function AreaMap({ area, address }: { area: AreaCircle; address?: string 
     <View style={styles.wrap}>
       <View style={[styles.map, { width, height: m.height }]} accessible accessibilityLabel={area.exact ? "Map of the pickup place" : "Map of the area the car is in"}>
         {m.tiles.map((x) => (
-          <Image key={x.url} source={{ uri: x.url }} style={{ position: "absolute", left: x.left, top: x.top, width: m.tile, height: m.tile }} />
+          <Image key={x.url} source={tileSource(x.url)} style={{ position: "absolute", left: x.left, top: x.top, width: m.tile, height: m.tile }} />
         ))}
         {area.exact ? (
           <View style={[styles.pin, { left: width / 2 - t.px(0.6), top: m.height / 2 - t.px(0.6) }]} />
