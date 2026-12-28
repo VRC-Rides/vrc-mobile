@@ -1,5 +1,5 @@
 import type { Booking } from "@/api/vrc";
-import { localDate } from "@/lib/format";
+import { pickupLabel, returnLabel } from "@/lib/format";
 
 export interface Stage {
   label: string;
@@ -7,9 +7,12 @@ export interface Stage {
 }
 
 const FULL = ["Requested", "Accepted", "Paid", "Pickup", "On trip", "Returned", "Closed"];
+// New bookings give the card first (held), then wait for approval, so the first steps read differently.
+const HELD = ["Card", "Approval", "Pickup", "On trip", "Returned", "Closed"];
 
 /** Where the trip is, from request to return. Instant bookings skip the two request steps. */
 export function tripStages(b: Pick<Booking, "status" | "instant_book">): Stage[] {
+  if (b.status === "held") return HELD.map((label, i) => ({ label, state: i === 0 ? "done" : i === 1 ? "current" : "todo" }));
   const skip = b.instant_book ? 2 : 0;
   const labels = FULL.slice(skip);
   let at: number;
@@ -59,8 +62,8 @@ export type NextKind = "pay" | "answer" | "none";
 /** What the viewer does next, in one sentence, and whether a button belongs with it. */
 export function nextStep(b: Booking, otherFirst: string, now: Date = new Date()): { text: string; kind: NextKind } {
   const owner = b.viewer_role === "owner";
-  const pick = localDate(b.start_at, b.timezone, true);
-  const ret = localDate(b.end_at, b.timezone, true);
+  const pick = pickupLabel(b);
+  const ret = returnLabel(b);
   const who = otherFirst || (owner ? "The renter" : "The owner");
   const whoMid = otherFirst || (owner ? "the renter" : "the owner");
   switch (b.status) {
@@ -68,6 +71,13 @@ export function nextStep(b: Booking, otherFirst: string, now: Date = new Date())
       return owner
         ? { text: `Answer this request. ${who} is waiting.`, kind: "answer" }
         : { text: `Waiting for ${whoMid} to answer. You pay only after they accept.`, kind: "none" };
+    case "held":
+      if (owner) {
+        return b.can_accept
+          ? { text: `Answer this request. ${who} is waiting. Their card is held, not charged.`, kind: "answer" }
+          : { text: `${who}'s card is held. Waiting for their license or insurance to be checked.`, kind: "none" };
+      }
+      return { text: "Your card is held, not charged. It is charged only once everything is approved.", kind: "none" };
     case "awaiting_payment":
     case "created":
       return owner
@@ -101,10 +111,11 @@ export type TripGroup = "action" | "upcoming" | "past";
  * Where a trip sits in the Trips list. Needs action: an owner's request to answer, a renter's payment, a trip
  * whose pickup time has come or that is on the road. Past: finished, canceled, declined or expired.
  */
-export function tripGroup(b: Pick<Booking, "status" | "viewer_role" | "can_pay" | "start_at">, now: Date = new Date()): TripGroup {
+export function tripGroup(b: Pick<Booking, "status" | "viewer_role" | "can_pay" | "start_at" | "can_accept">, now: Date = new Date()): TripGroup {
   if (ENDED.has(b.status)) return "past";
   const owner = b.viewer_role === "owner";
   if (b.status === "requested") return owner ? "action" : "upcoming";
+  if (b.status === "held") return owner && b.can_accept ? "action" : "upcoming";
   if (b.status === "awaiting_payment" || b.status === "created") return !owner && b.can_pay ? "action" : "upcoming";
   if (b.status === "in_progress") return "action";
   if (b.status === "confirmed" && new Date(b.start_at).getTime() <= now.getTime()) return "action";
@@ -112,7 +123,7 @@ export function tripGroup(b: Pick<Booking, "status" | "viewer_role" | "can_pay" 
 }
 
 /** Rows in order for the Trips list: sections with their trips, empty sections left out. */
-export function tripSections<T extends Pick<Booking, "status" | "viewer_role" | "can_pay" | "start_at">>(
+export function tripSections<T extends Pick<Booking, "status" | "viewer_role" | "can_pay" | "start_at" | "can_accept">>(
   list: T[],
   now: Date = new Date(),
 ): { key: TripGroup; title: string; data: T[] }[] {

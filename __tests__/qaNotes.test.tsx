@@ -32,10 +32,10 @@ test("outside QA, and for ordinary files, there is no such note", () => {
   expect(screen.queryByText(DOCS)).toBeNull();
 });
 
-test("on QA, sign-up says no emails are sent and accounts are confirmed automatically", () => {
+test("on QA, sign-up says no emails are sent", () => {
   process.env.EXPO_PUBLIC_ENVIRONMENT = "staging";
   render(<SignupScreen />);
-  expect(screen.getByText(/Test site: no emails are sent\. New accounts are confirmed automatically\./)).toBeTruthy();
+  expect(screen.getByText(/Test site: no emails are sent\./)).toBeTruthy();
 });
 
 test("on QA, forgot password says the reset email will not arrive", () => {

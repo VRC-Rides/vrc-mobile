@@ -35,6 +35,17 @@ const config: ExpoConfig = {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundColor: "#5A1217",
     },
+    intentFilters: [
+      {
+        action: "VIEW",
+        autoVerify: false,
+        data: [
+          { scheme: "https", host: "qa.vrcrides.com", pathPrefix: "/trip/" },
+          { scheme: "https", host: "vrcrides.com", pathPrefix: "/trip/" },
+        ],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
+    ],
     permissions: ["CAMERA", "READ_MEDIA_IMAGES", "POST_NOTIFICATIONS"],
     blockedPermissions: ["RECORD_AUDIO"],
   },

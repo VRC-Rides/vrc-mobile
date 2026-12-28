@@ -208,6 +208,7 @@ export const cars = {
 export type BookingStatus =
   | "requested"
   | "awaiting_payment"
+  | "held"
   | "confirmed"
   | "in_progress"
   | "completed"
@@ -244,6 +245,18 @@ export interface Booking {
   viewer_role: "renter" | "owner" | "admin" | null;
   pickup: { address_line?: string; city?: string; state?: string; postal_code?: string; instructions?: string } | null;
   can_pay: boolean;
+  /** Card held, not charged. What a held booking waits for: "owner", "license", "insurance". */
+  awaiting?: string[];
+  owner_approved_at?: string | null;
+  /** True for the car's owner while a held booking waits for the owner. */
+  can_accept?: boolean;
+  /** "We hold $690.00 now. You are charged only when your booking is approved." */
+  hold_text?: string;
+  /** "Mar 8, 2026, 10:00 AM, Mountain time": the car's own time zone, in plain words. */
+  pickup_text?: string;
+  return_text?: string;
+  timezone_label?: string;
+  is_guest?: boolean;
 }
 export interface CancelPreview {
   refund_percent: string;
@@ -275,19 +288,22 @@ export interface Review {
 export const bookings = {
   list: (p: { as?: "renter" | "owner"; when?: string } = {}) =>
     apiGet<Paged<Booking>>(`/api/bookings/${qs(p)}`),
-  get: (id: number | string) => apiGet<Booking>(`/api/bookings/${id}/`),
-  create: (body: { vehicle: number; start_date: string; end_date: string; message?: string }) =>
+  get: (id: number | string, trip?: string) => apiGet<Booking>(`/api/bookings/${id}/`, { trip }),
+  create: (body: { vehicle: number; start_date: string; end_date: string; message?: string; package?: number }) =>
     apiPost<Booking>("/api/bookings/", body),
   accept: (id: number) => apiPost<Booking>(`/api/bookings/${id}/accept/`),
   decline: (id: number, reason?: string) =>
     apiPost<Booking>(`/api/bookings/${id}/decline/`, { reason }),
-  cancelPreview: (id: number) => apiGet<CancelPreview>(`/api/bookings/${id}/cancel_preview/`),
-  cancel: (id: number, reason: string) =>
-    apiPost<{ ok: boolean; refund_amount: string }>(`/api/bookings/${id}/cancel/`, { reason }),
-  requirements: (id: number) => apiGet<Requirements>(`/api/bookings/${id}/requirements/`),
+  cancelPreview: (id: number, trip?: string) => apiGet<CancelPreview>(`/api/bookings/${id}/cancel_preview/`, { trip }),
+  cancel: (id: number, reason: string, trip?: string) =>
+    apiPost<{ ok: boolean; refund_amount: string }>(`/api/bookings/${id}/cancel/`, { reason }, { trip }),
+  requirements: (id: number, trip?: string) => apiGet<Requirements>(`/api/bookings/${id}/requirements/`, { trip }),
   checks: (id: number) => apiGet<TripCheck[]>(`/api/bookings/${id}/checks/`),
-  uploadInsurance: (id: number, fd: FormData) =>
-    apiRequest<unknown>(`/api/bookings/${id}/insurance/`, { method: "POST", formData: fd }),
+  uploadInsurance: (id: number, fd: FormData, trip?: string) =>
+    apiRequest<unknown>(`/api/bookings/${id}/insurance/`, { method: "POST", formData: fd, trip }),
+  /** QA only: an approved sample insurance proof. */
+  sampleInsurance: (id: number, trip?: string) =>
+    apiPost<unknown>(`/api/bookings/${id}/insurance/`, { sample: true }, { trip }),
   addCheck: (id: number, fd: FormData) =>
     apiRequest<TripCheck>(`/api/bookings/${id}/checks/`, { method: "POST", formData: fd }),
   reviews: (id: number) => apiGet<Review[]>(`/api/bookings/${id}/reviews/`),
@@ -318,21 +334,110 @@ export const damageClaims = {
 };
 
 /* ---------- Payments ---------- */
+export type PaymentStatus = "pending" | "authorized" | "succeeded" | "failed" | "canceled" | "refunded";
 export interface Payment {
   id: number;
   booking: number;
   amount: string;
   currency: string;
-  status: string;
-  provider_data?: { client_secret?: string; publishable_key?: string; status?: string } | null;
+  status: PaymentStatus | string;
+  provider_data?: {
+    client_secret?: string;
+    publishable_key?: string;
+    status?: string;
+    /** QA: no Stripe, the app shows Pay (test) and Decline (test). */
+    test_mode?: boolean;
+  } | null;
 }
 export const payments = {
-  create: (booking: number, idempotencyKey: string) =>
+  create: (booking: number, idempotencyKey: string, trip?: string) =>
     apiPost<Payment>(
       "/api/payments/",
       { booking_id: booking },
-      { headers: { "Idempotency-Key": idempotencyKey } },
+      { headers: { "Idempotency-Key": idempotencyKey }, trip },
     ),
+  /** Syncs with Stripe; use it after the card step. */
+  status: (id: number, trip?: string) => apiGet<Payment>(`/api/payments/${id}/status/`, { trip }),
+  /** QA only. */
+  testPay: (id: number, outcome: "success" | "decline", trip?: string) =>
+    apiPost<Payment>(`/api/payments/${id}/test_pay/`, { outcome }, { trip }),
+};
+
+/* ---------- Checkout without an account ---------- */
+export interface Checkout {
+  vehicle: {
+    id: number;
+    name: string;
+    image: string | null;
+    city: string;
+    instant_book: boolean;
+    drive_mode: "self_drive" | "chauffeur_only";
+    min_renter_age: number;
+  };
+  start_at: string;
+  end_at: string;
+  pickup_text: string;
+  return_text: string;
+  timezone_label: string;
+  quote: Quote;
+  available: boolean;
+  problems: string[];
+  needs: { license: boolean; insurance: boolean; phone: boolean; name: boolean };
+  have: { license_status: string | null; phone: boolean; name: boolean };
+  hold_text: string;
+  approval_text: string;
+  qa_tools: boolean;
+}
+export const checkout = {
+  get: (p: { vehicle: number | string; start_date: string; end_date: string; package?: number | string }) =>
+    apiGet<Checkout>(`/api/checkout/${qs(p)}`),
+};
+
+/** What a guest booking reply holds. `trip_link` is on QA only. */
+export interface GuestBookingReply {
+  booking: Booking;
+  trip_token: string;
+  trip_link?: string;
+  payment_window_minutes: number;
+}
+export interface GuestTrip {
+  booking: Booking;
+  payment: Payment | null;
+  license_status: string | null;
+  insurance_status: string | null;
+  conversation_id: number | null;
+  can_cancel: boolean;
+  can_add_password: boolean;
+  /** False for the link checkout returned: "Add a password" then emails a link and asks for no password. */
+  link_proven: boolean;
+  email_hint: string;
+  qa_tools?: boolean;
+}
+export type KeepReply =
+  | { status: "email_sent" }
+  | { status: "account_created"; access: string; refresh: string };
+
+export const guest = {
+  book: (fd: FormData, idempotencyKey?: string) =>
+    apiRequest<GuestBookingReply>("/api/guest/bookings/", {
+      method: "POST",
+      formData: fd,
+      noAuth: true,
+      headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+    }),
+  trip: (token: string) => apiGet<GuestTrip>("/api/guest/trip/", { trip: token }),
+  replace: (token: string) => apiPost<{ trip_token: string }>("/api/guest/trip/replace/", {}, { trip: token }),
+  lost: (email: string) => apiPost<unknown>("/api/guest/trip/lost/", { email }, { noAuth: true }),
+  /** An unproven link sends no password: we email a link to finish. */
+  keep: (token: string, password?: string) =>
+    apiPost<KeepReply>("/api/guest/trip/keep/", password ? { password } : {}, { trip: token }),
+  /** Logged in, with the emailed link's token: moves the trip into the account. */
+  claim: (token: string) =>
+    apiPost<{ status: "added"; booking_id: number }>("/api/guest/trip/claim/", {}, { headers: { "X-Trip-Token": token } }),
+  /** QA only. */
+  sampleLicense: (trip?: string) => apiPost<unknown>("/api/licenses/sample/", {}, { trip }),
+  submitLicense: (fd: FormData, trip?: string) =>
+    apiRequest<ReviewRecord>("/api/licenses/", { method: "POST", formData: fd, trip }),
 };
 
 /* ---------- Identity ---------- */
@@ -518,12 +623,12 @@ export interface Message {
 }
 export const inbox = {
   list: () => apiGet<Paged<Conversation>>("/api/conversations/"),
-  get: (id: number | string) => apiGet<Conversation>(`/api/conversations/${id}/`),
-  start: (body: { booking?: number; sale_listing?: number; body?: string }) =>
-    apiPost<Conversation>("/api/conversations/", body),
-  messages: (id: number | string) => apiGet<Message[]>(`/api/conversations/${id}/messages/`),
-  send: (id: number | string, body: string) =>
-    apiPost<Message>(`/api/conversations/${id}/messages/`, { body }),
+  get: (id: number | string, trip?: string) => apiGet<Conversation>(`/api/conversations/${id}/`, { trip }),
+  start: (body: { booking?: number; sale_listing?: number; body?: string }, trip?: string) =>
+    apiPost<Conversation>("/api/conversations/", body, { trip }),
+  messages: (id: number | string, trip?: string) => apiGet<Message[]>(`/api/conversations/${id}/messages/`, { trip }),
+  send: (id: number | string, body: string, trip?: string) =>
+    apiPost<Message>(`/api/conversations/${id}/messages/`, { body }, { trip }),
 };
 
 /** Absolute URL for an image path the API returns (absolute or relative). */

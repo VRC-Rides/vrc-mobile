@@ -13,7 +13,7 @@ import { CancelPanel, ChecksPanel, ReviewPanel } from "@/components/TripActions"
 import { TripStages } from "@/components/TripStages";
 import { Badge, Card, ErrorText, Line, Loading, Notice, Title, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { bookingBadgeLabel, localDate, money, regionName } from "@/lib/format";
+import { bookingBadgeLabel, heldText, localDate, money, pickupLabel, regionName, returnLabel } from "@/lib/format";
 import { nextStep } from "@/lib/tripStages";
 import { makeStyles, palette } from "@/theme/tokens";
 
@@ -46,7 +46,8 @@ export default function BookingScreen(): React.JSX.Element {
 
   const owner = b.viewer_role === "owner";
   const blockers = req?.blockers ?? [];
-  const answering = owner && b.status === "requested";
+  const answering = owner && (b.status === "requested" || (b.status === "held" && !!b.can_accept));
+  const held = heldText(b, owner);
   const otherFirst = (owner ? b.renter_name : thread?.other_party?.first_name ?? carOwner ?? "").split(" ")[0] ?? "";
   const next = nextStep(b, otherFirst);
 
@@ -55,10 +56,16 @@ export default function BookingScreen(): React.JSX.Element {
     if (c) router.push({ pathname: "/messages/[id]", params: { id: String(c.id) } });
   };
   const confirmAccept = (): void =>
-    Alert.alert("Accept this request?", `${b.renter_name} will be asked to pay ${money(b.total_amount, b.currency)}.`, [
+    Alert.alert(
+      "Accept this request?",
+      b.status === "held"
+        ? `${b.renter_name}'s card is held for ${money(b.total_amount, b.currency)}. It is charged once everything is approved.`
+        : `${b.renter_name} will be asked to pay ${money(b.total_amount, b.currency)}.`,
+      [
       { text: "Not yet", style: "cancel" },
       { text: "Accept request", onPress: async () => (await action.run(() => bookings.accept(b.id))) && reload() },
-    ]);
+      ],
+    );
   const confirmDecline = (): void =>
     Alert.alert("Decline this request?", `${b.renter_name} will be told it was declined. This cannot be undone.`, [
       { text: "Keep request", style: "cancel" },
@@ -79,6 +86,12 @@ export default function BookingScreen(): React.JSX.Element {
       <Title>{b.vehicle_name}</Title>
       <Badge status={b.status} label={bookingBadgeLabel(b)} />
       <TripStages b={b} />
+      {held ? (
+        <Card>
+          <Text style={ui.body}>{held}</Text>
+          {b.expires_at ? <Text style={ui.muted}>{owner ? "Please answer by " : "We need an answer by "}{localDate(b.expires_at, b.timezone, true)}</Text> : null}
+        </Card>
+      ) : null}
       {next.text ? (
         <Card>
           <Text style={ui.h3}>Next step</Text>
@@ -105,6 +118,7 @@ export default function BookingScreen(): React.JSX.Element {
       {answering ? (
         <Card>
           <Text style={ui.h3}>Booking request</Text>
+          {b.expires_at ? <Text style={ui.muted}>You must answer by {localDate(b.expires_at, b.timezone, true)}</Text> : null}
           <ErrorText message={action.error} />
           <Button label="Accept" loading={action.busy} onPress={confirmAccept} />
           <TextField label="Reason for declining (optional)" value={declineReason} onChangeText={setDeclineReason} />
@@ -114,8 +128,8 @@ export default function BookingScreen(): React.JSX.Element {
       ) : null}
 
       <Card>
-        <Line label="Pickup" value={localDate(b.start_at, b.timezone, true)} />
-        <Line label="Return" value={localDate(b.end_at, b.timezone, true)} />
+        <Line label="Pickup" value={pickupLabel(b)} />
+        <Line label="Return" value={returnLabel(b)} />
         <Line label="City" value={b.city} />
         {otherFirst ? <Line label={owner ? "Renter" : "Owner"} value={otherFirst} /> : null}
         {b.expires_at && ["requested", "awaiting_payment"].includes(b.status) ? (

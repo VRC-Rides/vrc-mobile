@@ -168,7 +168,7 @@ export default function VehicleScreen(): React.JSX.Element {
             {car.drive_mode === "chauffeur_only" ? "Comes with the owner's driver." : "Self-drive."} Renters must be {car.min_renter_age} or older.
           </Text>
           <Text style={styles.rule}>
-            {car.instant_book ? "Instant booking." : "The owner reviews requests within 24 hours. You pay only after they accept."}
+            {car.instant_book ? "Instant booking." : "The owner reviews requests within 24 hours. Your card is held, not charged, until they approve."}
           </Text>
           <Text style={styles.rule}>Pickup and return times are in the car&apos;s local time ({zoneName(car.timezone)}).</Text>
         </View>

@@ -61,3 +61,7 @@ export const pushDevices = {
     apiPost<{ token: string; platform: string }>("/api/push/devices/", { token, platform }),
   remove: (token: string) => apiPost<void>("/api/push/devices/remove/", { token }),
 };
+
+/** Phone and country are asked only when a booking or listing needs them. */
+export const updateProfile = (body: { phone_number?: string; country?: "US" | "CA"; first_name?: string; last_name?: string }) =>
+  apiPatch<unknown>("/api/users/me/", body);

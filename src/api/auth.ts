@@ -21,7 +21,8 @@ export async function login(email: string, password: string): Promise<UserMe> {
 export interface RegisterPayload {
   email: string;
   password: string;
-  country: Country;
+  /** Optional: the server uses US. Asked later, when a booking or listing needs it. */
+  country?: Country;
   first_name: string;
   last_name: string;
   phone_number?: string;

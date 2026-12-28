@@ -2,19 +2,19 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Text } from "react-native";
 
-import { bookings, cars, errorMessage, type Quote, type Vehicle } from "@/api/vrc";
+import { cars, errorMessage, type Quote, type Vehicle } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
 import { BottomBar } from "@/components/Chrome";
 import { DateRangeFields } from "@/components/DateRangeFields";
 import { ErrorState } from "@/components/ErrorState";
 import { Field } from "@/components/Field";
+import { GuestChoice } from "@/components/GuestChoice";
 import { PriceLines } from "@/components/PriceLines";
 import { Screen } from "@/components/Screen";
-import { TextField } from "@/components/TextField";
 import { ErrorText, Loading, Notice, Title, useUi } from "@/components/UI";
 import { useForm } from "@/hooks/useForm";
-import { useAction, useLoad } from "@/hooks/useLoad";
-import { POLICY_TEXT, addDays, isoDay, money, zoneName } from "@/lib/format";
+import { useLoad } from "@/hooks/useLoad";
+import { POLICY_TEXT, addDays, dayLabel, isoDay, money, zoneName } from "@/lib/format";
 import { makeStyles, palette } from "@/theme/tokens";
 
 const useStyles = makeStyles((t) => ({
@@ -22,24 +22,23 @@ const useStyles = makeStyles((t) => ({
   barSub: { ...t.typography.small, color: palette.textMuted },
 }));
 
-/** The dates and full price step. Logging in is asked only when the renter sends the booking. */
+/** The dates and full price step. No account is needed: a logged-out renter chooses guest, log in or sign up. */
 export default function BookingDatesScreen(): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const router = useRouter();
   const { user } = useAuth();
-  const params = useLocalSearchParams<{ vehicle: string; start?: string; end?: string }>();
+  const params = useLocalSearchParams<{ vehicle: string; start?: string; end?: string; package?: string }>();
   const { data: car, loading, error, reload } = useLoad<Vehicle>(() => cars.get(params.vehicle), [params.vehicle]);
 
   const today = isoDay(new Date());
   const [start, setStart] = useState(params.start || addDays(today, 7));
   const [end, setEnd] = useState(params.end || addDays(today, 9));
-  const [message, setMessage] = useState("");
   // The quote is kept with the dates it was made for, so a quote for other dates is never shown.
   const [fetched, setFetched] = useState<{ key: string; quote: Quote } | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const form = useForm({ start_date: "dates", end_date: "dates" });
-  const action = useAction(form);
+  const [choosing, setChoosing] = useState(false);
   const datesKey = `${start}|${end}`;
   const quote = fetched && fetched.key === datesKey ? fetched.quote : null;
 
@@ -63,7 +62,11 @@ export default function BookingDatesScreen(): React.JSX.Element {
     };
   }, [car, start, end, datesKey]);
 
-  async function book(): Promise<void> {
+  const checkoutPath = car
+    ? `/booking/checkout?vehicle=${car.id}&start=${start}&end=${end}${params.package ? `&package=${params.package}` : ""}`
+    : "";
+
+  function book(): void {
     if (!car) return;
     if (!quote) {
       form.check({
@@ -75,21 +78,10 @@ export default function BookingDatesScreen(): React.JSX.Element {
       return;
     }
     if (!user) {
-      router.push({
-        pathname: "/(auth)/login",
-        params: { next: `/booking/new?vehicle=${car.id}&start=${start}&end=${end}` },
-      });
+      setChoosing(true);
       return;
     }
-    const booking = await action.run(() =>
-      bookings.create({ vehicle: car.id, start_date: start, end_date: end, message: message.trim() || undefined }),
-    );
-    if (!booking) return;
-    if (booking.can_pay) {
-      router.replace({ pathname: "/booking/payment", params: { bookingId: String(booking.id) } });
-    } else {
-      router.replace({ pathname: "/booking/[id]", params: { id: String(booking.id) } });
-    }
+    router.push(checkoutPath as never);
   }
 
   const updating = !quote && !quoteError && !!car && end > start;
@@ -98,6 +90,19 @@ export default function BookingDatesScreen(): React.JSX.Element {
   if (error || !car) return <ErrorState message={error ?? "Car not found."} onRetry={reload} />;
 
   const title = `${car.year} ${car.make} ${car.model}`.trim() || car.name;
+  if (choosing && quote) {
+    return (
+      <Screen scroll>
+        <GuestChoice
+          title={title}
+          dates={`${dayLabel(start)} to ${dayLabel(end)}`}
+          total={money(quote.total, quote.currency)}
+          checkoutPath={checkoutPath}
+          onBack={() => setChoosing(false)}
+        />
+      </Screen>
+    );
+  }
   return (
     <Screen
       scroll
@@ -117,7 +122,6 @@ export default function BookingDatesScreen(): React.JSX.Element {
           }
           label={car.instant_book ? "Book now" : "Request to book"}
           onPress={book}
-          loading={action.busy}
           disabled={updating}
         />
       }
@@ -141,12 +145,9 @@ export default function BookingDatesScreen(): React.JSX.Element {
       {quote ? <PriceLines q={quote} /> : null}
       <ErrorText message={quoteError} />
       {!car.instant_book ? (
-        <>
-          <Notice>The owner reviews requests within 24 hours. You pay only after they accept.</Notice>
-          <TextField form={form} name="message" label="Message to the owner (optional)" value={message} onChangeText={setMessage} multiline />
-        </>
+        <Notice>The owner reviews requests within 24 hours. Your card is held, not charged, until they approve.</Notice>
       ) : null}
-      <ErrorText message={form.formError ?? action.error} />
+      <ErrorText message={form.formError} />
       <Text style={ui.muted}>{POLICY_TEXT[car.cancellation_policy]}</Text>
     </Screen>
   );
