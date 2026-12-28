@@ -24,6 +24,8 @@ jest.mock("@stripe/stripe-react-native", () => ({
 const mockTrip = jest.fn();
 const mockKeep = jest.fn();
 const mockClaim = jest.fn();
+const mockSampleLicense = jest.fn();
+const mockSampleInsurance = jest.fn();
 const mockReplace = jest.fn();
 const mockPreview = jest.fn();
 const mockCancel = jest.fn();
@@ -34,10 +36,12 @@ jest.mock("@/api/vrc", () => ({
     trip: (...a: unknown[]) => mockTrip(...a),
     keep: (...a: unknown[]) => mockKeep(...a),
     claim: (...a: unknown[]) => mockClaim(...a),
+    sampleLicense: (...a: unknown[]) => mockSampleLicense(...a),
     replace: (...a: unknown[]) => mockReplace(...a),
   },
   bookings: {
-    requirements: jest.fn(async () => ({ blockers: [] })),
+    requirements: jest.fn(async () => ({ blockers: ["Add your driver license.", "Add insurance."] })),
+    sampleInsurance: (...a: unknown[]) => mockSampleInsurance(...a),
     cancelPreview: (...a: unknown[]) => mockPreview(...a),
     cancel: (...a: unknown[]) => mockCancel(...a),
   },
@@ -57,7 +61,7 @@ const trip = (over: Record<string, unknown> = {}) => ({
     awaiting: ["owner"], instant_book: false, can_pay: false, refund_amount: "0", cancelled_by: "",
   },
   payment: null, license_status: "approved", insurance_status: null, conversation_id: 4, can_cancel: true,
-  can_add_password: true, email_hint: "r***@example.com", ...over,
+  can_add_password: true, link_proven: true, qa_tools: false, email_hint: "r***@example.com", ...over,
 });
 
 beforeEach(() => {
@@ -140,7 +144,7 @@ describe("Add a password to keep your trips", () => {
   test("email_sent says we emailed a link", async () => {
     mockKeep.mockResolvedValue({ status: "email_sent" });
     await fill();
-    expect(await screen.findByText(/We emailed you a link to finish/)).toBeTruthy();
+    expect(await screen.findByText("We sent an email to finish.")).toBeTruthy();
     expect(mockKeep).toHaveBeenCalledWith("tok123", "longenough1");
   });
 
@@ -152,12 +156,14 @@ describe("Add a password to keep your trips", () => {
     expect(mockRefresh).toHaveBeenCalled();
   });
 
-  test("log_in_to_add asks the person to log in and comes back to this trip", async () => {
-    mockKeep.mockResolvedValue({ status: "log_in_to_add" });
-    await fill();
-    expect(await screen.findByText(/already has an account/)).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Log in" }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: "/(auth)/login", params: { next: "/trip/tok123" } });
+  test("an unproven link shows a button that emails a link, with no password field", async () => {
+    mockTrip.mockResolvedValue(trip({ link_proven: false }));
+    mockKeep.mockResolvedValue({ status: "email_sent" });
+    render(<GuestTripScreen />);
+    fireEvent.press(await screen.findByRole("button", { name: "Add a password" }));
+    expect(screen.queryByLabelText("Password")).toBeNull();
+    expect(await screen.findByText("We sent an email to finish.")).toBeTruthy();
+    expect(mockKeep).toHaveBeenCalledWith("tok123", undefined);
   });
 
   test("a short password is refused before anything is sent", async () => {
@@ -176,6 +182,23 @@ describe("Add a password to keep your trips", () => {
     await waitFor(() => expect(mockClaim).toHaveBeenCalledWith("tok123"));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith({ pathname: "/booking/[id]", params: { id: "9" } }));
   });
+});
+
+test("Use sample documents shows only when qa_tools is true and sends both samples with the trip token", async () => {
+  mockTrip.mockResolvedValue(trip({ license_status: null, insurance_status: null, qa_tools: true }));
+  mockSampleLicense.mockResolvedValue({});
+  mockSampleInsurance.mockResolvedValue({});
+  render(<GuestTripScreen />);
+  fireEvent.press(await screen.findByRole("button", { name: "Use sample documents" }));
+  await waitFor(() => expect(mockSampleLicense).toHaveBeenCalledWith("tok123"));
+  expect(mockSampleInsurance).toHaveBeenCalledWith(9, "tok123");
+});
+
+test("no sample button outside QA", async () => {
+  mockTrip.mockResolvedValue(trip({ license_status: null, qa_tools: false }));
+  render(<GuestTripScreen />);
+  await screen.findByText("1965 Ford Mustang");
+  expect(screen.queryByRole("button", { name: "Use sample documents" })).toBeNull();
 });
 
 describe("guest calls carry the trip token and never the login", () => {

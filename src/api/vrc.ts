@@ -408,12 +408,14 @@ export interface GuestTrip {
   conversation_id: number | null;
   can_cancel: boolean;
   can_add_password: boolean;
+  /** False for the link checkout returned: "Add a password" then emails a link and asks for no password. */
+  link_proven: boolean;
   email_hint: string;
+  qa_tools?: boolean;
 }
 export type KeepReply =
   | { status: "email_sent" }
-  | { status: "account_created"; access: string; refresh: string }
-  | { status: "log_in_to_add" };
+  | { status: "account_created"; access: string; refresh: string };
 
 export const guest = {
   book: (fd: FormData, idempotencyKey?: string) =>
@@ -426,7 +428,9 @@ export const guest = {
   trip: (token: string) => apiGet<GuestTrip>("/api/guest/trip/", { trip: token }),
   replace: (token: string) => apiPost<{ trip_token: string }>("/api/guest/trip/replace/", {}, { trip: token }),
   lost: (email: string) => apiPost<unknown>("/api/guest/trip/lost/", { email }, { noAuth: true }),
-  keep: (token: string, password: string) => apiPost<KeepReply>("/api/guest/trip/keep/", { password }, { trip: token }),
+  /** An unproven link sends no password: we email a link to finish. */
+  keep: (token: string, password?: string) =>
+    apiPost<KeepReply>("/api/guest/trip/keep/", password ? { password } : {}, { trip: token }),
   /** Logged in, with the emailed link's token: moves the trip into the account. */
   claim: (token: string) =>
     apiPost<{ status: "added"; booking_id: number }>("/api/guest/trip/claim/", {}, { headers: { "X-Trip-Token": token } }),

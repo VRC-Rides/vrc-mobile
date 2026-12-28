@@ -132,6 +132,24 @@ export default function GuestTripScreen(): React.JSX.Element {
         </Card>
       ) : null}
 
+      {trip.qa_tools && (askLicense || askInsurance) ? (
+        <Card>
+          <Button
+            label="Use sample documents"
+            variant="secondary"
+            loading={action.busy}
+            onPress={async () => {
+              const ok = await action.run(async () => {
+                if (askLicense) await guest.sampleLicense(token);
+                if (askInsurance) await bookings.sampleInsurance(b.id, token);
+                return true;
+              });
+              if (ok) await reload();
+            }}
+          />
+        </Card>
+      ) : null}
+
       <GuestMessages bookingId={b.id} conversationId={trip.conversation_id} token={token} onStarted={reload} />
 
       {trip.can_cancel ? <CancelPanel b={b} tripToken={token} onDone={reload} /> : null}
@@ -140,6 +158,7 @@ export default function GuestTripScreen(): React.JSX.Element {
         <KeepTrips
           token={token}
           signedIn={!!user}
+          proven={trip.link_proven}
           onAccount={async (bookingId) => {
             await refreshAuth();
             router.replace({ pathname: "/booking/[id]", params: { id: String(bookingId ?? b.id) } });
@@ -246,30 +265,31 @@ function GuestMessages({
 function KeepTrips({
   token,
   signedIn,
+  proven,
   onAccount,
 }: {
   token: string;
   signedIn: boolean;
+  proven: boolean;
   onAccount: (bookingId?: number) => Promise<void>;
 }): React.JSX.Element {
   const ui = useUi();
-  const router = useRouter();
   const [password, setPassword] = useState("");
-  const [result, setResult] = useState<"email_sent" | "log_in_to_add" | null>(null);
+  const [result, setResult] = useState<"email_sent" | null>(null);
   const form = useForm();
   const action = useAction(form);
 
   async function keep(): Promise<void> {
-    if (password.length < 8) {
+    if (proven && password.length < 8) {
       form.check({ password: "Use at least 8 characters." });
       return;
     }
-    const r = await action.run(() => guest.keep(token, password));
+    const r = await action.run(() => guest.keep(token, proven ? password : undefined));
     if (!r) return;
     if (r.status === "account_created") {
       await setTokens(r.access, r.refresh);
       await onAccount();
-    } else setResult(r.status);
+    } else setResult("email_sent");
   }
 
   async function claim(): Promise<void> {
@@ -290,26 +310,23 @@ function KeepTrips({
     <Card>
       <Text style={ui.h3}>Add a password to keep your trips</Text>
       {result === "email_sent" ? (
-        <Notice tone="success">We emailed you a link to finish. Open it to keep your trips.</Notice>
-      ) : result === "log_in_to_add" ? (
-        <>
-          <Notice>This email already has an account. Log in to add this trip to it.</Notice>
-          <Button label="Log in" onPress={() => router.push({ pathname: "/(auth)/login", params: { next: `/trip/${token}` } })} />
-        </>
+        <Notice tone="success">We sent an email to finish.</Notice>
       ) : (
         <>
-          <TextField
-            form={form}
-            name="password"
-            label="Password"
-            placeholder="At least 8 characters"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            textContentType="newPassword"
-          />
+          {proven ? (
+            <TextField
+              form={form}
+              name="password"
+              label="Password"
+              placeholder="At least 8 characters"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              textContentType="newPassword"
+            />
+          ) : null}
           <ErrorText message={form.formError ?? action.error} />
-          <Button label="Keep my trips" variant="secondary" onPress={keep} loading={action.busy} />
+          <Button label={proven ? "Keep my trips" : "Add a password"} variant="secondary" onPress={keep} loading={action.busy} />
         </>
       )}
     </Card>
