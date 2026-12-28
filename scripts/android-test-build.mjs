@@ -1,7 +1,7 @@
 // One command for a local Android test build (not Expo Go).
 //   npm run android:test-build   release APK, JS bundled, points at the local API, debug-signed
 //   npm run android:dev-build    debug dev-client APK for fast work with Metro
-//   npm run android:staging-build  release APK for the private test site (HTTPS only). Needs
+//   npm run android:staging-build  release APK for the private QA test site qa.vrcrides.com (HTTPS only). Needs
 //     EXPO_PUBLIC_STAGING_KEY (the site's access key, from AWS SSM /vrcrides/staging/staging-access-key).
 // Needs JDK 17 and the Android SDK (ANDROID_HOME or ANDROID_SDK_ROOT). Nothing here is for production:
 // plain HTTP is allowed only because VRC_ALLOW_CLEARTEXT=1 is set for these builds.
@@ -22,9 +22,9 @@ if (process.platform === "win32" && root.length > 12) {
   throw new Error(`The project path is too long for the native build (${root.length} characters). Move it to a short folder such as C:\\a.`);
 }
 const android = path.join(root, "android");
-const apiUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? (staging ? "https://api.staging.vrcrides.com" : "http://10.0.2.2:8010");
+const apiUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? (staging ? "https://api.qa.vrcrides.com" : "http://10.0.2.2:8010");
 // Payouts, help and legal pages open the website; 127.0.0.1 would be the emulator itself.
-const webUrl = process.env.EXPO_PUBLIC_WEB_BASE_URL ?? (staging ? "https://staging.vrcrides.com" : "http://10.0.2.2:3010");
+const webUrl = process.env.EXPO_PUBLIC_WEB_BASE_URL ?? (staging ? "https://qa.vrcrides.com" : "http://10.0.2.2:3010");
 const outDir = path.resolve(process.env.VRC_BUILDS_DIR ?? path.join(root, "..", "builds"));
 
 const sdk =
@@ -68,7 +68,7 @@ if (!existsSync(apk)) throw new Error(`APK not found at ${apk}`);
 if (mode === "dev") {
   console.log(`\nDev client APK: ${apk}`);
 } else {
-  const product = staging ? "VRC-Rides-Staging" : "VRC-Rides";
+  const product = staging ? "VRC-Rides-QA" : "VRC-Rides";
   const version = JSON.parse(execSync("npx expo config --json", { cwd: root, env }).toString()).version;
   mkdirSync(outDir, { recursive: true });
   const taken = readdirSync(outDir)
@@ -83,7 +83,7 @@ if (mode === "dev") {
   writeFileSync(
     path.join(outDir, `${base}.txt`),
     [
-      `VRC Rides ${staging ? "test-site" : "test"} build ${base}`,
+      `VRC Rides ${staging ? "QA test-site" : "test"} build ${base}`,
       `Commit: ${sha("git rev-parse --short HEAD")}${sha("git status --porcelain") ? " (with local changes)" : ""}`,
       `Expo SDK: ${sdkVersion}`,
       staging ? `API address: ${apiUrl}` : `API address: ${apiUrl} (the emulator's name for this computer)`,

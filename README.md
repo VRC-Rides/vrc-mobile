@@ -74,7 +74,7 @@ Edit `.env`:
 | `EXPO_PUBLIC_API_BASE_URL` | iOS sim: `http://127.0.0.1:8000`. Android emulator: `http://10.0.2.2:8000`. Physical device: your LAN IP, e.g. `http://192.168.1.20:8000`. |
 | `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_test_...` (test mode) or `pk_live_...` (production). Get from the Stripe dashboard. |
 | `EXPO_PUBLIC_STRIPE_MERCHANT_IDENTIFIER` | Apple Pay merchant id; must also be configured in `app.config.ts`. |
-| `EXPO_PUBLIC_ENVIRONMENT` | `development`, `staging` or `production`. Anything but `production` shows a TEST badge. |
+| `EXPO_PUBLIC_ENVIRONMENT` | `development`, `staging` or `production`. `staging` is the QA test site (qa.vrcrides.com) and shows a QA badge; `development` shows TEST. |
 | `EXPO_PUBLIC_EAS_PROJECT_ID` | EAS project id; needed for push tokens (push is skipped when empty). |
 
 > The same values live in `extra` of `app.config.ts` — env wins when both exist.

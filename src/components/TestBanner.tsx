@@ -11,6 +11,11 @@ export function appEnvironment(): string {
   return extra?.environment ?? "development";
 }
 
+/** "staging" is the QA test site (qa.vrcrides.com): people see "QA". */
+export function bannerLabel(env: string): string {
+  return env === "staging" ? "QA" : `TEST ${env}`;
+}
+
 /** Shown on every non-production build so test data is never mistaken for real. Sits in the status bar, between the clock and the camera. */
 export function TestBanner(): React.JSX.Element | null {
   const styles = useStyles();
@@ -20,7 +25,7 @@ export function TestBanner(): React.JSX.Element | null {
   if (env === "production") return null;
   return (
     <View pointerEvents="none" style={[styles.bar, { top: Math.max(0, (insets.top - t.typography.micro.lineHeight) / 2 - 1) }]} accessibilityRole="alert">
-      <Text style={styles.text} maxFontSizeMultiplier={1.2}>TEST {env}</Text>
+      <Text style={styles.text} maxFontSizeMultiplier={1.2}>{bannerLabel(env)}</Text>
     </View>
   );
 }
