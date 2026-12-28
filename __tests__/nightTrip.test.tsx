@@ -123,7 +123,9 @@ describe("location", () => {
     const q = filterQuery({ ...NO_FILTERS, sort: "nearest" }, "53207");
     expect(q.ordering).toBe("nearest");
     expect(q.sort).toBeUndefined();
-    expect(q.near).toBe("53207");
+    // Sent as from_near: the API gives distances from it without filtering (near would narrow to a radius).
+    expect(q.from_near).toBe("53207");
+    expect(q.near).toBeUndefined();
     expect(q.radius_km).toBeUndefined();
     // A searched place wins and keeps its radius.
     const typed = filterQuery({ ...NO_FILTERS, city: "Boise, ID" }, "53207");

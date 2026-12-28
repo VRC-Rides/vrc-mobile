@@ -67,7 +67,8 @@ export function filterQuery(f: Filters, myPlace = ""): Record<string, string | u
   const distancesOnly = !city && f.mode === "rent" ? myPlace.trim() : "";
   const nearest = f.mode === "rent" && f.sort === "nearest";
   return {
-    near: city || distancesOnly || undefined,
+    near: city || undefined,
+    from_near: distancesOnly || undefined,
     radius_km: city ? f.radius || String(DEFAULT_RADIUS_KM) : undefined,
     q: f.mode === "buy" ? f.q.trim() || undefined : undefined,
     make: f.make || undefined,
