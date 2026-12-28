@@ -1,9 +1,9 @@
 import { appEnvironment } from "@/components/TestBanner";
 import { Notice } from "@/components/UI";
 
-export const QA_NO_EMAIL_SIGNUP = "Test site: no emails are sent.";
+export const QA_NO_EMAIL_SIGNUP = "Test site: emails go to the test mailbox. Accounts are confirmed automatically.";
 export const QA_NO_EMAIL_RESET =
-  "Test site: no emails are sent, so a reset link will not arrive. Contact VRC Rides at vrcrides@gmail.com to reset your password.";
+  "Test site: the reset email goes to the test mailbox (qa.vrcrides.com/mail/). For help, contact VRC Rides at vrcrides@gmail.com.";
 export const QA_NO_REAL_DOCUMENTS = "Test site. Please do not upload real documents.";
 
 /** "staging" builds point at the QA test site (qa.vrcrides.com). */

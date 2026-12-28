@@ -22,6 +22,8 @@ interface CardProps {
   price: string;
   priceUnit?: string;
   where: string;
+  /** "12 miles from you", when the person has a place. */
+  distance?: string;
   facts: string;
   photos: string[];
   /** Larger copies for the full-screen viewer. */
@@ -49,7 +51,7 @@ function Heart({ target, label }: { target: CardProps["target"]; label: string }
 }
 
 /** Photos you can step through, then name, price, place and facts. The photo opens the viewer; the text opens the car. */
-function Card({ title, price, priceUnit, where, facts, photos, full, target, badge, onOpen }: CardProps): React.JSX.Element {
+function Card({ title, price, priceUnit, where, distance, facts, photos, full, target, badge, onOpen }: CardProps): React.JSX.Element {
   const styles = useStyles();
   const [viewer, setViewer] = useState<number | null>(null);
   return (
@@ -70,6 +72,7 @@ function Card({ title, price, priceUnit, where, facts, photos, full, target, bad
           <Text style={styles.meta}>{where}</Text>
           {badge ? <Badge status={badge} /> : null}
         </View>
+        {distance ? <Text style={styles.meta}>{distance}</Text> : null}
         {facts ? <Text style={styles.meta}>{facts}</Text> : null}
       </Pressable>
       <PhotoViewer
@@ -93,14 +96,17 @@ const cap = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) :
 export function CarCard({ car, place, unit, onPress }: { car: Vehicle; onPress: () => void } & Place): React.JSX.Element {
   const width = useTokens().width;
   const title = `${car.year} ${car.make} ${car.model}`.trim() || car.name;
-  const near = distanceText(car.distance_km, car.city, place, unit ?? "mi");
+  // The API's own words win: neighborhood and city, then "12 miles from you". Without them, the older search wording.
+  const near = car.distance_text ? null : distanceText(car.distance_km, car.city, place, unit ?? "mi");
+  const locality = [car.neighborhood, cityRegion(car.city, car.state, car.country)].filter(Boolean).join(", ");
   const seats = seatsLabel(car.seats);
   return (
     <Card
       title={title}
       price={car.daily_rate ? money(car.daily_rate, car.currency) : "On request"}
       priceUnit={car.daily_rate ? "a day" : undefined}
-      where={near ?? cityRegion(car.city, car.state, car.country)}
+      where={near ?? locality}
+      distance={car.distance_text}
       facts={[cap(car.transmission), seats].filter(Boolean).join(", ")}
       photos={sizedPhotos(car.images, width)}
       full={fullPhotos(car.images)}

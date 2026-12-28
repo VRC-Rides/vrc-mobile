@@ -72,5 +72,5 @@ test("choose dates says the pickup and return time", async () => {
   mockInstant = false;
   render(<BookingDatesScreen />);
   await screen.findByRole("button", { name: "Request to book" });
-  expect(screen.getByText(/Pickup and return are at 10:00 AM/)).toBeTruthy();
+  expect(screen.getByText(/Pickup and return between 9:00 AM and 6:00 PM/)).toBeTruthy();
 });

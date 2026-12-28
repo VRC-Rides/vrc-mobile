@@ -134,8 +134,8 @@ describe("trip stages", () => {
 
   test("each status lands on its step", () => {
     expect(current(at("requested"))).toBe("Requested");
-    expect(current(at("awaiting_payment"))).toBe("Accepted");
-    // Deliberate wording change: a confirmed trip is at Pickup (Paid is done), as the badge and the website say.
+    expect(current(at("awaiting_payment"))).toBe("Payment");
+    // Deliberate wording change: a confirmed trip is at Pickup (Payment is done), as the badge and the website say.
     expect(current(at("confirmed"))).toBe("Pickup");
     expect(current(at("confirmed", { start_at: "2000-01-01T00:00:00Z" }))).toBe("Pickup");
     expect(current(at("in_progress"))).toBe("On trip");
@@ -145,7 +145,7 @@ describe("trip stages", () => {
 
   test("an instant booking has no request steps", () => {
     const s = at("confirmed", { instant_book: true });
-    expect(s.map((x) => x.label)).toEqual(["Paid", "Pickup", "On trip", "Returned", "Closed"]);
+    expect(s.map((x) => x.label)).toEqual(["Payment", "Pickup", "On trip", "Returned", "Closed"]);
     expect(current(s)).toBe("Pickup");
     expect(s[0]?.state).toBe("done");
   });
@@ -173,7 +173,8 @@ describe("trip stages", () => {
     await waitFor(() => expect(screen.getByText("See you at 10")).toBeTruthy());
     const t = text();
     expect(t).toContain("Requested (done)");
-    expect(t).toContain("Accepted");
+    expect(t).toContain("Accepted (done)");
+    expect(t).not.toContain("Payment (done)");
     expect(t).toContain("Pay to confirm the trip.");
     expect(t).toContain("Owner|Sam");
     expect(t).toContain("Total|$450");

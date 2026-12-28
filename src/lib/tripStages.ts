@@ -6,14 +6,15 @@ export interface Stage {
   state: "done" | "current" | "todo";
 }
 
-const FULL = ["Requested", "Accepted", "Paid", "Pickup", "On trip", "Returned", "Closed"];
+const FULL = ["Requested", "Accepted", "Payment", "Pickup", "On trip", "Returned", "Closed"];
 // New bookings give the card first (held), then wait for approval, so the first steps read differently.
 const HELD = ["Card", "Approval", "Pickup", "On trip", "Returned", "Closed"];
 
 /** Where the trip is, from request to return. Instant bookings skip the two request steps. */
-export function tripStages(b: Pick<Booking, "status" | "instant_book">): Stage[] {
+export function tripStages(b: Pick<Booking, "status" | "instant_book"> & { approved_by?: Booking["approved_by"] }): Stage[] {
   if (b.status === "held") return HELD.map((label, i) => ({ label, state: i === 0 ? "done" : i === 1 ? "current" : "todo" }));
-  const skip = b.instant_book ? 2 : 0;
+  // An instant booking is not approved by an owner, so it has no Requested and Accepted steps.
+  const skip = b.instant_book || b.approved_by === "instant" ? 2 : 0;
   const labels = FULL.slice(skip);
   let at: number;
   switch (b.status) {
@@ -22,10 +23,11 @@ export function tripStages(b: Pick<Booking, "status" | "instant_book">): Stage[]
       break;
     case "awaiting_payment":
     case "created":
-      at = 1;
+      // Now: Payment. It reads done only once the booking is confirmed.
+      at = 2;
       break;
     case "confirmed":
-      // Paid is done; the next step is Pickup, before and after pickup time (the website says the same).
+      // Payment is done; the next step is Pickup, before and after pickup time (the website says the same).
       at = 3;
       break;
     case "in_progress":
@@ -83,12 +85,12 @@ export function nextStep(b: Booking, otherFirst: string, now: Date = new Date())
       return owner
         ? { text: `Waiting for ${whoMid} to pay. Nothing to do yet.`, kind: "none" }
         : b.can_pay
-          ? { text: "Pay to confirm the trip.", kind: "pay" }
+          ? { text: `${b.approved_by === "owner" ? "The owner approved. " : ""}Pay to confirm the trip.`, kind: "pay" }
           : { text: "Finish the items below, then pay to confirm.", kind: "none" };
     case "confirmed":
       return new Date(b.start_at).getTime() <= now.getTime()
         ? { text: owner ? "Pickup time has come. Check in when you hand over the car." : "Pickup time has come. Check in when you collect the car.", kind: "none" }
-        : { text: `Pickup is ${pick}.${owner ? "" : b.pickup?.address_line ? " The pickup address and notes are below." : " The pickup address is below once it is shared."}`, kind: "none" };
+        : { text: `Pickup is ${pick}.${owner ? "" : b.pickup?.address || b.pickup?.address_line ? " The pickup address and notes are below." : " The pickup address is below once it is shared."}`, kind: "none" };
     case "in_progress":
       return { text: `On trip. Return is ${ret}. Check out when the car is back.`, kind: "none" };
     case "completed":

@@ -18,13 +18,13 @@ const booking = { status: "completed", instant_book: false, viewer_role: "renter
 test("at normal text the trip steps sit four to a row", () => {
   scale(1);
   render(<TripStages b={booking} />);
-  expect(StyleSheet.flatten(screen.getByText(/^Paid/).props.style).width).toBe("25%");
+  expect(StyleSheet.flatten(screen.getByText(/^Payment/).props.style).width).toBe("25%");
 });
 
 test("at double text each trip step has its own line, so no word is split", () => {
   scale(2);
   render(<TripStages b={booking} />);
-  expect(StyleSheet.flatten(screen.getByText(/^Paid/).props.style).width).toBe("100%");
+  expect(StyleSheet.flatten(screen.getByText(/^Payment/).props.style).width).toBe("100%");
 });
 
 test("tabs wrap instead of running off the edge at large text", () => {

@@ -79,6 +79,24 @@ export interface Vehicle {
   for_sale_listing_id: number | null;
   /** Only when searching near a place. */
   distance_km?: number | null;
+  /** "12 miles from you" (miles for US cars, km for Canadian). Only when the request has a place. */
+  distance_text?: string;
+  neighborhood?: string;
+  /** The ZIP or postal area, never the street. `exact` only when the owner chose to show a business address. */
+  area?: AreaCircle | null;
+  public_address?: string | null;
+  pickup_hours?: PickupHours;
+  turnaround_hours?: number;
+}
+export interface AreaCircle {
+  lat: number;
+  lng: number;
+  radius_m: number;
+  exact: boolean;
+}
+export interface PickupHours {
+  start: string;
+  end: string;
 }
 /** `label` is true when ticked; `todo` is the action shown when not done. */
 export interface ChecklistItem {
@@ -120,6 +138,8 @@ export interface Quote {
   instant_book: boolean;
   min_days: number;
   timezone: string;
+  /** "Each started 24 hours counts as one day." */
+  day_rule_text?: string;
 }
 export type SearchParams = Record<string, string | undefined>;
 
@@ -184,7 +204,10 @@ export const cars = {
   reorderImages: (id: number, order: number[]) =>
     apiPost<{ id: number; url: string; position: number }[]>(`/api/vehicles/${id}/images/reorder/`, { order }),
   search: (p: SearchParams) => apiGet<Paged<Vehicle>>(`/api/vehicles/${qs(p)}`),
-  get: (id: number | string) => apiGet<Vehicle>(`/api/vehicles/${id}/`),
+  /** `fromNear` (the person's remembered ZIP or town) adds distance_km and distance_text; sent as `from_near`,
+   * which only measures (the API's `near` is a search filter). */
+  get: (id: number | string, fromNear?: string) =>
+    apiGet<Vehicle>(`/api/vehicles/${id}/${qs({ from_near: fromNear })}`),
   mine: () => apiGet<OwnerVehicle[]>("/api/vehicles/mine/"),
   mineOne: (id: number | string) => apiGet<OwnerVehicle>(`/api/vehicles/${id}/`),
   create: (body: CarPayload) => apiPost<OwnerVehicle>("/api/vehicles/", body),
@@ -200,9 +223,28 @@ export const cars = {
     apiPost(`/api/vehicles/${id}/blocked_dates/`, body),
   removeBlockedDate: (id: number, blockId: number) =>
     apiPost(`/api/vehicles/${id}/blocked_dates/${blockId}/remove/`),
-  quote: (p: { vehicle: number | string; start_date: string; end_date: string }) =>
-    apiGet<Quote>(`/api/bookings/quote/${qs(p)}`),
+  quote: (p: DateTimes & { vehicle: number | string }) => apiGet<Quote>(`/api/bookings/quote/${qs(p)}`),
+  availability: (id: number | string, from: string, to: string) =>
+    apiGet<Availability>(`/api/vehicles/${id}/availability/${qs({ from, to })}`),
 };
+
+/** Local pickup and return, in the car's own time zone. Times are "HH:MM", 24-hour. */
+export type DateTimes = {
+  start_date: string;
+  end_date: string;
+  start_time?: string;
+  end_time?: string;
+};
+export interface Availability {
+  timezone: string;
+  timezone_label: string;
+  pickup_hours: PickupHours;
+  turnaround_hours: number;
+  /** Includes the gap kept before and after each trip, and owner blocks. ISO times with offset. */
+  busy: { start: string; end: string }[];
+  /** A day not listed is free. `taken`: no pickup or return that day. `partial`: some hours free. */
+  days: Record<string, "taken" | "partial">;
+}
 
 /* ---------- Bookings ---------- */
 export type BookingStatus =
@@ -216,6 +258,18 @@ export type BookingStatus =
   | "expired"
   | "declined"
   | "created";
+export interface Pickup {
+  address?: string;
+  map_url?: string;
+  notes?: string;
+  owner_name?: string;
+  owner_phone?: string;
+  address_line?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+  instructions?: string;
+}
 export interface Booking {
   id: number;
   vehicle: number;
@@ -243,7 +297,14 @@ export interface Booking {
   refund_amount: string;
   renter_message: string;
   viewer_role: "renter" | "owner" | "admin" | null;
-  pickup: { address_line?: string; city?: string; state?: string; postal_code?: string; instructions?: string } | null;
+  /** Only while confirmed or in progress (and to the owner). The newer API sends address, map_url, notes and the owner's contact; the older one address_line and instructions. */
+  pickup: Pickup | null;
+  /** "owner" when an owner accepted, "instant" for instant-book cars, null before. */
+  approved_by?: "owner" | "instant" | null;
+  deposit_state?: "none" | "will_hold" | "held" | "released" | "captured" | "failed";
+  deposit_text?: string;
+  start_time_text?: string;
+  end_time_text?: string;
   can_pay: boolean;
   /** Card held, not charged. What a held booking waits for: "owner", "license", "insurance". */
   awaiting?: string[];
@@ -289,7 +350,7 @@ export const bookings = {
   list: (p: { as?: "renter" | "owner"; when?: string } = {}) =>
     apiGet<Paged<Booking>>(`/api/bookings/${qs(p)}`),
   get: (id: number | string, trip?: string) => apiGet<Booking>(`/api/bookings/${id}/`, { trip }),
-  create: (body: { vehicle: number; start_date: string; end_date: string; message?: string; package?: number }) =>
+  create: (body: DateTimes & { vehicle: number; message?: string; package?: number }) =>
     apiPost<Booking>("/api/bookings/", body),
   accept: (id: number) => apiPost<Booking>(`/api/bookings/${id}/accept/`),
   decline: (id: number, reason?: string) =>
@@ -387,10 +448,20 @@ export interface Checkout {
   hold_text: string;
   approval_text: string;
   qa_tools: boolean;
+  /** When the chosen time is taken: the closest free windows (same length) and other cars free then. */
+  nearest?: FreeWindow[];
+  alternatives?: Vehicle[];
+}
+export interface FreeWindow {
+  start_date: string;
+  start_time: string;
+  end_date: string;
+  end_time: string;
+  text: string;
+  when: "before" | "after";
 }
 export const checkout = {
-  get: (p: { vehicle: number | string; start_date: string; end_date: string; package?: number | string }) =>
-    apiGet<Checkout>(`/api/checkout/${qs(p)}`),
+  get: (p: DateTimes & { vehicle: number | string; package?: number | string }) => apiGet<Checkout>(`/api/checkout/${qs(p)}`),
 };
 
 /** What a guest booking reply holds. `trip_link` is on QA only. */

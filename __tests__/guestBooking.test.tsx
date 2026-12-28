@@ -1,10 +1,16 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import BookingDatesScreen from "../app/booking/new";
-import CheckoutScreen from "../app/booking/checkout";
+import CheckoutScreen, { forgetKept } from "../app/booking/checkout";
 import SignupScreen from "../app/(auth)/signup";
 import { localDate } from "@/lib/format";
 import { resetRouter, router, setRoute } from "../test-utils/routerMock";
+
+// A tall window with normal text: every group of questions fits one page, so each step is one group.
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
+  __esModule: true,
+  default: () => ({ width: 411, height: 2000, scale: 2.6, fontScale: 1 }),
+}));
 
 let mockUser: Record<string, unknown> | null = null;
 const mockRegister = jest.fn();
@@ -55,6 +61,7 @@ const checkoutReply = (needs: Record<string, boolean>, extra: Record<string, unk
 
 beforeEach(() => {
   resetRouter();
+  forgetKept();
   mockUser = null;
   mockRegister.mockReset();
   mockCheckout.mockReset();
@@ -99,8 +106,8 @@ describe("choosing dates needs no account", () => {
     expect(await screen.findByText("How would you like to book?")).toBeTruthy();
     expect(screen.getByText("1965 Ford Mustang")).toBeTruthy();
     expect(screen.getByText("$690")).toBeTruthy();
-    expect(screen.getByText(/Mar 10, 2031 to Mar 12, 2031/)).toBeTruthy();
-    const path = "/booking/checkout?vehicle=7&start=2031-03-10&end=2031-03-12&package=3";
+    expect(screen.getByText(/Mar 10, 2031, 9:00 AM to Mar 12, 2031, 9:00 AM/)).toBeTruthy();
+    const path = "/booking/checkout?vehicle=7&start=2031-03-10&end=2031-03-12&startTime=09:00&endTime=09:00&package=3";
 
     fireEvent.press(screen.getByRole("button", { name: "Continue as guest" }));
     expect(router.push).toHaveBeenLastCalledWith(path);
@@ -115,10 +122,17 @@ describe("choosing dates needs no account", () => {
     render(<BookingDatesScreen />);
     await waitFor(() => expect(screen.getAllByText("$690").length).toBeGreaterThan(0));
     fireEvent.press(screen.getByRole("button", { name: "Book now" }));
-    expect(router.push).toHaveBeenCalledWith("/booking/checkout?vehicle=7&start=2031-03-10&end=2031-03-12&package=3");
+    expect(router.push).toHaveBeenCalledWith("/booking/checkout?vehicle=7&start=2031-03-10&end=2031-03-12&startTime=09:00&endTime=09:00&package=3");
     expect(screen.queryByText("How would you like to book?")).toBeNull();
   });
 });
+
+const fillDetails = (): void => {
+  fireEvent.changeText(screen.getByLabelText("First name"), "Riley");
+  fireEvent.changeText(screen.getByLabelText("Last name"), "Stone");
+  fireEvent.changeText(screen.getByLabelText("Email"), "r@example.com");
+  fireEvent.changeText(screen.getByLabelText("Mobile phone"), "2085550100");
+};
 
 describe("guest checkout", () => {
   beforeEach(() => setRoute("/booking/checkout", { vehicle: "7", start: "2031-03-10", end: "2031-03-12" }));
@@ -127,13 +141,20 @@ describe("guest checkout", () => {
     mockCheckout.mockResolvedValue(checkoutReply({}));
     render(<CheckoutScreen />);
     await screen.findByLabelText("First name");
+    expect(screen.getByText("Step 1 of 3")).toBeTruthy();
     expect(screen.getByLabelText("Email")).toBeTruthy();
     expect(screen.getByLabelText("Mobile phone")).toBeTruthy();
-    expect(screen.getByLabelText("I accept the Terms and Privacy Policy")).toBeTruthy();
     expect(screen.queryByLabelText("License number")).toBeNull();
     expect(screen.queryByLabelText("Insurer")).toBeNull();
     expect(screen.queryByRole("button", { name: "Use sample documents" })).toBeNull();
-    expect(screen.getByText("Mar 10, 2031, 10:00 AM, Mountain time")).toBeTruthy();
+    // The car, the dates and the total stay on every step.
+    expect(screen.getByText(/Mar 10, 2031, 10:00 AM, Mountain time/)).toBeTruthy();
+    expect(screen.getByText("$690")).toBeTruthy();
+    fillDetails();
+    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByLabelText("I accept the Terms and Privacy Policy")).toBeTruthy();
+    expect(screen.getByText("Step 2 of 3")).toBeTruthy();
+    expect(screen.getByText("$690")).toBeTruthy();
     // The hold text sits right above the button that goes on to the card.
     expect(screen.getByText(/We hold \$690\.00 now/)).toBeTruthy();
   });
@@ -141,23 +162,29 @@ describe("guest checkout", () => {
   test("self-drive adds license fields and date of birth; insurance only when the owner's policy does not cover", async () => {
     mockCheckout.mockResolvedValue(checkoutReply({ license: true, insurance: true }));
     render(<CheckoutScreen />);
+    await screen.findByLabelText("First name");
+    expect(screen.getByText("Step 1 of 5")).toBeTruthy();
+    fillDetails();
+    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     await screen.findByLabelText("License number");
     expect(screen.getByText("Date of birth")).toBeTruthy();
-    expect(screen.getByLabelText("Insurer")).toBeTruthy();
-    expect(screen.getByLabelText("Policy number")).toBeTruthy();
+    expect(screen.getByText(/Needed to drive this car \(age 25 or older\)/)).toBeTruthy();
+    // Insurance is its own step, and only because the owner's policy does not cover.
+    expect(screen.queryByLabelText("Insurer")).toBeNull();
+    expect(screen.queryByText("Policy number")).toBeNull();
   });
 
   test("the sample documents button shows only on QA and replaces the license and insurance fields", async () => {
     mockCheckout.mockResolvedValue(checkoutReply({ license: true, insurance: true }, { qa_tools: true }));
     render(<CheckoutScreen />);
+    await screen.findByLabelText("First name");
+    fillDetails();
+    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     fireEvent.press(await screen.findByRole("button", { name: "Use sample documents" }));
+    // The sample replaces the license and insurance steps and goes straight to the message and Terms.
     expect(screen.queryByLabelText("License number")).toBeNull();
     expect(screen.queryByLabelText("Insurer")).toBeNull();
-    fireEvent.changeText(screen.getByLabelText("First name"), "Riley");
-    fireEvent.changeText(screen.getByLabelText("Last name"), "Stone");
-    fireEvent.changeText(screen.getByLabelText("Email"), "r@example.com");
-    fireEvent.changeText(screen.getByLabelText("Mobile phone"), "2085550100");
-    fireEvent(screen.getByLabelText("I accept the Terms and Privacy Policy"), "valueChange", true);
+    fireEvent(await screen.findByLabelText("I accept the Terms and Privacy Policy"), "valueChange", true);
     mockGuestBook.mockResolvedValue({
       booking: { id: 9, status: "awaiting_payment", can_pay: true, expires_at: new Date(Date.now() + 1200000).toISOString(), hold_text: "We hold $690.00 now." },
       trip_token: "tok123", trip_link: "/trip/tok123", payment_window_minutes: 20,
@@ -172,7 +199,7 @@ describe("guest checkout", () => {
     });
     expect(got).not.toHaveProperty("license_number");
     // QA shows the private link with the contract's note, then the card step with the hold text.
-    expect(await screen.findByText("QA sends no emails: this is the private link the guest would get by email.")).toBeTruthy();
+    expect(await screen.findByText("Test site: most emails stay in the test mailbox, so here is the private link the guest gets by email.")).toBeTruthy();
     expect(screen.getByText(/\/trip\/tok123/)).toBeTruthy();
     expect(await screen.findByText("Test payment, no real money")).toBeTruthy();
     expect(screen.getByText("We hold $690.00 now.")).toBeTruthy();
@@ -181,10 +208,15 @@ describe("guest checkout", () => {
   test("it names missing fields and does not send until Terms are accepted", async () => {
     mockCheckout.mockResolvedValue(checkoutReply({}));
     render(<CheckoutScreen />);
-    fireEvent.press(await screen.findByRole("button", { name: "Continue to card" }));
-    for (const m of ["Enter your first name.", "Enter your last name.", "Enter your email address.", "Enter your mobile phone number.", "Please accept the Terms and Privacy Policy."]) {
+    fireEvent.press(await screen.findByRole("button", { name: "Continue" }));
+    for (const m of ["Enter your first name.", "Enter your last name.", "Enter your email address.", "Enter your mobile phone number."]) {
       expect(await screen.findByText(m)).toBeTruthy();
     }
+    // Terms are on a later step; filling the details lets us reach it, and it will not send until accepted.
+    fillDetails();
+    fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.press(await screen.findByRole("button", { name: "Continue to card" }));
+    expect(await screen.findByText("Please accept the Terms and Privacy Policy.")).toBeTruthy();
     expect(mockGuestBook).not.toHaveBeenCalled();
   });
 

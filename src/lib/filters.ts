@@ -60,11 +60,15 @@ export function parseFilters(raw: string | undefined, mode?: string): Filters {
 }
 
 /** API query for the current choices. Newest first unless another sort is chosen. */
-export function filterQuery(f: Filters): Record<string, string | undefined> {
+export function filterQuery(f: Filters, myPlace = ""): Record<string, string | undefined> {
   const dated = f.mode === "rent" && f.start && f.end;
   const city = f.city.trim();
+  // With no place searched, the remembered one only adds distances (and the Nearest sort); it never narrows the list.
+  const distancesOnly = !city && f.mode === "rent" ? myPlace.trim() : "";
+  const nearest = f.mode === "rent" && f.sort === "nearest";
   return {
     near: city || undefined,
+    from_near: distancesOnly || undefined,
     radius_km: city ? f.radius || String(DEFAULT_RADIUS_KM) : undefined,
     q: f.mode === "buy" ? f.q.trim() || undefined : undefined,
     make: f.make || undefined,
@@ -77,7 +81,8 @@ export function filterQuery(f: Filters): Record<string, string | undefined> {
     instant_book: f.mode === "rent" && f.instant ? "1" : undefined,
     start_date: dated ? f.start : undefined,
     end_date: dated ? f.end : undefined,
-    sort: f.sort || "newest",
+    sort: nearest ? undefined : f.sort === "nearest" ? "newest" : f.sort || "newest",
+    ordering: nearest ? "nearest" : undefined,
   };
 }
 

@@ -3,7 +3,7 @@ import { Text } from "react-native";
 import { Card, Notice, useUi } from "@/components/UI";
 import { WEB_BASE_URL } from "@/lib/links";
 
-export const QA_TRIP_LINK_NOTE = "QA sends no emails: this is the private link the guest would get by email.";
+export const QA_TRIP_LINK_NOTE = "Test site: most emails stay in the test mailbox, so here is the private link the guest gets by email.";
 
 /** QA only: the private trip link, shown on screen because no email is sent. Keep it private. */
 export function QaTripLink({ link }: { link: string }): React.JSX.Element {

@@ -4,12 +4,15 @@ import { useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
 import { cars, type Vehicle } from "@/api/vrc";
+import { AreaMap } from "@/components/AreaMap";
 import { BottomBar, StackHeader } from "@/components/Chrome";
 import { DetailShell, DetailSkeleton } from "@/components/DetailShell";
 import { ErrorState } from "@/components/ErrorState";
 import { useLoad } from "@/hooks/useLoad";
 import { useSaved } from "@/hooks/useSaved";
-import { POLICY_TEXT, money, reviewsLine, zoneName } from "@/lib/format";
+import { POLICY_TEXT, cityRegion, money, reviewsLine, zoneName } from "@/lib/format";
+import { loadMyPlace } from "@/lib/myPlace";
+import { DAY_RULE, DEFAULT_HOURS, timeLabel } from "@/lib/times";
 import { fullPhotos, sizedPhotos } from "@/lib/photos";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
@@ -64,9 +67,9 @@ function cap(s: string): string {
 export default function VehicleScreen(): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
-  const { id, start, end } = useLocalSearchParams<{ id: string; start?: string; end?: string }>();
+  const { id, start, end, startTime, endTime } = useLocalSearchParams<{ id: string; start?: string; end?: string; startTime?: string; endTime?: string }>();
   const router = useRouter();
-  const { data: car, loading, error, reload } = useLoad<Vehicle>(() => cars.get(id), [id]);
+  const { data: car, loading, error, reload } = useLoad<Vehicle>(async () => cars.get(id, (await loadMyPlace()) || undefined), [id]);
   const fav = useSaved({ vehicle: Number(id) });
   const [rulesOpen, setRulesOpen] = useState(false);
 
@@ -106,20 +109,20 @@ export default function VehicleScreen(): React.JSX.Element {
             </>
           }
           label="Choose dates"
-          onPress={() => router.push({ pathname: "/booking/new", params: { vehicle: String(car.id), ...(start && end ? { start, end } : {}) } })}
+          onPress={() => router.push({ pathname: "/booking/new", params: { vehicle: String(car.id), ...(start && end ? { start, end, ...(startTime && endTime ? { startTime, endTime } : {}) } : {}) } })}
         />
       }
     >
       <Text style={styles.title} accessibilityRole="header">
         {title}
       </Text>
-      <Text style={styles.soft}>
-        {car.city}, {car.state}
-      </Text>
+      <Text style={styles.soft}>{[car.neighborhood, cityRegion(car.city, car.state, car.country)].filter(Boolean).join(", ")}</Text>
+      {car.distance_text ? <Text style={styles.soft}>{car.distance_text}</Text> : null}
       <Text style={styles.price}>
         {car.daily_rate ? money(car.daily_rate, car.currency) : "On request"}
         {car.daily_rate ? <Text style={styles.priceUnit}> a day</Text> : null}
       </Text>
+      {car.daily_rate ? <Text style={styles.soft}>{DAY_RULE}</Text> : null}
 
       <View style={styles.facts}>
         {car.transmission ? <Fact label="Transmission" value={cap(car.transmission)} /> : null}
@@ -128,6 +131,8 @@ export default function VehicleScreen(): React.JSX.Element {
       </View>
 
       {car.description ? <Text style={styles.body}>{car.description}</Text> : null}
+
+      {car.area ? <AreaMap area={car.area} address={car.public_address} /> : null}
 
       {car.owner ? (
         <View style={[styles.item, { marginTop: t.px(1) }]}>
@@ -170,7 +175,9 @@ export default function VehicleScreen(): React.JSX.Element {
           <Text style={styles.rule}>
             {car.instant_book ? "Instant booking." : "The owner reviews requests within 24 hours. Your card is held, not charged, until they approve."}
           </Text>
-          <Text style={styles.rule}>Pickup and return times are in the car&apos;s local time ({zoneName(car.timezone)}).</Text>
+          <Text style={styles.rule}>
+            Pickup and return between {timeLabel((car.pickup_hours ?? DEFAULT_HOURS).start)} and {timeLabel((car.pickup_hours ?? DEFAULT_HOURS).end)}, in the car&apos;s local time ({zoneName(car.timezone)}).
+          </Text>
         </View>
       ) : null}
 

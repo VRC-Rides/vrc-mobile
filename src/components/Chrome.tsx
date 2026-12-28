@@ -5,6 +5,7 @@ import { Image, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/Button";
+import { runStepBack } from "@/lib/stepBack";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 const BADGE_RATIO = 424 / 480;
@@ -63,7 +64,10 @@ export function StackHeader({ title, canGoBack }: { title?: string; canGoBack: b
     <View style={[styles.stackBar, { paddingTop: insets.top }]}>
       {canGoBack ? (
         <Pressable
-          onPress={() => router.back()}
+          onPress={() => {
+            // A screen made of steps takes Back one step at a time before it leaves.
+            if (!runStepBack()) router.back();
+          }}
           style={styles.stackBack}
           accessibilityRole="button"
           accessibilityLabel="Back"

@@ -157,14 +157,16 @@ const SORTS = [
   { value: "-year", label: "Year, newest first" },
   { value: "year", label: "Year, oldest first" },
 ];
-export const sortLabel = (v: string): string => SORTS.find((s) => s.value === (v === "newest" ? "" : v))?.label ?? "Newest";
+const NEAREST = { value: "nearest", label: "Nearest to me" };
+export const sortLabel = (v: string): string => [...SORTS, NEAREST].find((s) => s.value === (v === "newest" ? "" : v))?.label ?? "Newest";
 
-export function SortSheet({ visible, value, onPick, onClose }: { visible: boolean; value: string; onPick: (v: string) => void; onClose: () => void }): React.JSX.Element {
+/** `nearest` adds "Nearest to me"; offer it only when the person has a place. */
+export function SortSheet({ visible, value, onPick, onClose, nearest = false }: { visible: boolean; value: string; onPick: (v: string) => void; onClose: () => void; nearest?: boolean }): React.JSX.Element {
   const styles = useStyles();
   const t = useTokens();
   return (
     <Sheet visible={visible} title="Sort" onClose={onClose}>
-      {SORTS.map((s) => (
+      {(nearest ? [SORTS[0]!, NEAREST, ...SORTS.slice(1)] : SORTS).map((s) => (
         <Pressable
           key={s.value || "newest"}
           onPress={() => onPick(s.value)}

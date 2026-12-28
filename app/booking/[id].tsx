@@ -7,13 +7,14 @@ import { Button } from "@/components/Button";
 import { DamageClaimSection } from "@/components/DamageClaim";
 import { InsuranceProofForm } from "@/components/InsuranceProofForm";
 import { ErrorState } from "@/components/ErrorState";
+import { PickupCard } from "@/components/PickupCard";
 import { PriceLines } from "@/components/PriceLines";
 import { TextField } from "@/components/TextField";
 import { CancelPanel, ChecksPanel, ReviewPanel } from "@/components/TripActions";
 import { TripStages } from "@/components/TripStages";
 import { Badge, Card, ErrorText, Line, Loading, Notice, Title, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { bookingBadgeLabel, heldText, localDate, money, pickupLabel, regionName, returnLabel } from "@/lib/format";
+import { bookingBadgeLabel, heldText, localDate, money, pickupLabel, returnLabel } from "@/lib/format";
 import { nextStep } from "@/lib/tripStages";
 import { makeStyles, palette } from "@/theme/tokens";
 
@@ -139,6 +140,7 @@ export default function BookingScreen(): React.JSX.Element {
           </Text>
         ) : null}
         {b.renter_message ? <Text style={ui.body}>“{b.renter_message}”</Text> : null}
+        {b.deposit_text ? <Text style={ui.muted}>{b.deposit_text}</Text> : null}
       </Card>
 
       <Card>
@@ -178,31 +180,7 @@ export default function BookingScreen(): React.JSX.Element {
         </Card>
       ) : null}
 
-      {b.pickup && (b.pickup.address_line || b.pickup.instructions || ["confirmed", "in_progress"].includes(b.status)) ? (
-        <Card>
-          <Text style={ui.h3}>Pickup</Text>
-          {b.pickup.address_line ? (
-            <Text style={ui.body}>
-              {[
-                b.pickup.address_line,
-                b.pickup.city,
-                [regionName(b.pickup.state), b.pickup.postal_code].filter(Boolean).join(" "),
-              ]
-                .filter(Boolean)
-                .join(", ")}
-            </Text>
-          ) : (
-            <Text style={ui.muted}>
-              {owner
-                ? "You have not added a pickup address to this car. Add it on the car's page."
-                : b.viewer_role === "admin"
-                  ? "This car has no pickup address."
-                  : "The owner has not added the pickup address yet. Message them."}
-            </Text>
-          )}
-          {b.pickup.instructions ? <Text style={ui.muted}>{b.pickup.instructions}</Text> : null}
-        </Card>
-      ) : null}
+      {b.pickup ? <PickupCard pickup={b.pickup} role={b.viewer_role} /> : null}
 
       <ChecksPanel b={b} onDone={reload} />
       <DamageClaimSection b={b} onMessage={messageOther} />
