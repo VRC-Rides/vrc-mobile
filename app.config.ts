@@ -6,7 +6,7 @@ import type { ExpoConfig } from "expo/config";
  */
 const env = process.env;
 const environment = env.EXPO_PUBLIC_ENVIRONMENT ?? "development";
-const suffix = environment === "production" ? "" : environment === "staging" ? " (Staging)" : " (Dev)";
+const suffix = environment === "production" ? "" : environment === "staging" ? " (QA)" : " (Dev)"; // "staging" = the QA test site
 const idSuffix = environment === "production" ? "" : `.${environment}`;
 // Plain HTTP is allowed only in the local test build (npm run android:test-build sets this); never in production.
 const allowCleartext = env.VRC_ALLOW_CLEARTEXT === "1" && environment !== "production";
