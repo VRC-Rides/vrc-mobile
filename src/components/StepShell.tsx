@@ -50,7 +50,7 @@ export function StepSummary({ name, dates, total }: { name: string; dates: strin
 }
 
 /**
- * One step of a booking: progress, the car and total, the questions, and one button that stays above the keyboard.
+ * One step of a booking: progress, the car and total (they scroll away when the keyboard leaves little room), the questions, and one button that stays above the keyboard.
  * The questions do not scroll while they fit; if one cannot fit (very large text, a sideways phone with the keyboard
  * open) they scroll and the button stays where it is.
  */
@@ -92,7 +92,6 @@ export function StepShell({
             </View>
           </>
         ) : null}
-        {summary}
       </View>
       <ScrollContext.Provider value={target}>
         <ScrollView
@@ -105,6 +104,7 @@ export function StepShell({
           onContentSizeChange={(_w, h) => setContent(h)}
         >
           <View ref={contentRef} collapsable={false} style={{ gap: styles.content.gap as number }}>
+            {summary}
             {title ? <Text style={ui.h3}>{title}</Text> : null}
             {children}
           </View>

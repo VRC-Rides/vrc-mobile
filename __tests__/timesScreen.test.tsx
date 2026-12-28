@@ -74,7 +74,7 @@ describe("times on the dates screen", () => {
     // The default pickup (10:00) falls inside the busy stretch, so the screen asks for options at once.
     expect(await screen.findByText("This car is taken at that time.")).toBeTruthy();
     expect(mockCheckout).toHaveBeenCalledWith(expect.objectContaining({ vehicle: 7, start_date: "2031-03-10", start_time: "10:00" }));
-    fireEvent.press(screen.getByRole("button", { name: /Mar 8 to Mar 10/ }));
+    fireEvent.press(screen.getByRole("button", { name: /Mar 8, 2031, 10:00 AM to Mar 10, 2031, 10:00 AM/ }));
     await waitFor(() => expect(mockQuote).toHaveBeenLastCalledWith(expect.objectContaining({ start_date: "2031-03-08", end_date: "2031-03-10" })));
     expect(screen.queryByText("This car is taken at that time.")).toBeNull();
   });

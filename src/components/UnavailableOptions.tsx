@@ -3,10 +3,15 @@ import { Image, Pressable, Text, View } from "react-native";
 import type { FreeWindow, Vehicle } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { Notice, useUi } from "@/components/UI";
-import { money } from "@/lib/format";
+import { dayLabel, money } from "@/lib/format";
 import { sizedPhotos } from "@/lib/photos";
 import { timeLabel } from "@/lib/times";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
+
+/** "Jan 1, 2027, 9:00 AM to Jan 3, 2027, 9:00 AM": the same way every other date in the app is written. */
+export function windowLabel(w: FreeWindow): string {
+  return `${dayLabel(w.start_date)}, ${timeLabel(w.start_time)} to ${dayLabel(w.end_date)}, ${timeLabel(w.end_time)}`;
+}
 
 /** When the chosen time is taken: the closest free dates for this car, and other cars free at exactly those times. One tap each. */
 export function UnavailableOptions({
@@ -35,7 +40,7 @@ export function UnavailableOptions({
             <Button
               key={`${w.start_date}${w.start_time}`}
               variant="secondary"
-              label={`${w.text}, ${timeLabel(w.start_time)} to ${timeLabel(w.end_time)}`}
+              label={windowLabel(w)}
               onPress={() => onWindow(w)}
             />
           ))}

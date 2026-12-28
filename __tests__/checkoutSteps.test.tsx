@@ -213,7 +213,7 @@ test("a taken time says so on the checkout and offers the closest dates and othe
   const { router } = require("../test-utils/routerMock");
   render(<CheckoutScreen />);
   expect(await screen.findByText("This car is taken at that time.")).toBeTruthy();
-  fireEvent.press(screen.getByRole("button", { name: /Mar 8 to Mar 10/ }));
+  fireEvent.press(screen.getByRole("button", { name: /Mar 8, 2031, 9:00 AM to Mar 10, 2031, 9:00 AM/ }));
   expect(router.replace).toHaveBeenCalledWith({
     pathname: "/booking/checkout",
     params: expect.objectContaining({ start: "2031-03-08", end: "2031-03-10", startTime: "09:00", endTime: "09:00" }),
