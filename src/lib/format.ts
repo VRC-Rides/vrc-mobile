@@ -209,3 +209,31 @@ export function pickupLabel(b: Timed): string {
 export function returnLabel(b: Timed): string {
   return b.return_text || localDate(b.end_at, b.timezone, true);
 }
+
+/** A document check in plain words. The API says "approved" or "verified" for the same thing. */
+export function documentStatusWord(s: string | null | undefined): string {
+  switch ((s ?? "").toLowerCase()) {
+    case "approved":
+    case "verified":
+      return "Approved";
+    case "pending":
+    case "submitted":
+      return "Being checked";
+    case "rejected":
+      return "Not approved, please send it again";
+    default:
+      return s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ") : "";
+  }
+}
+
+/** The pickup place as one line. The newer API sends `address`; the older one the parts. */
+export function pickupAddress(p: {
+  address?: string;
+  address_line?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+}): string {
+  if (p.address) return p.address;
+  return [p.address_line, p.city, [regionName(p.state), p.postal_code].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+}

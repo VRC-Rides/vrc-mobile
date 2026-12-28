@@ -14,16 +14,18 @@ interface Props {
   carId?: number;
   startLabel?: string;
   endLabel?: string;
+  /** Days with no pickup or return possible, from the car's availability. When given, they replace the older booked-days list. */
+  busyDays?: BusyRange[];
 }
 
 /** Two bordered fields side by side, Pickup and Return; both open the same calendar sheet. */
-export function DateRangeFields({ start, end, onChange, carId, startLabel = "Pickup date", endLabel = "Return date" }: Props): React.JSX.Element {
+export function DateRangeFields({ start, end, onChange, carId, startLabel = "Pickup date", endLabel = "Return date", busyDays }: Props): React.JSX.Element {
   const styles = useStyles();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<BusyRange[]>([]);
 
   useEffect(() => {
-    if (carId == null) return;
+    if (carId == null || busyDays) return;
     let alive = true;
     Promise.resolve()
       .then(() => cars.calendar(carId))
@@ -32,7 +34,7 @@ export function DateRangeFields({ start, end, onChange, carId, startLabel = "Pic
     return () => {
       alive = false;
     };
-  }, [carId]);
+  }, [carId, busyDays]);
 
   const field = (label: string, value: string): React.JSX.Element => (
     <View style={styles.cell}>
@@ -60,7 +62,7 @@ export function DateRangeFields({ start, end, onChange, carId, startLabel = "Pic
         visible={open}
         start={start}
         end={end}
-        busy={busy}
+        busy={busyDays ?? busy}
         onClose={() => setOpen(false)}
         onDone={(s, e) => {
           setOpen(false);

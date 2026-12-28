@@ -67,7 +67,97 @@ export function licenseForm(d: LicenseDraft, extra: Record<string, string> = {})
   return buildForm({ ...fields, ...extra }, files);
 }
 
-/** The license fields a self-drive booking needs: number, place, dates, and both photos. */
+/** The license questions in the order they are asked, with the kind of control each is. */
+export const LICENSE_QUESTIONS = [
+  { id: "license_number", kind: "text" },
+  { id: "issuing_country", kind: "choice" },
+  { id: "issuing_region", kind: "text" },
+  { id: "expiry_date", kind: "date" },
+  { id: "date_of_birth", kind: "date" },
+  { id: "front_image", kind: "file" },
+  { id: "back_image", kind: "file" },
+] as const;
+export type LicenseQuestion = (typeof LICENSE_QUESTIONS)[number]["id"];
+
+/** One license question. The page that shows it decides which ones sit together. */
+export function LicenseQuestionField({
+  id,
+  form,
+  draft,
+  onChange,
+}: {
+  id: LicenseQuestion;
+  form: FormApi;
+  draft: LicenseDraft;
+  onChange: (p: Partial<LicenseDraft>) => void;
+}): React.JSX.Element {
+  const set = (p: Partial<LicenseDraft>): void => {
+    onChange(p);
+    Object.keys(p).forEach((k) => form.clear(k === "front" || k === "back" ? `${k}_image` : k));
+  };
+  switch (id) {
+    case "license_number":
+      return (
+        <TextField
+          form={form}
+          name="license_number"
+          label="License number"
+          value={draft.license_number}
+          onChangeText={(v) => set({ license_number: v })}
+          autoCapitalize="characters"
+        />
+      );
+    case "issuing_country":
+      return (
+        <Segmented
+          options={[
+            { value: "US", label: "United States" },
+            { value: "CA", label: "Canada" },
+          ]}
+          value={draft.issuing_country}
+          onChange={(v) => set({ issuing_country: v })}
+        />
+      );
+    case "issuing_region":
+      return (
+        <TextField
+          form={form}
+          name="issuing_region"
+          label="State or province (2 letters)"
+          value={draft.issuing_region}
+          onChangeText={(v) => set({ issuing_region: v.toUpperCase() })}
+          maxLength={2}
+          autoCapitalize="characters"
+        />
+      );
+    case "expiry_date":
+      return (
+        <Field form={form} name="expiry_date">
+          <DateField label="Expiry date" value={draft.expiry_date} onChange={(v) => set({ expiry_date: v })} minimumDate={new Date()} />
+        </Field>
+      );
+    case "date_of_birth":
+      return (
+        <Field form={form} name="date_of_birth">
+          <DateField label="Date of birth" value={draft.date_of_birth} onChange={(v) => set({ date_of_birth: v })} maximumDate={new Date()} />
+        </Field>
+      );
+    case "front_image":
+      return (
+        <Field form={form} name="front_image">
+          <FileField personalDocument allowDocument={false} label="Front of license" file={draft.front} onChange={(f) => set({ front: f })} />
+        </Field>
+      );
+    case "back_image":
+      return (
+        <Field form={form} name="back_image">
+          <FileField personalDocument allowDocument={false} label="Back of license" file={draft.back} onChange={(f) => set({ back: f })} />
+        </Field>
+      );
+  }
+}
+
+/** All the license questions on one page (the trip screen, where there is room to scroll). */
 export function LicenseFields({
   form,
   draft,
@@ -77,49 +167,11 @@ export function LicenseFields({
   draft: LicenseDraft;
   onChange: (p: Partial<LicenseDraft>) => void;
 }): React.JSX.Element {
-  const set = (p: Partial<LicenseDraft>): void => {
-    onChange(p);
-    Object.keys(p).forEach((k) => form.clear(k === "front" || k === "back" ? `${k}_image` : k));
-  };
   return (
     <>
-      <TextField
-        form={form}
-        name="license_number"
-        label="License number"
-        value={draft.license_number}
-        onChangeText={(v) => set({ license_number: v })}
-        autoCapitalize="characters"
-      />
-      <Segmented
-        options={[
-          { value: "US", label: "United States" },
-          { value: "CA", label: "Canada" },
-        ]}
-        value={draft.issuing_country}
-        onChange={(v) => set({ issuing_country: v })}
-      />
-      <TextField
-        form={form}
-        name="issuing_region"
-        label="State or province (2 letters)"
-        value={draft.issuing_region}
-        onChangeText={(v) => set({ issuing_region: v.toUpperCase() })}
-        maxLength={2}
-        autoCapitalize="characters"
-      />
-      <Field form={form} name="expiry_date">
-        <DateField label="Expiry date" value={draft.expiry_date} onChange={(v) => set({ expiry_date: v })} minimumDate={new Date()} />
-      </Field>
-      <Field form={form} name="date_of_birth">
-        <DateField label="Date of birth" value={draft.date_of_birth} onChange={(v) => set({ date_of_birth: v })} maximumDate={new Date()} />
-      </Field>
-      <Field form={form} name="front_image">
-        <FileField personalDocument allowDocument={false} label="Front of license" file={draft.front} onChange={(f) => set({ front: f })} />
-      </Field>
-      <Field form={form} name="back_image">
-        <FileField personalDocument allowDocument={false} label="Back of license" file={draft.back} onChange={(f) => set({ back: f })} />
-      </Field>
+      {LICENSE_QUESTIONS.map((q) => (
+        <LicenseQuestionField key={q.id} id={q.id} form={form} draft={draft} onChange={onChange} />
+      ))}
     </>
   );
 }

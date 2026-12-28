@@ -15,6 +15,7 @@ import { SaveSearchButton } from "@/components/SaveSearchButton";
 import { Segmented } from "@/components/UI";
 import { VerifyBanner } from "@/components/VerifyBanner";
 import { useLoad } from "@/hooks/useLoad";
+import { loadMyPlace, useMyPlace } from "@/lib/myPlace";
 import { activeTags, filterCount, filterQuery, filterSummary, parseFilters, type Filters } from "@/lib/filters";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
@@ -101,6 +102,14 @@ export default function ExploreScreen(): React.JSX.Element {
   const params = useLocalSearchParams<{ mode?: string; f?: string }>();
   const [filters, setFilters] = useState<Filters>(() => parseFilters(params.f, params.mode));
   const [sheet, setSheet] = useState<"filters" | "sort" | null>(null);
+  // The place the person searched is remembered, so cars show "12 miles from you" and Nearest can sort.
+  const mine = useMyPlace();
+  const placeKey = JSON.stringify(filters);
+  useEffect(() => {
+    const typed = filters.mode === "rent" ? filters.city.trim() : "";
+    if (typed && typed !== mine.place) mine.set(typed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters.city, filters.mode]);
 
   useEffect(() => {
     setFilters(parseFilters(params.f, params.mode));
@@ -111,24 +120,25 @@ export default function ExploreScreen(): React.JSX.Element {
   const [moreFailed, setMoreFailed] = useState(false);
 
   const { data, loading, error, reload } = useLoad<Result>(async () => {
-    const q = { ...filterQuery(filters), limit: String(PAGE), offset: "0" };
+    const remembered = await loadMyPlace();
+    const q = { ...filterQuery(filters, remembered), limit: String(PAGE), offset: "0" };
     const [list, summary] = await Promise.all([
       filters.mode === "rent" ? cars.search(q) : market.search(q),
-      searchApi.run(filters.mode, filterQuery(filters)).catch(() => null),
+      searchApi.run(filters.mode, filterQuery(filters, remembered)).catch(() => null),
     ]);
     const first = rows(list as Page);
     setExtra({ key: "", items: [] });
-    return { key: JSON.stringify(filters), items: first, total: pageTotal(list as Page, first.length), summary };
-  }, [JSON.stringify(filters)]);
+    return { key: placeKey, items: first, total: pageTotal(list as Page, first.length), summary };
+  }, [placeKey]);
 
   async function showMore(): Promise<void> {
     if (!data || loadingMore) return;
-    const key = JSON.stringify(filters);
+    const key = placeKey;
     const have = extra.key === key ? extra.items : [];
     setLoadingMore(true);
     setMoreFailed(false);
     try {
-      const q = { ...filterQuery(filters), limit: String(PAGE), offset: String(data.items.length + have.length) };
+      const q = { ...filterQuery(filters, await loadMyPlace()), limit: String(PAGE), offset: String(data.items.length + have.length) };
       const next = rows((filters.mode === "rent" ? await cars.search(q) : await market.search(q)) as Page);
       const seen = new Set([...data.items, ...have].map((i) => i.id));
       setExtra({ key, items: [...have, ...next.filter((i) => !seen.has(i.id))] });
@@ -144,7 +154,7 @@ export default function ExploreScreen(): React.JSX.Element {
   const inner = t.width - 2 * t.gutter;
   const cols = Math.max(1, Math.floor((inner + gap) / (t.px(17) + gap)));
   // Results of an earlier search are not shown under new choices.
-  const fresh = data && data.key === JSON.stringify(filters) ? data : null;
+  const fresh = data && data.key === placeKey ? data : null;
   const items = fresh ? [...fresh.items, ...(extra.key === fresh.key ? extra.items : [])] : [];
   const unit = fresh?.summary?.unit ?? "mi";
   const place = fresh?.summary?.place ?? null;
@@ -271,6 +281,7 @@ export default function ExploreScreen(): React.JSX.Element {
       />
       <SortSheet
         visible={sheet === "sort"}
+        nearest={filters.mode === "rent" && !!(filters.city.trim() || mine.place)}
         value={filters.sort === "newest" ? "" : filters.sort}
         onClose={() => setSheet(null)}
         onPick={(sort) => {

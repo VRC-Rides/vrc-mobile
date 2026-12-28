@@ -16,6 +16,7 @@ import { CardStep } from "@/components/CardStep";
 import { ErrorState } from "@/components/ErrorState";
 import { InsuranceProofForm } from "@/components/InsuranceProofForm";
 import { LicenseFields, licenseErrors, licenseForm, useLicenseDraft } from "@/components/LicenseFields";
+import { PickupCard } from "@/components/PickupCard";
 import { PriceLines } from "@/components/PriceLines";
 import { QaTripLink } from "@/components/QaTripLink";
 import { isQaBuild } from "@/components/TestSiteNote";
@@ -25,7 +26,7 @@ import { TripStages } from "@/components/TripStages";
 import { Badge, Card, ErrorText, Line, Loading, Notice, Title, useUi } from "@/components/UI";
 import { useForm } from "@/hooks/useForm";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { heldText, localDate, pickupLabel, returnLabel } from "@/lib/format";
+import { documentStatusWord, heldText, localDate, pickupLabel, returnLabel } from "@/lib/format";
 import { saveTripToken } from "@/lib/tripToken";
 import { nextStep } from "@/lib/tripStages";
 import { makeStyles, palette } from "@/theme/tokens";
@@ -90,7 +91,8 @@ export default function GuestTripScreen(): React.JSX.Element {
           <Text style={ui.body}>{held}</Text>
           {b.expires_at ? <Text style={ui.muted}>We need an answer by {localDate(b.expires_at, b.timezone, true)}</Text> : null}
         </Card>
-      ) : next.text ? (
+      ) : null}
+      {next.text ? (
         <Card>
           <Text style={ui.h3}>Next step</Text>
           <Text style={ui.body}>{next.text}</Text>
@@ -106,7 +108,9 @@ export default function GuestTripScreen(): React.JSX.Element {
         <Line label="Pickup" value={pickupLabel(b)} />
         <Line label="Return" value={returnLabel(b)} />
         <Line label="City" value={b.city} />
+        {b.deposit_text ? <Text style={ui.muted}>{b.deposit_text}</Text> : null}
       </Card>
+      {b.pickup ? <PickupCard pickup={b.pickup} role={b.viewer_role} /> : null}
       <Card>
         <PriceLines
           q={{
@@ -125,8 +129,8 @@ export default function GuestTripScreen(): React.JSX.Element {
       {trip.license_status || trip.insurance_status || askLicense || askInsurance ? (
         <Card>
           <Text style={ui.h3}>Documents</Text>
-          {trip.license_status ? <Line label="Driver's license" value={statusWord(trip.license_status)} /> : null}
-          {trip.insurance_status ? <Line label="Insurance" value={statusWord(trip.insurance_status)} /> : null}
+          {trip.license_status ? <Line label="Driver's license" value={documentStatusWord(trip.license_status)} /> : null}
+          {trip.insurance_status ? <Line label="Insurance" value={documentStatusWord(trip.insurance_status)} /> : null}
           {askLicense ? <LicenseUpload name={b.renter_name} token={token} onDone={reload} /> : null}
           {askInsurance ? <InsuranceProofForm bookingId={b.id} tripToken={token} onDone={reload} /> : null}
         </Card>
@@ -173,10 +177,6 @@ export default function GuestTripScreen(): React.JSX.Element {
       </Card>
     </ScrollView>
   );
-}
-
-function statusWord(s: string): string {
-  return s === "approved" ? "Approved" : s === "pending" ? "Being checked" : s === "rejected" ? "Not approved, please send it again" : s;
 }
 
 function LicenseUpload({ name, token, onDone }: { name: string; token: string; onDone: () => void }): React.JSX.Element {
