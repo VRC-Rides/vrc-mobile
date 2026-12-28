@@ -38,7 +38,7 @@ export function InsuranceProofForm({ bookingId, onDone }: { bookingId: number; o
       <TextField form={form} name="provider_name" label="Insurer" value={provider} onChangeText={setProvider} />
       <TextField form={form} name="policy_number" label="Policy number" value={policy} onChangeText={setPolicy} />
       <Field form={form} name="file">
-        <FileField label="Insurance card or policy" file={file} onChange={(f) => { setFile(f); form.clear("file"); }} />
+        <FileField personalDocument label="Insurance card or policy" file={file} onChange={(f) => { setFile(f); form.clear("file"); }} />
       </Field>
       <ErrorText message={form.formError ?? action.error} />
       <Button label="Send insurance proof" variant="secondary" onPress={submit} loading={action.busy} />

@@ -4,6 +4,7 @@ import { Text, View } from "react-native";
 import { forgotPassword } from "@/api/account";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
+import { QA_NO_EMAIL_RESET, TestSiteNote } from "@/components/TestSiteNote";
 import { TextField } from "@/components/TextField";
 import { Notice } from "@/components/UI";
 import { useForm } from "@/hooks/useForm";
@@ -32,6 +33,7 @@ export default function ForgotPasswordScreen(): React.JSX.Element {
           Enter your email and we will send a link that works once and expires in an hour.
         </Text>
       </View>
+      <TestSiteNote>{QA_NO_EMAIL_RESET}</TestSiteNote>
       {sent ? (
         <Notice tone="success">
           If an account exists for that email, a reset link is on its way. Open it on this phone or on

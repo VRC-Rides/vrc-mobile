@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
+import { QA_NO_REAL_DOCUMENTS, TestSiteNote } from "@/components/TestSiteNote";
 import { pickDocument, pickPhoto, type PickedFile } from "@/lib/upload";
 import { makeStyles, palette } from "@/theme/tokens";
 
@@ -12,10 +13,12 @@ interface FileFieldProps {
   /** Allow choosing a PDF from Files. */
   allowDocument?: boolean;
   helper?: string;
+  /** ID, license, ownership or insurance papers: the QA build asks for no real ones. */
+  personalDocument?: boolean;
 }
 
 /** Take a photo, choose from the library, or (optionally) pick a PDF. */
-export function FileField({ label, file, onChange, allowDocument = true, helper }: FileFieldProps): React.JSX.Element {
+export function FileField({ label, file, onChange, allowDocument = true, helper, personalDocument }: FileFieldProps): React.JSX.Element {
   const styles = useStyles();
   const [error, setError] = useState<string | null>(null);
   const run = async (fn: () => Promise<PickedFile | null>): Promise<void> => {
@@ -45,6 +48,7 @@ export function FileField({ label, file, onChange, allowDocument = true, helper 
         ) : null}
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : helper ? <Text style={styles.helper}>{helper}</Text> : null}
+      {personalDocument ? <TestSiteNote>{QA_NO_REAL_DOCUMENTS}</TestSiteNote> : null}
     </View>
   );
 }
