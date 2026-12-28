@@ -72,6 +72,8 @@ interface RequestOptions {
   noAuth?: boolean;
   /** Form data uploads (multipart). */
   formData?: FormData;
+  /** A guest's private trip link token: sent as "Authorization: Trip <token>" instead of a login. */
+  trip?: string;
 }
 
 /**
@@ -120,7 +122,9 @@ async function buildHeaders(options: RequestOptions): Promise<Record<string, str
     headers["Content-Type"] ??= "application/json";
   }
   headers["Accept"] = "application/json";
-  if (!options.noAuth) {
+  if (options.trip) {
+    headers["Authorization"] = `Trip ${options.trip}`;
+  } else if (!options.noAuth) {
     const token = await getAccessToken();
     if (token) headers["Authorization"] = `Bearer ${token}`;
   }
@@ -167,6 +171,7 @@ export async function apiRequest<T>(
     response.status === 401 &&
     !isRetry &&
     !options.noAuth &&
+    !options.trip &&
     !NO_REFRESH_PATHS.has(path)
   ) {
     const refreshed = await refreshAccessToken();

@@ -20,13 +20,16 @@ export function localDate(
   withTime = false,
 ): string {
   if (!iso) return "";
-  return new Intl.DateTimeFormat("en-US", {
+  // In the car's zone the time reads "10:00 AM, Mountain time" (plain words, never "MST" or "America/Boise").
+  const plainZone = withTime && !!timeZone;
+  const text = new Intl.DateTimeFormat("en-US", {
     timeZone: timeZone || undefined,
     month: "short",
     day: "numeric",
     year: "numeric",
-    ...(withTime ? { hour: "numeric", minute: "2-digit", timeZoneName: "short" } : {}),
+    ...(withTime ? { hour: "numeric", minute: "2-digit", ...(plainZone ? {} : { timeZoneName: "short" as const }) } : {}),
   }).format(new Date(iso));
+  return plainZone ? `${text}, ${zoneName(timeZone)}` : text;
 }
 
 const ZONES: Record<string, string> = {
@@ -69,8 +72,32 @@ export function addDays(day: string, n: number): string {
 }
 
 /** What a booking's badge says to the person looking at it: an owner is asked to answer, not told to wait. */
-export function bookingBadgeLabel(b: { status: string; viewer_role?: string | null }): string | undefined {
-  return b.status === "requested" && b.viewer_role === "owner" ? "Needs your answer" : undefined;
+export function bookingBadgeLabel(b: { status: string; viewer_role?: string | null; can_accept?: boolean }): string | undefined {
+  if (b.viewer_role !== "owner") return undefined;
+  return b.status === "requested" || (b.status === "held" && b.can_accept) ? "Needs your answer" : undefined;
+}
+
+const AWAITING: Record<string, string> = {
+  owner: "the owner",
+  license: "your driver's license check",
+  insurance: "your insurance check",
+};
+
+/** "Card held, waiting for approval: the owner and your driver's license check." Empty when nothing is waited for. */
+export function heldText(b: { status: string; awaiting?: string[] }, forOwner = false): string {
+  if (b.status !== "held") return "";
+  const items = (b.awaiting ?? []).map((a) => (forOwner && a === "owner" ? "you" : AWAITING[a] ?? a));
+  if (!items.length) return "Card held, waiting for approval.";
+  const list = items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}` : items[0];
+  return `Card held, waiting for approval: ${list}.`;
+}
+
+/** "18:05" for a number of seconds, or "" when over. */
+export function clock(seconds: number): string {
+  if (seconds <= 0) return "0:00";
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
 }
 
 export const BOOKING_STATUS: Record<
@@ -79,6 +106,7 @@ export const BOOKING_STATUS: Record<
 > = {
   requested: { label: "Waiting for owner", tone: "warning" },
   awaiting_payment: { label: "Awaiting payment", tone: "warning" },
+  held: { label: "Card held", tone: "warning" },
   confirmed: { label: "Confirmed", tone: "success" },
   in_progress: { label: "On trip", tone: "success" },
   completed: { label: "Completed", tone: "default" },
@@ -164,4 +192,20 @@ export function cityRegion(city: string, state: string, country?: string | null)
 export function seatsLabel(seats: number | null | undefined): string {
   if (!seats) return "";
   return `${seats} ${seats === 1 ? "seat" : "seats"}`;
+}
+
+interface Timed {
+  start_at: string;
+  end_at: string;
+  timezone: string;
+  pickup_text?: string;
+  return_text?: string;
+}
+
+/** "Mar 8, 2026, 10:00 AM, Mountain time": the server's own text, or the same built here. */
+export function pickupLabel(b: Timed): string {
+  return b.pickup_text || localDate(b.start_at, b.timezone, true);
+}
+export function returnLabel(b: Timed): string {
+  return b.return_text || localDate(b.end_at, b.timezone, true);
 }

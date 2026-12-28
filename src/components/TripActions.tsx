@@ -13,12 +13,12 @@ import { appendFile } from "@/lib/upload";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 /** Cancel with the exact refund shown first (policy, timing, who cancels). */
-export function CancelPanel({ b, onDone }: { b: Booking; onDone: () => void }): React.JSX.Element | null {
+export function CancelPanel({ b, onDone, tripToken }: { b: Booking; onDone: () => void; tripToken?: string }): React.JSX.Element | null {
   const ui = useUi();
   const [preview, setPreview] = useState<CancelPreview | null>(null);
   const [reason, setReason] = useState("");
   const action = useAction();
-  if (!["requested", "awaiting_payment", "confirmed"].includes(b.status)) return null;
+  if (!["requested", "awaiting_payment", "held", "confirmed"].includes(b.status)) return null;
 
   return (
     <Card>
@@ -31,7 +31,7 @@ export function CancelPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
             variant="secondary"
             loading={action.busy}
             onPress={async () => {
-              const p = await action.run(() => bookings.cancelPreview(b.id));
+              const p = await action.run(() => bookings.cancelPreview(b.id, tripToken));
               if (p) setPreview(p);
             }}
           />
@@ -54,7 +54,7 @@ export function CancelPanel({ b, onDone }: { b: Booking; onDone: () => void }): 
                   text: "Cancel booking",
                   style: "destructive",
                   onPress: async () => {
-                    const ok = await action.run(() => bookings.cancel(b.id, reason.trim()));
+                    const ok = await action.run(() => bookings.cancel(b.id, reason.trim(), tripToken));
                     if (ok) onDone();
                   },
                 },

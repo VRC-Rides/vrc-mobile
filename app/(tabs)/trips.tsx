@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RefreshControl, SectionList, Text, View } from "react-native";
 
 import { bookings, cars, rows, type Booking, type TodoItem } from "@/api/vrc";
@@ -12,6 +12,7 @@ import { TodoList, useTodo, visibleTodo } from "@/components/TodoList";
 import { Empty, Loading, Notice, Segmented } from "@/components/UI";
 import { useLoad, useReloadOnFocus } from "@/hooks/useLoad";
 import { tripSections } from "@/lib/tripStages";
+import { savedTrips, tripTokenFor, type SavedTrip } from "@/lib/tripToken";
 import { makeStyles, palette } from "@/theme/tokens";
 
 type Side = "renter" | "owner";
@@ -46,11 +47,41 @@ export default function TripsScreen(): React.JSX.Element {
     return (
       <View style={styles.root}>
         <PageHeader title="Trips" />
+        <GuestTrips />
         <LoginPrompt text="Log in to see your trips and the bookings of your cars." next="/(tabs)/trips" />
       </View>
     );
   }
   return <TripsList />;
+}
+
+/** Trips booked as a guest on this phone, each opened with its private link. */
+function GuestTrips(): React.JSX.Element | null {
+  const styles = useStyles();
+  const router = useRouter();
+  const [list, setList] = useState<SavedTrip[]>([]);
+  useEffect(() => {
+    void savedTrips().then(setList);
+  }, []);
+  if (!list.length) return null;
+  return (
+    <View style={styles.content}>
+      <Text style={styles.sectionHead} accessibilityRole="header">
+        Your guest trips
+      </Text>
+      {list.map((t) => (
+        <Button
+          key={t.bookingId}
+          label={t.title || `Trip ${t.bookingId}`}
+          variant="secondary"
+          onPress={async () => {
+            const token = await tripTokenFor(t.bookingId);
+            if (token) router.push(`/trip/${token}` as never);
+          }}
+        />
+      ))}
+    </View>
+  );
 }
 
 function TripsList(): React.JSX.Element {
@@ -71,7 +102,7 @@ function TripsList(): React.JSX.Element {
   const sections = tripSections(data ?? []);
   useReloadOnFocus(reload);
   const { data: mine } = useLoad<number>(async () => (await cars.mine().catch(() => [])).length, []);
-  const requests = side === "owner" ? (data ?? []).filter((b) => b.status === "requested").length : 0;
+  const requests = side === "owner" ? (data ?? []).filter((b) => b.status === "requested" || (b.status === "held" && b.can_accept)).length : 0;
   const hasTodo = visibleTodo(todo.items, KINDS[side]).length > 0;
 
   return (

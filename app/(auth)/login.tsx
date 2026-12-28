@@ -91,7 +91,7 @@ export default function LoginScreen(): React.JSX.Element {
 }
 
 const useStyles = makeStyles((t) => ({
-  header: { gap: t.spacing.xs, paddingTop: t.spacing.md },
+  header: { gap: t.px(0.1) },
   title: { ...t.typography.h1, color: palette.text },
   subtitle: { ...t.typography.body, color: palette.textMuted },
 }));

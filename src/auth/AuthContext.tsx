@@ -85,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     const [first, second] = segments as string[];
     const privateRoute =
       ["booking", "messages", "settings", "car", "sell", "offers", "saved-searches"].includes(first ?? "") &&
-      !(first === "booking" && second === "new");
+      !(first === "booking" && (second === "new" || second === "checkout"));
     if (!user && privateRoute) {
       const reason = ended.current ? { reason: "expired" } : {};
       router.replace({ pathname: "/(auth)/login", params: { next: here, ...reason } });

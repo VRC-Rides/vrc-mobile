@@ -8,14 +8,13 @@ import { Field } from "@/components/Field";
 import { Screen } from "@/components/Screen";
 import { QA_NO_EMAIL_SIGNUP, TestSiteNote } from "@/components/TestSiteNote";
 import { TextField } from "@/components/TextField";
-import { ErrorText, Segmented } from "@/components/UI";
+import { ErrorText } from "@/components/UI";
 import { useForm, type FieldErrors } from "@/hooks/useForm";
 import { openWeb } from "@/lib/links";
 import { safeNext } from "@/lib/safeNext";
 import { makeStyles, palette } from "@/theme/tokens";
-import type { Country } from "@/types/api";
 
-/** One signup for everything: renting, listing your car, selling and buying. */
+/** One short signup for everything: renting, listing your car, selling and buying. Phone and country are asked later, when a booking or listing needs them. */
 export default function SignupScreen(): React.JSX.Element {
   const styles = useStyles();
   const router = useRouter();
@@ -24,9 +23,7 @@ export default function SignupScreen(): React.JSX.Element {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [country, setCountry] = useState<Country>("US");
   const [accept, setAccept] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const form = useForm();
@@ -47,10 +44,8 @@ export default function SignupScreen(): React.JSX.Element {
       await register({
         email: email.trim(),
         password,
-        country,
         first_name: firstName.trim(),
         last_name: lastName.trim(),
-        phone_number: phone.trim() || undefined,
         accept_terms: true,
       });
       router.replace(safeNext(next) ?? "/(tabs)/explore");
@@ -68,7 +63,7 @@ export default function SignupScreen(): React.JSX.Element {
         <Text style={styles.title} accessibilityRole="header">
           Create your account
         </Text>
-        <Text style={styles.subtitle}>One account to rent, list your car, sell and buy.</Text>
+        <Text style={styles.subtitle}>One account to rent, list, sell and buy.</Text>
       </View>
       <TestSiteNote>{QA_NO_EMAIL_SIGNUP}</TestSiteNote>
 
@@ -93,33 +88,14 @@ export default function SignupScreen(): React.JSX.Element {
       />
       <TextField
         form={form}
-        name="phone_number"
-        label="Mobile phone (optional)"
-        value={phone}
-        onChangeText={setPhone}
-        keyboardType="phone-pad"
-        autoComplete="tel"
-      />
-      <TextField
-        form={form}
         name="password"
         label="Password"
+        placeholder="At least 8 characters"
         value={password}
         onChangeText={setPassword}
         secureTextEntry
         textContentType="newPassword"
-        helper="At least 8 characters."
       />
-      <Text style={styles.label}>Country</Text>
-      <Segmented<Country>
-        options={[
-          { value: "US", label: "United States" },
-          { value: "CA", label: "Canada" },
-        ]}
-        value={country}
-        onChange={setCountry}
-      />
-
       <Field form={form} name="accept_terms">
       <View style={styles.terms}>
         <Switch
@@ -154,14 +130,13 @@ export default function SignupScreen(): React.JSX.Element {
 }
 
 const useStyles = makeStyles((t) => ({
-  header: { gap: t.spacing.xs, paddingTop: t.spacing.md },
+  header: { gap: t.px(0.1) },
   title: { ...t.typography.h1, color: palette.text },
   subtitle: { ...t.typography.body, color: palette.textMuted },
   row: { flexDirection: "row", gap: t.spacing.sm },
   col: { flex: 1 },
-  label: { ...t.typography.smallStrong, color: palette.text },
   terms: { flexDirection: "row", alignItems: "center", gap: t.spacing.sm },
   small: { ...t.typography.small, color: palette.text, flexShrink: 1 },
   link: { color: palette.primary, textDecorationLine: "underline" },
-  center: { textAlign: "center", padding: t.spacing.sm },
+  center: { textAlign: "center", paddingVertical: t.spacing.xs },
 }));
