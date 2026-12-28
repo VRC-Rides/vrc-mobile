@@ -204,8 +204,10 @@ export const cars = {
   reorderImages: (id: number, order: number[]) =>
     apiPost<{ id: number; url: string; position: number }[]>(`/api/vehicles/${id}/images/reorder/`, { order }),
   search: (p: SearchParams) => apiGet<Paged<Vehicle>>(`/api/vehicles/${qs(p)}`),
-  /** `near` (the person's remembered ZIP or town) adds distance_km and distance_text. */
-  get: (id: number | string, near?: string) => apiGet<Vehicle>(`/api/vehicles/${id}/${qs({ near })}`),
+  /** `fromNear` (the person's remembered ZIP or town) adds distance_km and distance_text; sent as `from_near`,
+   * which only measures (the API's `near` is a search filter). */
+  get: (id: number | string, fromNear?: string) =>
+    apiGet<Vehicle>(`/api/vehicles/${id}/${qs({ from_near: fromNear })}`),
   mine: () => apiGet<OwnerVehicle[]>("/api/vehicles/mine/"),
   mineOne: (id: number | string) => apiGet<OwnerVehicle>(`/api/vehicles/${id}/`),
   create: (body: CarPayload) => apiPost<OwnerVehicle>("/api/vehicles/", body),
@@ -299,7 +301,7 @@ export interface Booking {
   pickup: Pickup | null;
   /** "owner" when an owner accepted, "instant" for instant-book cars, null before. */
   approved_by?: "owner" | "instant" | null;
-  deposit_state?: "none" | "will_hold" | "held" | "released";
+  deposit_state?: "none" | "will_hold" | "held" | "released" | "captured" | "failed";
   deposit_text?: string;
   start_time_text?: string;
   end_time_text?: string;
