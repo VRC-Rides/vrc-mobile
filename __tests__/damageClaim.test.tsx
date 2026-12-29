@@ -107,6 +107,15 @@ describe("both sides see the claim", () => {
     expect(photo.props.source.uri).toMatch(/\/api\/trip-photos\/claim\/31\/$/);
   });
 
+  test("with no deposit held it says nothing can be taken, not up to $0", () => {
+    // Live QA app walk, Dec 2026.
+    render(
+      <DamageClaimSection b={booking({ claim: claim({ deposit_takeable: "0" }), can_open_claim: false })} onMessage={jest.fn()} onDone={jest.fn()} />,
+    );
+    expect(screen.getByText("No deposit is held for this trip, so nothing can be taken through VRC Rides.")).toBeTruthy();
+    expect(screen.queryByText(/Up to \$0/)).toBeNull();
+  });
+
   test("the renter answers with text and photos", async () => {
     mockPick.mockResolvedValue({ uri: "file:///b.jpg", name: "b.jpg", type: "image/jpeg" });
     mockAnswer.mockResolvedValue(claim());

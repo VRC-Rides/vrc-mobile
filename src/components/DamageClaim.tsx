@@ -38,7 +38,9 @@ export function ClaimView({ claim, role }: { claim: DamageClaim; role: Booking["
       {open ? (
         <>
           <Text style={ui.muted} testID="claim-takeable">
-            Up to {money(claim.deposit_takeable, claim.currency)} can be taken from the deposit.
+            {Number(claim.deposit_takeable) > 0
+              ? `Up to ${money(claim.deposit_takeable, claim.currency)} can be taken from the deposit.`
+              : "No deposit is held for this trip, so nothing can be taken through VRC Rides."}
           </Text>
           {claim.answer_due_text && !claim.renter_answered_at ? (
             <Text style={ui.muted} testID="claim-due">
