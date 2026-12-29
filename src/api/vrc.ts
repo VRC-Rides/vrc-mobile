@@ -2,21 +2,34 @@
  * Typed client for the VRC Rides API (marketplace v1), the mobile subset of
  * vrc-web/src/lib/vrc.ts. Keep the two in step when the API changes.
  */
-import { API_BASE_URL, ApiError, apiDelete, apiGet, apiPatch, apiPost, apiRequest } from "@/api/client";
+import {
+  API_BASE_URL,
+  ApiError,
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  apiRequest,
+} from "@/api/client";
 import { fromParams } from "@/lib/position";
 import type { Country } from "@/types/api";
 
-export type Paged<T> = { results: T[]; count?: number; next?: string | null } | T[];
+export type Paged<T> =
+  { results: T[]; count?: number; next?: string | null } | T[];
 
 export function rows<T>(data: Paged<T> | null | undefined): T[] {
   if (!data) return [];
   return Array.isArray(data) ? data : data.results;
 }
 
-function qs(params: Record<string, string | number | undefined | null>): string {
+function qs(
+  params: Record<string, string | number | undefined | null>,
+): string {
   const parts = Object.entries(params)
     .filter(([, v]) => v !== undefined && v !== null && v !== "")
-    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`);
+    .map(
+      ([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`,
+    );
   return parts.length ? `?${parts.join("&")}` : "";
 }
 
@@ -163,11 +176,35 @@ export interface BlockedDate {
 export type CarPayload = Partial<
   Pick<
     OwnerVehicle,
-    | "year" | "make" | "model" | "trim" | "description" | "transmission" | "fuel" | "condition"
-    | "mileage" | "country" | "state" | "city" | "postal_code" | "address_line" | "pickup_instructions"
-    | "registration_number" | "daily_rate" | "weekend_rate" | "min_days" | "security_deposit"
-    | "cancellation_policy" | "instant_book" | "drive_mode" | "min_renter_age"
-    | "daily_distance_limit" | "is_active" | "distance_unit" | "turnaround_hours" | "show_exact_address"
+    | "year"
+    | "make"
+    | "model"
+    | "trim"
+    | "description"
+    | "transmission"
+    | "fuel"
+    | "condition"
+    | "mileage"
+    | "country"
+    | "state"
+    | "city"
+    | "postal_code"
+    | "address_line"
+    | "pickup_instructions"
+    | "registration_number"
+    | "daily_rate"
+    | "weekend_rate"
+    | "min_days"
+    | "security_deposit"
+    | "cancellation_policy"
+    | "instant_book"
+    | "drive_mode"
+    | "min_renter_age"
+    | "daily_distance_limit"
+    | "is_active"
+    | "distance_unit"
+    | "turnaround_hours"
+    | "show_exact_address"
   > & { capacity: number; pickup_hours_start: string; pickup_hours_end: string }
 >;
 
@@ -205,30 +242,50 @@ export const cars = {
   ownerCalendar: (start: string, end: string) =>
     apiGet<OwnerCalendar>(`/api/vehicles/owner_calendar/${qs({ start, end })}`),
   reorderImages: (id: number, order: number[]) =>
-    apiPost<{ id: number; url: string; position: number }[]>(`/api/vehicles/${id}/images/reorder/`, { order }),
+    apiPost<{ id: number; url: string; position: number }[]>(
+      `/api/vehicles/${id}/images/reorder/`,
+      { order },
+    ),
   search: (p: SearchParams) => apiGet<Paged<Vehicle>>(`/api/vehicles/${qs(p)}`),
   /** `fromNear` (the person's remembered ZIP or town) adds distance_km and distance_text; sent as `from_near`,
    * which only measures (the API's `near` is a search filter). */
   get: (id: number | string, fromNear?: string) =>
     apiGet<Vehicle>(`/api/vehicles/${id}/${qs(fromParams(fromNear))}`),
   mine: () => apiGet<OwnerVehicle[]>("/api/vehicles/mine/"),
-  mineOne: (id: number | string) => apiGet<OwnerVehicle>(`/api/vehicles/${id}/`),
+  mineOne: (id: number | string) =>
+    apiGet<OwnerVehicle>(`/api/vehicles/${id}/`),
   create: (body: CarPayload) => apiPost<OwnerVehicle>("/api/vehicles/", body),
-  update: (id: number, body: CarPayload) => apiPatch<OwnerVehicle>(`/api/vehicles/${id}/`, body),
-  publish: (id: number) => apiPost<OwnerVehicle>(`/api/vehicles/${id}/publish/`, {}),
-  regions: () => apiGet<Record<Country, { code: string; name: string }[]>>("/api/meta/regions/"),
+  update: (id: number, body: CarPayload) =>
+    apiPatch<OwnerVehicle>(`/api/vehicles/${id}/`, body),
+  publish: (id: number) =>
+    apiPost<OwnerVehicle>(`/api/vehicles/${id}/publish/`, {}),
+  regions: () =>
+    apiGet<Record<Country, { code: string; name: string }[]>>(
+      "/api/meta/regions/",
+    ),
   addImage: (id: number, fd: FormData) =>
-    apiRequest<VehicleImage>(`/api/vehicles/${id}/add_image/`, { method: "POST", formData: fd }),
-  removeImage: (id: number, imageId: number) => apiPost(`/api/vehicles/${id}/images/${imageId}/remove/`),
-  calendar: (id: number | string) => apiGet<BusyRange[]>(`/api/vehicles/${id}/calendar/`),
-  blockedDates: (id: number) => apiGet<BlockedDate[]>(`/api/vehicles/${id}/blocked_dates/`),
-  addBlockedDate: (id: number, body: { start_date: string; end_date: string; reason?: string }) =>
-    apiPost(`/api/vehicles/${id}/blocked_dates/`, body),
+    apiRequest<VehicleImage>(`/api/vehicles/${id}/add_image/`, {
+      method: "POST",
+      formData: fd,
+    }),
+  removeImage: (id: number, imageId: number) =>
+    apiPost(`/api/vehicles/${id}/images/${imageId}/remove/`),
+  calendar: (id: number | string) =>
+    apiGet<BusyRange[]>(`/api/vehicles/${id}/calendar/`),
+  blockedDates: (id: number) =>
+    apiGet<BlockedDate[]>(`/api/vehicles/${id}/blocked_dates/`),
+  addBlockedDate: (
+    id: number,
+    body: { start_date: string; end_date: string; reason?: string },
+  ) => apiPost(`/api/vehicles/${id}/blocked_dates/`, body),
   removeBlockedDate: (id: number, blockId: number) =>
     apiPost(`/api/vehicles/${id}/blocked_dates/${blockId}/remove/`),
-  quote: (p: DateTimes & { vehicle: number | string }) => apiGet<Quote>(`/api/bookings/quote/${qs(p)}`),
+  quote: (p: DateTimes & { vehicle: number | string }) =>
+    apiGet<Quote>(`/api/bookings/quote/${qs(p)}`),
   availability: (id: number | string, from: string, to: string) =>
-    apiGet<Availability>(`/api/vehicles/${id}/availability/${qs({ from, to })}`),
+    apiGet<Availability>(
+      `/api/vehicles/${id}/availability/${qs({ from, to })}`,
+    ),
 };
 
 /** Local pickup and return, in the car's own time zone. Times are "HH:MM", 24-hour. */
@@ -246,7 +303,8 @@ export interface Availability {
   /** Includes the gap kept before and after each trip, and owner blocks. ISO times with offset. */
   busy: { start: string; end: string }[];
   /** A day not listed is free. `taken`: no pickup or return that day. `partial`: some hours free. */
-  days: Record<string, "taken" | "partial">;
+  /** "closed": today after its pickup hours (not booked, just over). */
+  days: Record<string, "taken" | "partial" | "closed">;
 }
 
 /* ---------- Bookings ---------- */
@@ -304,7 +362,8 @@ export interface Booking {
   pickup: Pickup | null;
   /** "owner" when an owner accepted, "instant" for instant-book cars, null before. */
   approved_by?: "owner" | "instant" | null;
-  deposit_state?: "none" | "will_hold" | "held" | "released" | "captured" | "failed";
+  deposit_state?:
+    "none" | "will_hold" | "held" | "released" | "captured" | "failed";
   deposit_text?: string;
   start_time_text?: string;
   end_time_text?: string;
@@ -352,29 +411,51 @@ export interface Review {
 export const bookings = {
   list: (p: { as?: "renter" | "owner"; when?: string } = {}) =>
     apiGet<Paged<Booking>>(`/api/bookings/${qs(p)}`),
-  get: (id: number | string, trip?: string) => apiGet<Booking>(`/api/bookings/${id}/`, { trip }),
-  create: (body: DateTimes & { vehicle: number; message?: string; package?: number }) =>
-    apiPost<Booking>("/api/bookings/", body),
+  get: (id: number | string, trip?: string) =>
+    apiGet<Booking>(`/api/bookings/${id}/`, { trip }),
+  create: (
+    body: DateTimes & { vehicle: number; message?: string; package?: number },
+  ) => apiPost<Booking>("/api/bookings/", body),
   accept: (id: number) => apiPost<Booking>(`/api/bookings/${id}/accept/`),
   decline: (id: number, reason?: string) =>
     apiPost<Booking>(`/api/bookings/${id}/decline/`, { reason }),
-  cancelPreview: (id: number, trip?: string) => apiGet<CancelPreview>(`/api/bookings/${id}/cancel_preview/`, { trip }),
+  cancelPreview: (id: number, trip?: string) =>
+    apiGet<CancelPreview>(`/api/bookings/${id}/cancel_preview/`, { trip }),
   cancel: (id: number, reason: string, trip?: string) =>
-    apiPost<{ ok: boolean; refund_amount: string }>(`/api/bookings/${id}/cancel/`, { reason }, { trip }),
-  requirements: (id: number, trip?: string) => apiGet<Requirements>(`/api/bookings/${id}/requirements/`, { trip }),
+    apiPost<{ ok: boolean; refund_amount: string }>(
+      `/api/bookings/${id}/cancel/`,
+      { reason },
+      { trip },
+    ),
+  requirements: (id: number, trip?: string) =>
+    apiGet<Requirements>(`/api/bookings/${id}/requirements/`, { trip }),
   checks: (id: number) => apiGet<TripCheck[]>(`/api/bookings/${id}/checks/`),
   uploadInsurance: (id: number, fd: FormData, trip?: string) =>
-    apiRequest<unknown>(`/api/bookings/${id}/insurance/`, { method: "POST", formData: fd, trip }),
+    apiRequest<unknown>(`/api/bookings/${id}/insurance/`, {
+      method: "POST",
+      formData: fd,
+      trip,
+    }),
   /** QA only: an approved sample insurance proof. */
   sampleInsurance: (id: number, trip?: string) =>
-    apiPost<unknown>(`/api/bookings/${id}/insurance/`, { sample: true }, { trip }),
+    apiPost<unknown>(
+      `/api/bookings/${id}/insurance/`,
+      { sample: true },
+      { trip },
+    ),
   addCheck: (id: number, fd: FormData) =>
-    apiRequest<TripCheck>(`/api/bookings/${id}/checks/`, { method: "POST", formData: fd }),
+    apiRequest<TripCheck>(`/api/bookings/${id}/checks/`, {
+      method: "POST",
+      formData: fd,
+    }),
   reviews: (id: number) => apiGet<Review[]>(`/api/bookings/${id}/reviews/`),
   review: (id: number, rating: number, comment: string) =>
     apiPost<Review>(`/api/bookings/${id}/reviews/`, { rating, comment }),
   damageClaim: (id: number, fd: FormData) =>
-    apiRequest<DamageClaim>(`/api/bookings/${id}/damage_claim/`, { method: "POST", formData: fd }),
+    apiRequest<DamageClaim>(`/api/bookings/${id}/damage_claim/`, {
+      method: "POST",
+      formData: fd,
+    }),
 };
 
 /** An owner's damage claim on a trip. Both sides see it; an admin decides. */
@@ -394,11 +475,13 @@ export interface DamageClaim {
 export const damageClaims = {
   list: () => apiGet<Paged<DamageClaim>>("/api/damage-claims/"),
   /** A claim photo is private: load it with the signed-in token. */
-  photoUrl: (photoId: number) => `${API_BASE_URL}/api/trip-photos/claim/${photoId}/`,
+  photoUrl: (photoId: number) =>
+    `${API_BASE_URL}/api/trip-photos/claim/${photoId}/`,
 };
 
 /* ---------- Payments ---------- */
-export type PaymentStatus = "pending" | "authorized" | "succeeded" | "failed" | "canceled" | "refunded";
+export type PaymentStatus =
+  "pending" | "authorized" | "succeeded" | "failed" | "canceled" | "refunded";
 export interface Payment {
   id: number;
   booking: number;
@@ -421,7 +504,8 @@ export const payments = {
       { headers: { "Idempotency-Key": idempotencyKey }, trip },
     ),
   /** Syncs with Stripe; use it after the card step. */
-  status: (id: number, trip?: string) => apiGet<Payment>(`/api/payments/${id}/status/`, { trip }),
+  status: (id: number, trip?: string) =>
+    apiGet<Payment>(`/api/payments/${id}/status/`, { trip }),
   /** QA only. */
   testPay: (id: number, outcome: "success" | "decline", trip?: string) =>
     apiPost<Payment>(`/api/payments/${id}/test_pay/`, { outcome }, { trip }),
@@ -446,7 +530,12 @@ export interface Checkout {
   quote: Quote;
   available: boolean;
   problems: string[];
-  needs: { license: boolean; insurance: boolean; phone: boolean; name: boolean };
+  needs: {
+    license: boolean;
+    insurance: boolean;
+    phone: boolean;
+    name: boolean;
+  };
   have: { license_status: string | null; phone: boolean; name: boolean };
   hold_text: string;
   approval_text: string;
@@ -464,7 +553,9 @@ export interface FreeWindow {
   when: "before" | "after";
 }
 export const checkout = {
-  get: (p: DateTimes & { vehicle: number | string; package?: number | string }) => apiGet<Checkout>(`/api/checkout/${qs(p)}`),
+  get: (
+    p: DateTimes & { vehicle: number | string; package?: number | string },
+  ) => apiGet<Checkout>(`/api/checkout/${qs(p)}`),
 };
 
 /** What a guest booking reply holds. `trip_link` is on QA only. */
@@ -497,21 +588,41 @@ export const guest = {
       method: "POST",
       formData: fd,
       noAuth: true,
-      headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+      headers: idempotencyKey
+        ? { "Idempotency-Key": idempotencyKey }
+        : undefined,
     }),
-  trip: (token: string) => apiGet<GuestTrip>("/api/guest/trip/", { trip: token }),
-  replace: (token: string) => apiPost<{ trip_token: string }>("/api/guest/trip/replace/", {}, { trip: token }),
-  lost: (email: string) => apiPost<unknown>("/api/guest/trip/lost/", { email }, { noAuth: true }),
+  trip: (token: string) =>
+    apiGet<GuestTrip>("/api/guest/trip/", { trip: token }),
+  replace: (token: string) =>
+    apiPost<{ trip_token: string }>(
+      "/api/guest/trip/replace/",
+      {},
+      { trip: token },
+    ),
+  lost: (email: string) =>
+    apiPost<unknown>("/api/guest/trip/lost/", { email }, { noAuth: true }),
   /** An unproven link sends no password: we email a link to finish. */
   keep: (token: string, password?: string) =>
-    apiPost<KeepReply>("/api/guest/trip/keep/", password ? { password } : {}, { trip: token }),
+    apiPost<KeepReply>("/api/guest/trip/keep/", password ? { password } : {}, {
+      trip: token,
+    }),
   /** Logged in, with the emailed link's token: moves the trip into the account. */
   claim: (token: string) =>
-    apiPost<{ status: "added"; booking_id: number }>("/api/guest/trip/claim/", {}, { headers: { "X-Trip-Token": token } }),
+    apiPost<{ status: "added"; booking_id: number }>(
+      "/api/guest/trip/claim/",
+      {},
+      { headers: { "X-Trip-Token": token } },
+    ),
   /** QA only. */
-  sampleLicense: (trip?: string) => apiPost<unknown>("/api/licenses/sample/", {}, { trip }),
+  sampleLicense: (trip?: string) =>
+    apiPost<unknown>("/api/licenses/sample/", {}, { trip }),
   submitLicense: (fd: FormData, trip?: string) =>
-    apiRequest<ReviewRecord>("/api/licenses/", { method: "POST", formData: fd, trip }),
+    apiRequest<ReviewRecord>("/api/licenses/", {
+      method: "POST",
+      formData: fd,
+      trip,
+    }),
 };
 
 /* ---------- Identity ---------- */
@@ -529,15 +640,18 @@ async function orNull<T>(p: Promise<T>): Promise<T | null> {
     throw err;
   }
 }
-const upload = <T,>(path: string, fd: FormData) => apiRequest<T>(path, { method: "POST", formData: fd });
+const upload = <T>(path: string, fd: FormData) =>
+  apiRequest<T>(path, { method: "POST", formData: fd });
 
 export const identity = {
   myVerification: () => orNull(apiGet<ReviewRecord>("/api/kyc/me/")),
   myLicence: () => orNull(apiGet<ReviewRecord>("/api/licenses/me/")),
   submitVerification: (fd: FormData) => upload<ReviewRecord>("/api/kyc/", fd),
-  resubmitVerification: (fd: FormData) => upload<ReviewRecord>("/api/kyc/resubmit/", fd),
+  resubmitVerification: (fd: FormData) =>
+    upload<ReviewRecord>("/api/kyc/resubmit/", fd),
   submitLicence: (fd: FormData) => upload<ReviewRecord>("/api/licenses/", fd),
-  resubmitLicence: (fd: FormData) => upload<ReviewRecord>("/api/licenses/resubmit/", fd),
+  resubmitLicence: (fd: FormData) =>
+    upload<ReviewRecord>("/api/licenses/resubmit/", fd),
 };
 
 /* ---------- Insurance ---------- */
@@ -559,7 +673,8 @@ export const insurance = {
 };
 
 /* ---------- Buy & sell ---------- */
-export type ListingStatus = "draft" | "active" | "under_offer" | "sold" | "withdrawn";
+export type ListingStatus =
+  "draft" | "active" | "under_offer" | "sold" | "withdrawn";
 export interface SaleListing {
   id: number;
   title: string;
@@ -584,7 +699,12 @@ export interface SaleListing {
   service_history: string;
   status: ListingStatus;
   images: { id: number; url: string; position: number }[];
-  seller: { first_name: string; verified: boolean; rating: number | null; review_count: number };
+  seller: {
+    first_name: string;
+    verified: boolean;
+    rating: number | null;
+    review_count: number;
+  };
   is_seller: boolean;
   /** Only when searching near a place. */
   distance_km?: number | null;
@@ -598,8 +718,21 @@ export interface OwnerSaleListing extends SaleListing {
 export type SalePayload = Partial<
   Pick<
     OwnerSaleListing,
-    | "year" | "make" | "model" | "asking_price" | "negotiable" | "title_status" | "country" | "state"
-    | "city" | "mileage" | "transmission" | "vin" | "description" | "condition_report" | "service_history"
+    | "year"
+    | "make"
+    | "model"
+    | "asking_price"
+    | "negotiable"
+    | "title_status"
+    | "country"
+    | "state"
+    | "city"
+    | "mileage"
+    | "transmission"
+    | "vin"
+    | "description"
+    | "condition_report"
+    | "service_history"
   >
 >;
 export interface Contact {
@@ -625,25 +758,39 @@ export interface Offer {
   buyer_name: string;
 }
 export const market = {
-  search: (p: SearchParams) => apiGet<Paged<SaleListing>>(`/api/sale-listings/${qs(p)}`),
-  get: (id: number | string) => apiGet<SaleListing>(`/api/sale-listings/${id}/`),
+  search: (p: SearchParams) =>
+    apiGet<Paged<SaleListing>>(`/api/sale-listings/${qs(p)}`),
+  get: (id: number | string) =>
+    apiGet<SaleListing>(`/api/sale-listings/${id}/`),
   mine: () => apiGet<OwnerSaleListing[]>("/api/sale-listings/mine/"),
-  create: (body: SalePayload) => apiPost<OwnerSaleListing>("/api/sale-listings/", body),
-  update: (id: number, body: SalePayload) => apiPatch<OwnerSaleListing>(`/api/sale-listings/${id}/`, body),
+  create: (body: SalePayload) =>
+    apiPost<OwnerSaleListing>("/api/sale-listings/", body),
+  update: (id: number, body: SalePayload) =>
+    apiPatch<OwnerSaleListing>(`/api/sale-listings/${id}/`, body),
   action: (id: number, name: "publish" | "withdraw" | "reopen" | "mark_sold") =>
     apiPost<OwnerSaleListing>(`/api/sale-listings/${id}/${name}/`),
-  addImage: (id: number, fd: FormData) => upload(`/api/sale-listings/${id}/add_image/`, fd),
+  addImage: (id: number, fd: FormData) =>
+    upload(`/api/sale-listings/${id}/add_image/`, fd),
   reorderImages: (id: number, order: number[]) =>
-    apiPost<{ id: number; url: string; position: number }[]>(`/api/sale-listings/${id}/images/reorder/`, { order }),
-  removeImage: (id: number, imageId: number) => apiPost(`/api/sale-listings/${id}/images/${imageId}/remove/`),
+    apiPost<{ id: number; url: string; position: number }[]>(
+      `/api/sale-listings/${id}/images/reorder/`,
+      { order },
+    ),
+  removeImage: (id: number, imageId: number) =>
+    apiPost(`/api/sale-listings/${id}/images/${imageId}/remove/`),
   documents: (id: number) =>
-    apiGet<{ id: number; kind: string; label: string; created_at: string }[]>(`/api/sale-listings/${id}/documents/`),
-  addDocument: (id: number, fd: FormData) => upload(`/api/sale-listings/${id}/documents/`, fd),
+    apiGet<{ id: number; kind: string; label: string; created_at: string }[]>(
+      `/api/sale-listings/${id}/documents/`,
+    ),
+  addDocument: (id: number, fd: FormData) =>
+    upload(`/api/sale-listings/${id}/documents/`, fd),
   makeOffer: (id: number, amount: string, message: string) =>
     apiPost<Offer>(`/api/sale-listings/${id}/offers/`, { amount, message }),
   /** The signed-in buyer's offers on one listing (the seller gets all of them). */
-  listingOffers: (id: number) => apiGet<Offer[]>(`/api/sale-listings/${id}/offers/`),
-  myOffers: (as: "buyer" | "seller") => apiGet<Paged<Offer>>(`/api/offers/${qs({ as })}`),
+  listingOffers: (id: number) =>
+    apiGet<Offer[]>(`/api/sale-listings/${id}/offers/`),
+  myOffers: (as: "buyer" | "seller") =>
+    apiGet<Paged<Offer>>(`/api/offers/${qs({ as })}`),
   respond: (id: number, name: "accept" | "decline" | "withdraw") =>
     apiPost<Offer>(`/api/offers/${id}/${name}/`),
   counter: (id: number, amount: string, message: string) =>
@@ -662,7 +809,8 @@ export const saved = {
     apiPost<Favorite>("/api/favorites/", body),
   remove: (id: number) => apiDelete(`/api/favorites/${id}/`),
   searches: () => apiGet<Paged<SavedSearch>>("/api/saved-searches/"),
-  addSearch: (body: Omit<SavedSearch, "id">) => apiPost<SavedSearch>("/api/saved-searches/", body),
+  addSearch: (body: Omit<SavedSearch, "id">) =>
+    apiPost<SavedSearch>("/api/saved-searches/", body),
   setSearchAlerts: (id: number, alerts_enabled: boolean) =>
     apiPatch<SavedSearch>(`/api/saved-searches/${id}/`, { alerts_enabled }),
   removeSearch: (id: number) => apiDelete(`/api/saved-searches/${id}/`),
@@ -697,10 +845,14 @@ export interface Message {
 }
 export const inbox = {
   list: () => apiGet<Paged<Conversation>>("/api/conversations/"),
-  get: (id: number | string, trip?: string) => apiGet<Conversation>(`/api/conversations/${id}/`, { trip }),
-  start: (body: { booking?: number; sale_listing?: number; body?: string }, trip?: string) =>
-    apiPost<Conversation>("/api/conversations/", body, { trip }),
-  messages: (id: number | string, trip?: string) => apiGet<Message[]>(`/api/conversations/${id}/messages/`, { trip }),
+  get: (id: number | string, trip?: string) =>
+    apiGet<Conversation>(`/api/conversations/${id}/`, { trip }),
+  start: (
+    body: { booking?: number; sale_listing?: number; body?: string },
+    trip?: string,
+  ) => apiPost<Conversation>("/api/conversations/", body, { trip }),
+  messages: (id: number | string, trip?: string) =>
+    apiGet<Message[]>(`/api/conversations/${id}/messages/`, { trip }),
   send: (id: number | string, body: string, trip?: string) =>
     apiPost<Message>(`/api/conversations/${id}/messages/`, { body }, { trip }),
 };
@@ -711,10 +863,15 @@ export function mediaUrl(path: string | null | undefined): string | null {
   return path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
 }
 
-export function errorMessage(err: unknown, fallback = "Something went wrong. Please try again."): string {
+export function errorMessage(
+  err: unknown,
+  fallback = "Something went wrong. Please try again.",
+): string {
   const e = err as { message?: string; details?: unknown } | null;
-  const details = e?.details as Record<string, unknown> | unknown[] | null | undefined;
-  if (Array.isArray(details) && typeof details[0] === "string") return details[0];
+  const details = e?.details as
+    Record<string, unknown> | unknown[] | null | undefined;
+  if (Array.isArray(details) && typeof details[0] === "string")
+    return details[0];
   if (details && typeof details === "object") {
     const d = details as Record<string, unknown>;
     if (typeof d.detail === "string") return d.detail;
@@ -796,8 +953,10 @@ export interface SearchSummary {
   help?: SearchHelp;
 }
 export const placesApi = {
-  suggest: (q: string, mode: "rent" | "buy") => apiGet<PlaceSuggestion[]>(`/api/places/${qs({ q, mode })}`),
+  suggest: (q: string, mode: "rent" | "buy") =>
+    apiGet<PlaceSuggestion[]>(`/api/places/${qs({ q, mode })}`),
 };
 export const searchApi = {
-  run: (mode: "rent" | "buy", p: SearchParams) => apiGet<SearchSummary>(`/api/search/${qs({ ...p, mode })}`),
+  run: (mode: "rent" | "buy", p: SearchParams) =>
+    apiGet<SearchSummary>(`/api/search/${qs({ ...p, mode })}`),
 };
