@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Text } from "react-native";
+import { TradeBlockGate } from "@/components/TradeBlock";
 
 import { market, type SaleListing } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
@@ -22,7 +23,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /** The offer step: amount and message. Logging in is asked only when the offer is sent. */
-export default function OfferScreen(): React.JSX.Element {
+function OfferScreenInner(): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const router = useRouter();
@@ -110,5 +111,14 @@ export default function OfferScreen(): React.JSX.Element {
         VRC Rides introduces buyers and sellers. Payment, inspection and title transfer happen directly between you.
       </Text>
     </Screen>
+  );
+}
+
+/** Admins and suspended members do not rent, list, offer or sell. */
+export default function OfferScreen(): React.JSX.Element {
+  return (
+    <TradeBlockGate>
+      <OfferScreenInner />
+    </TradeBlockGate>
   );
 }

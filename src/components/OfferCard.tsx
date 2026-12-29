@@ -29,6 +29,13 @@ export function foldOffers(list: Offer[]): { offer: Offer; replaced?: Offer }[] 
   return list.filter((o) => !folded.has(o.id)).map((o) => ({ offer: o, replaced: list.find((p) => folded.has(p.id) && byParent.get(p.id) === o) }));
 }
 
+/** What accepting means, said before it happens. */
+export function acceptNote(o: Pick<Offer, "viewer_party">): string {
+  return o.viewer_party === "seller"
+    ? "Accepting shares your contact details with the buyer and theirs with you, and closes the other offers on this car. This cannot be undone."
+    : "Accepting shares your contact details with the seller and theirs with you. This cannot be undone.";
+}
+
 /** One offer, with the actions that apply to the viewer (accept, counter, decline, withdraw). */
 export function OfferCard({ o, onChange, replaced }: { o: Offer; onChange: () => void; replaced?: Offer }): React.JSX.Element {
   const ui = useUi();
@@ -45,6 +52,7 @@ export function OfferCard({ o, onChange, replaced }: { o: Offer; onChange: () =>
     }
   }, [o.listing]);
   const photo = listing?.photo;
+  const asking = o.asking_price ?? listing?.asking ?? null;
   const [counter, setCounter] = useState("");
   const form = useForm();
   const action = useAction(form);
@@ -61,7 +69,7 @@ export function OfferCard({ o, onChange, replaced }: { o: Offer; onChange: () =>
     void act(() => market.counter(o.id, amount, ""));
   };
   const confirmAccept = (): void =>
-    Alert.alert("Accept this offer?", `${money(o.amount, o.currency)} for ${o.listing_title}. This cannot be undone.`, [
+    Alert.alert("Accept this offer?", `${money(o.amount, o.currency)} for ${o.listing_title}. ${acceptNote(o)}`, [
       { text: "Not yet", style: "cancel" },
       { text: "Accept offer", onPress: () => void act(() => market.respond(o.id, "accept")) },
     ]);
@@ -87,7 +95,10 @@ export function OfferCard({ o, onChange, replaced }: { o: Offer; onChange: () =>
         {o.made_by === "buyer" ? (o.viewer_party === "buyer" ? "Your offer" : `Offer from ${o.buyer_name}`) : "Seller's counter-offer"}:{" "}
         <Text style={{ fontFamily: fonts.bold }}>{money(o.amount, o.currency)}</Text>
       </Text>
-      {listing?.asking ? <Text style={ui.muted}>{`Asking ${money(listing.asking, o.currency)}`}</Text> : null}
+      {asking ? <Text style={ui.muted}>{`Asking ${money(asking, o.currency)}`}</Text> : null}
+      {o.status === "cancelled" && o.closed_reason ? (
+        <Notice tone="warning">{o.viewer_party === "buyer" ? `The seller reopened the listing: ${o.closed_reason}` : `You reopened the listing: ${o.closed_reason}`}</Notice>
+      ) : null}
       {o.message ? <Text style={ui.muted}>“{o.message}”</Text> : null}
       {o.status === "pending" ? <Text style={ui.muted}>Expires {localDate(o.expires_at, undefined, true)}</Text> : null}
       {o.contacts ? (

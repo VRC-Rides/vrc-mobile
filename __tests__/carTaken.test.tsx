@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 import VehicleScreen from "../app/vehicle/[id]";
 import { resetRouter, router, setRoute } from "../test-utils/routerMock";
 
+jest.mock("@/auth/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
 jest.mock("@/hooks/useSaved", () => ({ useSaved: () => ({ saved: false, toggle: jest.fn(), message: null }) }));
 const mockCheckout = jest.fn();
 jest.mock("@/api/vrc", () => ({

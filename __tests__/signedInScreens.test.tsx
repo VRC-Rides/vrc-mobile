@@ -119,7 +119,7 @@ describe("what needs me now", () => {
     mockTodo.mockResolvedValue({ items });
     const first = render(<AccountTab />);
     await waitFor(() => expect(screen.getByText("2 booking requests to answer")).toBeTruthy());
-    expect(text().indexOf("Needs you now")).toBeLessThan(text().indexOf("Renting"));
+    expect(text().indexOf("Needs you now")).toBeLessThan(text().indexOf("Trips"));
     first.unmount();
     mockTodo.mockResolvedValue({ items: [] });
     render(<AccountTab />);
@@ -133,7 +133,7 @@ describe("trip stages", () => {
   const current = (s: { label: string; state: string }[]) => s.find((x) => x.state === "current")?.label;
 
   test("each status lands on its step", () => {
-    expect(current(at("requested"))).toBe("Requested");
+    expect(current(at("requested"))).toBe("Waiting for owner");
     expect(current(at("awaiting_payment"))).toBe("Payment");
     // Deliberate wording change: a confirmed trip is at Pickup (Payment is done), as the badge and the website say.
     expect(current(at("confirmed"))).toBe("Pickup");

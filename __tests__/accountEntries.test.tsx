@@ -3,16 +3,19 @@ import { Linking, StyleSheet } from "react-native";
 
 import AccountTab from "../app/(tabs)/account";
 import { reviewsLine } from "@/lib/format";
-import { resetRouter } from "../test-utils/routerMock";
+import { resetRouter, router } from "../test-utils/routerMock";
 
 let mockUser: Record<string, unknown> = {};
 jest.mock("@/auth/AuthContext", () => ({ useAuth: () => ({ user: mockUser, logout: jest.fn() }) }));
 const mockTodo = jest.fn();
 const mockMine = jest.fn();
+const mockTrips = jest.fn();
 jest.mock("@/api/vrc", () => ({
   ...jest.requireActual("@/api/vrc"),
   me: { todo: (...a: unknown[]) => mockTodo(...a) },
   cars: { mine: (...a: unknown[]) => mockMine(...a) },
+  bookings: { list: (...a: unknown[]) => mockTrips(...a) },
+  market: { mine: async () => [] },
   identity: { myLicence: async () => null, myVerification: async () => null },
 }));
 
@@ -21,39 +24,56 @@ beforeEach(() => {
   mockUser = { id: 1, email: "a@example.com", first_name: "Sam", last_name: "O", is_admin: false };
   mockTodo.mockReset().mockResolvedValue({ items: [] });
   mockMine.mockReset().mockResolvedValue([]);
+  mockTrips.mockReset().mockResolvedValue([]);
   jest.spyOn(Linking, "openURL").mockImplementation(async () => undefined);
 });
 afterEach(() => jest.restoreAllMocks());
 
-test("someone with no cars gets one List your car entry, not My cars, Calendar and Payouts", async () => {
+test("a renter with no cars: Trips, Messages, Saved, Driver's license, Settings and one way to rent out or sell", async () => {
   render(<AccountTab />);
-  expect(await screen.findByText("List your car")).toBeTruthy();
-  expect(screen.queryByText("My cars")).toBeNull();
-  expect(screen.queryByText("Calendar")).toBeNull();
-  expect(screen.queryByText("Payouts")).toBeNull();
+  expect(await screen.findByText("Trips")).toBeTruthy();
+  for (const row of ["Messages", "Saved", "Driver's license", "Settings"]) expect(screen.getByText(row)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Rent out or sell your car" })).toBeTruthy();
+  for (const row of ["My cars", "Calendar", "Earnings", "Requests and bookings"]) expect(screen.queryByText(row)).toBeNull();
 });
 
-test("someone with cars gets My cars, Calendar and Payouts, and no List your car", async () => {
+test("an owner: Requests and bookings, Calendar, My cars, Earnings, Messages, Settings", async () => {
+  mockUser = { ...mockUser, is_owner: true };
   mockMine.mockResolvedValue([{ id: 1 }]);
+  mockTrips.mockResolvedValue([]);
   render(<AccountTab />);
-  expect(await screen.findByText("My cars")).toBeTruthy();
-  expect(screen.getByText("Calendar")).toBeTruthy();
-  expect(screen.getByText("Payouts")).toBeTruthy();
-  expect(screen.queryByText("List your car")).toBeNull();
+  expect(await screen.findByText("Requests and bookings")).toBeTruthy();
+  for (const row of ["Calendar", "My cars", "Earnings", "Messages", "Settings"]) expect(screen.getByText(row)).toBeTruthy();
+  for (const row of ["Trips", "Saved", "Driver's license"]) expect(screen.queryByText(row)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Rent out or sell your car" })).toBeNull();
+  fireEvent.press(screen.getByText("Earnings"));
+  expect(router.push).toHaveBeenCalledWith({ pathname: "/earnings" });
 });
 
-test("an admin is told admin work is on the website, with a link to it", async () => {
+test("someone who rents and hosts sees clear groups", async () => {
+  mockUser = { ...mockUser, is_owner: true };
+  mockMine.mockResolvedValue([{ id: 1 }]);
+  mockTrips.mockResolvedValue([{ id: 5 }]);
+  render(<AccountTab />);
+  expect(await screen.findByText("Hosting")).toBeTruthy();
+  expect(screen.getByText("Renting")).toBeTruthy();
+  expect(screen.getAllByText("Account").length).toBeGreaterThan(0);
+});
+
+test("an admin is told admin work is on the website, with a link to it, and has no renting or hosting", async () => {
   mockUser = { ...mockUser, is_admin: true };
   render(<AccountTab />);
-  expect(await screen.findByText("Admin work is on the website.")).toBeTruthy();
+  expect(await screen.findByText("Admin work is on the website")).toBeTruthy();
   fireEvent.press(screen.getByRole("button", { name: /Open the admin/ }));
   expect(Linking.openURL).toHaveBeenCalledWith(expect.stringMatching(/\/admin$/));
+  expect(screen.queryByText("Trips")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Rent out or sell your car" })).toBeNull();
 });
 
 test("a member sees no admin line", async () => {
   render(<AccountTab />);
-  await screen.findByText("List your car");
-  expect(screen.queryByText("Admin work is on the website.")).toBeNull();
+  await screen.findByText("Trips");
+  expect(screen.queryByText("Admin work is on the website")).toBeNull();
 });
 
 test("after Needs you now there is one rule, not two with a gap", async () => {
@@ -72,19 +92,7 @@ test("reviews read 1 review, 2 reviews", () => {
 });
 
 describe("when nothing needs you", () => {
-  test("a member is invited to rent or list", async () => {
-    render(<AccountTab />);
-    expect(await screen.findByText("Nothing needs you right now. Find a car to rent, or list yours.")).toBeTruthy();
-  });
-
-  test("an owner is not told to list a car", async () => {
-    mockMine.mockResolvedValue([{ id: 1 }]);
-    render(<AccountTab />);
-    expect(await screen.findByText("Nothing needs you right now. Find a car to rent.")).toBeTruthy();
-  });
-
-  test("an admin just hears that nothing needs them", async () => {
-    mockUser = { ...mockUser, is_admin: true };
+  test("a member is told so", async () => {
     render(<AccountTab />);
     expect(await screen.findByText("Nothing needs you right now.")).toBeTruthy();
   });

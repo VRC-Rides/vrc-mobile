@@ -17,6 +17,8 @@ const VERBS: Record<string, string> = {
   check_in_needed: "Check in",
   check_out_needed: "Check out",
   claim_to_answer: "Answer",
+  difference_to_accept: "Review",
+  deposit_card_needed: "Add card",
   review_to_write: "Write review",
   unread_messages: "Read",
   license_needed: "Add license",

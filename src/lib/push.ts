@@ -13,14 +13,19 @@ import { getItem, setItem } from "@/auth/storage";
 
 const TOKEN_KEY = "vrc.push_token";
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
-});
+try {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    }),
+  });
+} catch (err) {
+  // A missing native module (some test and web builds) must never stop the app from starting.
+  console.log("[push] notification handler not set", String(err));
+}
 
 export function resolveProjectId(): string | null {
   const env = process.env.EXPO_PUBLIC_EAS_PROJECT_ID;

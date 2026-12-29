@@ -1,20 +1,23 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, RefreshControl, ScrollView, Text } from "react-native";
+import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";
 
 import { bookings, cars, inbox, rows, type Booking, type Conversation, type Requirements } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { DamageClaimSection } from "@/components/DamageClaim";
+import { DepositActions } from "@/components/DepositActions";
 import { InsuranceProofForm } from "@/components/InsuranceProofForm";
 import { ErrorState } from "@/components/ErrorState";
 import { PickupCard } from "@/components/PickupCard";
 import { PriceLines } from "@/components/PriceLines";
 import { TextField } from "@/components/TextField";
-import { CancelPanel, ChecksPanel, ReviewPanel } from "@/components/TripActions";
+import { CancelPanel, ReviewPanel } from "@/components/TripActions";
+import { ChecksPanel } from "@/components/TripSteps";
 import { TripStages } from "@/components/TripStages";
 import { Badge, Card, ErrorText, Line, Loading, Notice, Title, useUi } from "@/components/UI";
 import { useAction, useLoad } from "@/hooks/useLoad";
-import { bookingBadgeLabel, heldText, localDate, money, pickupLabel, returnLabel } from "@/lib/format";
+import { ACCEPT_TEXT, deadlineLine, otherCarsFilters, profileLines, showsDueMoney } from "@/lib/bookingWords";
+import { bookingBadgeLabel, heldText, money, pickupLabel, returnLabel } from "@/lib/format";
 import { nextStep } from "@/lib/tripStages";
 import { makeStyles, palette } from "@/theme/tokens";
 
@@ -51,6 +54,9 @@ export default function BookingScreen(): React.JSX.Element {
   const held = heldText(b, owner);
   const otherFirst = (owner ? b.renter_name : thread?.other_party?.first_name ?? carOwner ?? "").split(" ")[0] ?? "";
   const next = nextStep(b, otherFirst);
+  const deadline = deadlineLine(b);
+  const dueMoney = showsDueMoney(b);
+  const otherCars = otherCarsFilters(b);
 
   const messageOther = async (): Promise<void> => {
     const c = await action.run(() => inbox.start({ booking: b.id }));
@@ -59,9 +65,7 @@ export default function BookingScreen(): React.JSX.Element {
   const confirmAccept = (): void =>
     Alert.alert(
       "Accept this request?",
-      b.status === "held"
-        ? `${b.renter_name}'s card is held for ${money(b.total_amount, b.currency)}. It is charged once you accept and everything is checked.`
-        : `${b.renter_name} will be asked to pay ${money(b.total_amount, b.currency)}.`,
+      `${ACCEPT_TEXT} ${money(b.total_amount, b.currency)} for ${b.renter_name}.`,
       [
       { text: "Not yet", style: "cancel" },
       { text: "Accept request", onPress: async () => (await action.run(() => bookings.accept(b.id))) && reload() },
@@ -87,10 +91,17 @@ export default function BookingScreen(): React.JSX.Element {
       <Title>{b.vehicle_name}</Title>
       <Badge status={b.status} label={bookingBadgeLabel(b)} />
       <TripStages b={b} />
+      {otherCars ? (
+        <Button
+          label="See other free cars for these dates"
+          variant="secondary"
+          onPress={() => router.push({ pathname: "/search", params: { f: JSON.stringify(otherCars) } })}
+        />
+      ) : null}
       {held ? (
         <Card>
           <Text style={ui.body}>{held}</Text>
-          {b.expires_at ? <Text style={ui.muted}>{owner ? "Please answer by " : "We need an answer by "}{localDate(b.expires_at, b.timezone, true)}</Text> : null}
+          {deadline ? <Text style={ui.muted}>{deadline}</Text> : null}
         </Card>
       ) : null}
       {next.text ? (
@@ -119,7 +130,18 @@ export default function BookingScreen(): React.JSX.Element {
       {answering ? (
         <Card>
           <Text style={ui.h3}>Booking request</Text>
-          {b.expires_at ? <Text style={ui.muted}>You must answer by {localDate(b.expires_at, b.timezone, true)}</Text> : null}
+          {b.renter_profile ? (
+            <View accessibilityLabel="About the renter" testID="renter-profile">
+              <Text style={ui.body}>{b.renter_profile.first_name}</Text>
+              {profileLines(b.renter_profile).map((l) => (
+                <Text key={l} style={ui.muted}>
+                  {l}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+          {deadline && !held ? <Text style={ui.muted}>{deadline}</Text> : null}
+          <Text style={ui.muted}>{ACCEPT_TEXT}</Text>
           <ErrorText message={action.error} />
           <Button label="Accept" loading={action.busy} onPress={confirmAccept} />
           <TextField label="Reason for declining (optional)" value={declineReason} onChangeText={setDeclineReason} />
@@ -133,17 +155,13 @@ export default function BookingScreen(): React.JSX.Element {
         <Line label="Return" value={returnLabel(b)} />
         <Line label="City" value={b.city} />
         {otherFirst ? <Line label={owner ? "Renter" : "Owner"} value={otherFirst} /> : null}
-        {b.expires_at && ["requested", "awaiting_payment"].includes(b.status) ? (
-          <Text style={ui.muted}>
-            {b.status === "requested" ? (owner ? "You must answer by " : "The owner must answer by ") : "Pay by "}
-            {localDate(b.expires_at, b.timezone, true)}
-          </Text>
-        ) : null}
+        {deadline && !held && !answering ? <Text style={ui.muted}>{deadline}</Text> : null}
         {b.renter_message ? <Text style={ui.body}>“{b.renter_message}”</Text> : null}
         {b.deposit_text ? <Text style={ui.muted}>{b.deposit_text}</Text> : null}
       </Card>
 
       <Card>
+        {dueMoney ? null : <Text style={ui.muted}>Nothing is due for this booking.</Text>}
         <PriceLines
           q={{
             currency: b.currency,
@@ -153,10 +171,10 @@ export default function BookingScreen(): React.JSX.Element {
             service_fee: b.service_fee,
             tax: b.tax_amount,
             total: b.total_amount,
-            deposit: b.deposit_amount,
+            deposit: dueMoney ? b.deposit_amount : "0",
           }}
         />
-        {owner && b.owner_payout_amount ? (
+        {owner && b.owner_payout_amount && dueMoney ? (
           <Line label="Your payout (after commission)" value={money(b.owner_payout_amount, b.currency)} strong />
         ) : null}
         {Number(b.refund_amount) > 0 ? <Line label="Refunded" value={money(b.refund_amount, b.currency)} /> : null}
@@ -182,8 +200,9 @@ export default function BookingScreen(): React.JSX.Element {
 
       {b.pickup ? <PickupCard pickup={b.pickup} role={b.viewer_role} /> : null}
 
+      <DepositActions b={b} onDone={reload} />
       <ChecksPanel b={b} onDone={reload} />
-      <DamageClaimSection b={b} onMessage={messageOther} />
+      <DamageClaimSection b={b} onMessage={messageOther} onDone={reload} />
       <ReviewPanel b={b} />
       {answering ? null : <CancelPanel b={b} onDone={reload} />}
 

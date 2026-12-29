@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Text } from "react-native";
+import { TradeBlockGate } from "@/components/TradeBlock";
 
 import { cars, checkout, errorMessage, type Availability, type Checkout, type FreeWindow, type Quote, type Vehicle } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
@@ -27,7 +28,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /** The dates and full price step. No account is needed: a logged-out renter chooses guest, log in or sign up. */
-export default function BookingDatesScreen(): React.JSX.Element {
+function BookingDatesScreenInner(): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const router = useRouter();
@@ -235,5 +236,14 @@ export default function BookingDatesScreen(): React.JSX.Element {
       <ErrorText message={form.formError} />
       <Text style={ui.muted}>{POLICY_TEXT[car.cancellation_policy]}</Text>
     </Screen>
+  );
+}
+
+/** Admins and suspended members do not rent, list, offer or sell. */
+export default function BookingDatesScreen(): React.JSX.Element {
+  return (
+    <TradeBlockGate>
+      <BookingDatesScreenInner />
+    </TradeBlockGate>
   );
 }

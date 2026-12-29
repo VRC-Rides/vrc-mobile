@@ -18,7 +18,10 @@ import {
   type RegisterPayload,
 } from "@/api/auth";
 import { setSessionExpiredHandler } from "@/api/client";
+import { loadSession } from "@/auth/session";
+import { lastUser, rememberUser } from "@/auth/lastUser";
 import { getAccessToken } from "@/auth/storage";
+import { setSuspendedText } from "@/lib/suspension";
 import { unregisterPush } from "@/lib/push";
 import { currentPath } from "@/lib/safeNext";
 import type { UserMe } from "@/types/api";
@@ -47,15 +50,14 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
 
   const refresh = useCallback(async () => {
     try {
-      const token = await getAccessToken();
-      if (!token) {
-        setUser(null);
-        return;
-      }
-      const current = await meRequest();
+      // A lost connection keeps the person logged in with their last details; only the server ends a session.
+      const { user: current } = await loadSession({
+        token: getAccessToken,
+        me: meRequest,
+        cached: lastUser,
+        save: rememberUser,
+      });
       setUser(current);
-    } catch {
-      setUser(null);
     } finally {
       setLoading(false);
     }
@@ -72,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
   useEffect(() => {
     setSessionExpiredHandler(() => {
       ended.current = true;
+      void rememberUser(null);
       setUser(null);
     });
     return () => setSessionExpiredHandler(null);
@@ -84,7 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     if (loading) return;
     const [first, second] = segments as string[];
     const privateRoute =
-      ["booking", "messages", "settings", "car", "sell", "offers", "saved-searches"].includes(first ?? "") &&
+      ["booking", "messages", "settings", "car", "sell", "offers", "saved-searches", "earnings"].includes(first ?? "") &&
       !(first === "booking" && (second === "new" || second === "checkout"));
     if (!user && privateRoute) {
       const reason = ended.current ? { reason: "expired" } : {};
@@ -97,7 +100,9 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       setLoading(true);
       try {
         const current = await loginRequest(email, password);
+        await rememberUser(current);
         ended.current = false;
+        setSuspendedText(null);
         setUser(current);
         return current;
       } finally {
@@ -121,6 +126,8 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
   const logout = useCallback(async () => {
     await unregisterPush(); // needs the session, so before the tokens go
     await logoutRequest();
+    await rememberUser(null);
+    setSuspendedText(null);
     setUser(null);
   }, []);
 

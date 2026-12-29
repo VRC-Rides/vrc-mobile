@@ -27,7 +27,7 @@ const booking = (over: Record<string, unknown> = {}) => ({
   id: 12, status: "held", viewer_role: "renter", instant_book: true, vehicle: 7, vehicle_name: "1965 Ford Mustang",
   renter_name: "Riley D", city: "Boise", start_at: "2031-03-10T16:00:00Z", end_at: "2031-03-12T16:00:00Z",
   pickup_text: "Mar 10, 2031, 10:00 AM, Mountain time", return_text: "Mar 12, 2031, 10:00 AM, Mountain time",
-  timezone: "America/Boise", expires_at: "2031-03-09T16:00:00Z", currency: "USD", days: 2, subtotal: "600",
+  timezone: "America/Boise", expires_at: "2031-03-09T16:00:00Z", expires_text: "Mar 9, 2031, 10:00 AM, Mountain time", currency: "USD", days: 2, subtotal: "600",
   total_amount: "690", deposit_amount: "0", addon_amount: "0", service_fee: "0", tax_amount: "0", refund_amount: "0",
   cancelled_by: "", can_pay: false, pickup: null, awaiting: ["owner", "license"], can_accept: false, ...over,
 });
@@ -50,7 +50,7 @@ test("a renter sees the held card, what it waits for, the deadline and the plain
   mockBooking = booking();
   render(<TripScreen />);
   expect(await screen.findByText("Card held, waiting for approval: the owner and your driver's license check.")).toBeTruthy();
-  expect(screen.getByText(/We need an answer by Mar 9, 2031, 10:00 AM, Mountain time/)).toBeTruthy();
+  expect(screen.getByText(/The owner must answer by Mar 9, 2031, 10:00 AM, Mountain time/)).toBeTruthy();
   expect(screen.getByText("Mar 10, 2031, 10:00 AM, Mountain time")).toBeTruthy();
   expect(screen.queryByText(/America\/|MST|MDT/)).toBeNull();
   expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
@@ -59,7 +59,7 @@ test("a renter sees the held card, what it waits for, the deadline and the plain
 test("an owner with a held booking waiting for them can accept or decline, with the deadline", async () => {
   mockBooking = booking({ viewer_role: "owner", can_accept: true, awaiting: ["owner"] });
   render(<TripScreen />);
-  expect(await screen.findByText(/You must answer by Mar 9, 2031, 10:00 AM, Mountain time/)).toBeTruthy();
+  expect(await screen.findByText(/Please answer by Mar 9, 2031, 10:00 AM, Mountain time/)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Decline" })).toBeTruthy();
   const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   fireEvent.press(screen.getByRole("button", { name: "Accept" }));

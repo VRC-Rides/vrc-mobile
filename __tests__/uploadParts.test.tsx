@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
-import { ChecksPanel } from "@/components/TripActions";
+import { ChecksPanel } from "@/components/TripSteps";
 import { appendFile, buildForm } from "@/lib/upload";
 
 // The app's fetch (expo/fetch) cannot send React Native's {uri, name, type} file objects: it throws
@@ -11,16 +11,14 @@ jest.mock("expo-file-system", () => ({
   },
 }));
 
-const mockLibrary = jest.fn();
 const mockAdd = jest.fn();
-jest.mock("expo-image-picker", () => ({
-  requestCameraPermissionsAsync: jest.fn(async () => ({ granted: true })),
-  launchCameraAsync: jest.fn(),
-  launchImageLibraryAsync: (...a: unknown[]) => mockLibrary(...a),
+jest.mock("@/lib/upload", () => ({
+  ...jest.requireActual("@/lib/upload"),
+  pickPhoto: async () => ({ uri: "file:///c/one.jpg", name: "one.jpg", type: "image/jpeg" }),
 }));
 jest.mock("@/api/vrc", () => ({
   ...jest.requireActual("@/api/vrc"),
-  bookings: { checks: jest.fn(async () => []), addCheck: (...a: unknown[]) => mockAdd(...a) },
+  bookings: { addCheck: (...a: unknown[]) => mockAdd(...a) },
 }));
 
 // Record the parts as they are given (jest's FormData would turn an object into the text "[object Object]").
@@ -56,14 +54,17 @@ test("appendFile and buildForm add files the app's fetch can send", async () => 
   await expectSendable(partOf(form, "doc"), "b.pdf", "application/pdf");
 });
 
-test("check-in photos are sent as parts the app's fetch can send", async () => {
+test("pickup photos are sent as parts the app's fetch can send, with their kinds", async () => {
   mockAdd.mockResolvedValue({});
-  mockLibrary.mockResolvedValue({ canceled: false, assets: [{ uri: "file:///c/one.jpg", fileName: "one.jpg", mimeType: "image/jpeg" }] });
-  render(<ChecksPanel b={{ id: 9, status: "confirmed", viewer_role: "renter" } as never} onDone={jest.fn()} />);
-  fireEvent.press(await screen.findByRole("button", { name: /Add photos/ }));
-  await waitFor(() => expect(screen.getByText("Add photos (1)")).toBeTruthy());
-  fireEvent.changeText(screen.getByLabelText("Odometer reading"), "1200");
-  fireEvent.press(screen.getByRole("button", { name: "Check in" }));
+  const open = { renter: null, owner: null, differ: false, missing: ["renter", "owner"], open: true, opens_at: "x", opens_text: "x" };
+  const b = { id: 9, status: "confirmed", viewer_role: "renter", trip_steps: { pickup: open, return: { ...open, open: false, early: false }, photos_needed: { car: 1, odometer: 1 } } };
+  render(<ChecksPanel b={b as never} onDone={jest.fn()} />);
+  fireEvent.changeText(screen.getByLabelText("Mileage"), "1200");
+  fireEvent.press(screen.getByRole("button", { name: "Full" }));
+  fireEvent.press(screen.getByLabelText("Photos of the car: library"));
+  fireEvent.press(screen.getByLabelText("Photo of the mileage reading: library"));
+  await waitFor(() => expect(screen.getAllByText("one.jpg")).toHaveLength(2));
+  fireEvent.press(screen.getByRole("button", { name: "Record the pickup" }));
   await waitFor(() => expect(mockAdd).toHaveBeenCalled());
   await expectSendable(partOf(mockAdd.mock.calls[0][1], "photos"), "one.jpg", "image/jpeg");
 });

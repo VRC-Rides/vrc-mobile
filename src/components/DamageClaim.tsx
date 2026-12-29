@@ -1,223 +1,176 @@
-import { useEffect, useState } from "react";
-import { Image, Text, View } from "react-native";
+import { useState } from "react";
+import { Text, View } from "react-native";
 
-import { fileHeaders } from "@/api/client";
-import { bookings, damageClaims, rows, type Booking, type DamageClaim } from "@/api/vrc";
+import { bookings, damageClaims, type Booking, type DamageClaim } from "@/api/vrc";
 import { Button } from "@/components/Button";
+import { PhotoSet } from "@/components/PhotoSet";
+import { PrivatePhotos } from "@/components/PrivatePhotos";
 import { TextField } from "@/components/TextField";
 import { Card, ErrorText, Notice, useUi } from "@/components/UI";
-import { useForm } from "@/hooks/useForm";
-import { useAction, useLoad } from "@/hooks/useLoad";
-import { money } from "@/lib/format";
+import { useAction } from "@/hooks/useLoad";
+import { localDate, money } from "@/lib/format";
+import { claimResult, claimWord } from "@/lib/claimWords";
 import { openWeb } from "@/lib/links";
-import { appendFile, pickPhoto, type PickedFile } from "@/lib/upload";
+import { appendFile, type PickedFile } from "@/lib/upload";
 import { makeStyles, palette } from "@/theme/tokens";
 
-/** The owner has 48 hours after the return to report damage (the server checks too). */
-const CLAIM_HOURS = 48;
-const MAX_PHOTOS = 20;
+const useStyles = makeStyles((t) => ({
+  group: { gap: t.spacing.sm },
+  answer: { gap: t.px(0.2), borderWidth: 1, borderColor: palette.border, borderRadius: t.radius.sm, padding: t.spacing.sm },
+}));
 
-function withinWindow(b: Pick<Booking, "end_at">, now = Date.now()): boolean {
-  return now - new Date(b.end_at).getTime() <= CLAIM_HOURS * 3600_000;
-}
-
-const STATUS = { open: "waiting for review", approved: "approved", rejected: "not approved" } as const;
-
-/** Private photos of a claim, loaded with the signed-in token. */
-function ClaimPhotos({ ids }: { ids: number[] }): React.JSX.Element | null {
+/** The claim as both sides read it: amount, photos, what can be taken, the answer, and the decision. */
+export function ClaimView({ claim, role }: { claim: DamageClaim; role: Booking["viewer_role"] }): React.JSX.Element {
+  const ui = useUi();
   const styles = useStyles();
-  const [headers, setHeaders] = useState<Record<string, string> | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void fileHeaders().then((h) => alive && setHeaders(h));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  if (!ids.length || !headers) return null;
+  const open = claim.status === "open";
+  const ownerIds = (claim.photos ?? []).filter((p) => p.by === "owner").map((p) => p.id);
+  const renterIds = (claim.photos ?? []).filter((p) => p.by === "renter").map((p) => p.id);
+  // Older replies list only photo_ids; they are the owner's.
+  const claimIds = claim.photos ? ownerIds : (claim.photo_ids ?? []);
   return (
-    <View style={styles.photos}>
-      {ids.map((id, i) => (
-        <Image
-          key={id}
-          source={{ uri: damageClaims.photoUrl(id), headers }}
-          style={styles.photo}
-          accessibilityLabel={`Claim photo ${i + 1}`}
-        />
-      ))}
+    <View style={styles.group} testID="claim">
+      <Text style={ui.h3}>
+        Damage claim, {money(claim.amount_requested, claim.currency)} asked ({claimWord(claim)})
+      </Text>
+      <Text style={ui.body}>{claim.description}</Text>
+      <PrivatePhotos urls={claimIds.map(damageClaims.photoUrl)} label="Claim photo" />
+      {open ? (
+        <>
+          <Text style={ui.muted} testID="claim-takeable">
+            Up to {money(claim.deposit_takeable, claim.currency)} can be taken from the deposit.
+          </Text>
+          {claim.answer_due_text && !claim.renter_answered_at ? (
+            <Text style={ui.muted} testID="claim-due">
+              {role === "renter" ? `Answer by ${claim.answer_due_text}.` : `The renter can answer until ${claim.answer_due_text}.`}
+            </Text>
+          ) : null}
+        </>
+      ) : null}
+      {claim.renter_answer ? (
+        <View style={styles.answer} testID="claim-answer">
+          <Text style={ui.h3}>
+            {role === "renter" ? "Your answer" : "The renter's answer"}
+            {claim.renter_answered_at ? ` (${localDate(claim.renter_answered_at, undefined, true)})` : ""}
+          </Text>
+          <Text style={ui.body}>{claim.renter_answer}</Text>
+          <PrivatePhotos urls={renterIds.map(damageClaims.photoUrl)} label="Answer photo" />
+        </View>
+      ) : null}
+      {!open ? (
+        <Notice tone={Number(claim.capture_amount ?? 0) > 0 ? "warning" : "default"}>
+          {claimResult(claim)}
+          {claim.decision_note ? `\nReason: ${claim.decision_note}` : ""}
+          {claim.decided_at ? `\n${localDate(claim.decided_at, undefined, true)}` : ""}
+        </Notice>
+      ) : null}
     </View>
   );
 }
 
-function ClaimCard({ claim, b, onMessage }: { claim: DamageClaim; b: Booking; onMessage: () => void }): React.JSX.Element {
+function OpenForm({ b, onDone, onCancel }: { b: Booking; onDone: () => void; onCancel: () => void }): React.JSX.Element {
+  const [what, setWhat] = useState("");
+  const [amount, setAmount] = useState("");
+  const [photos, setPhotos] = useState<PickedFile[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
+  const action = useAction();
+
+  async function send(): Promise<void> {
+    const n = Number(amount.replace(",", "."));
+    const p = !what.trim() ? "Say what happened." : !(n > 0) ? "Enter the amount you ask for." : photos.length < 1 ? "Add at least one photo of the damage." : null;
+    setProblem(p);
+    if (p) return;
+    const fd = new FormData();
+    fd.append("description", what.trim());
+    fd.append("amount_requested", String(n));
+    photos.forEach((f) => appendFile(fd, "photos", f));
+    if (await action.run(async () => (await bookings.damageClaim(b.id, fd), true))) onDone();
+  }
+
+  return (
+    <View style={useStyles().group}>
+      <TextField label="What happened" value={what} onChangeText={setWhat} multiline maxLength={4000} />
+      <TextField label={`Amount asked (${b.currency})`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
+      <PhotoSet label="Photos of the damage" hint="At least one. The renter and VRC Rides see them." files={photos} onChange={setPhotos} />
+      <ErrorText message={problem ?? action.error} />
+      <Button label="Send the claim" variant="danger" loading={action.busy} onPress={send} />
+      <Button label="Cancel" variant="ghost" onPress={onCancel} />
+    </View>
+  );
+}
+
+function AnswerForm({ claim, onDone }: { claim: DamageClaim; onDone: () => void }): React.JSX.Element {
+  const [text, setText] = useState("");
+  const [photos, setPhotos] = useState<PickedFile[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
+  const action = useAction();
+  return (
+    <View style={useStyles().group} accessibilityLabel="Answer the claim">
+      <TextField label="Your answer" value={text} onChangeText={setText} multiline maxLength={4000} />
+      <PhotoSet label="Photos (optional)" hint="Anything that shows the car's condition." files={photos} onChange={setPhotos} />
+      <ErrorText message={problem ?? action.error} />
+      <Button
+        label="Send my answer"
+        loading={action.busy}
+        onPress={async () => {
+          const p = text.trim() ? null : "Write your answer.";
+          setProblem(p);
+          if (p) return;
+          const fd = new FormData();
+          fd.append("text", text.trim());
+          photos.forEach((f) => appendFile(fd, "photos", f));
+          if (await action.run(async () => (await damageClaims.answer(claim.id, fd), true))) onDone();
+        }}
+      />
+    </View>
+  );
+}
+
+/** The claim on a booking: the owner opens it, the renter answers it, both read the result. */
+export function DamageClaimSection({ b, onMessage, onDone }: { b: Booking; onMessage: () => void; onDone: () => void }): React.JSX.Element | null {
   const ui = useUi();
-  const owner = b.viewer_role === "owner";
-  const cur = claim.currency || b.currency;
-  const taken = Number(claim.capture_amount) > 0;
+  const [form, setForm] = useState(false);
+  const claim = b.claim ?? null;
+  const role = b.viewer_role;
+  const canOpen = !!b.can_open_claim && role === "owner";
+  if (!claim && !canOpen) return null;
+  const answering = !!claim && claim.status === "open" && role === "renter" && !claim.renter_answered_at;
   return (
     <Card>
-      <Text style={ui.h3}>Damage claim: {STATUS[claim.status]}</Text>
-      <Text style={ui.body}>Amount claimed: {money(claim.amount_requested, cur)}</Text>
-      <Text style={ui.body}>{claim.description}</Text>
-      <ClaimPhotos ids={claim.photo_ids} />
-      {claim.status === "open" ? (
-        <Text style={ui.muted}>
-          {owner
-            ? "Your payout is paused while an admin reviews this claim."
-            : `Your deposit of ${money(b.deposit_amount, b.currency)} is held until an admin decides. You can answer the owner or contact support.`}
-        </Text>
-      ) : null}
-      {claim.status === "approved" ? (
-        <Text style={ui.body}>
-          {taken
-            ? `${owner ? "Taken from the renter's deposit" : "Taken from your deposit"}: ${money(claim.capture_amount, cur)}`
-            : owner
-              ? "Approved, with nothing taken from the deposit."
-              : "Approved, with nothing taken from your deposit."}
-        </Text>
-      ) : null}
-      {claim.status === "rejected" ? (
-        <Text style={ui.body}>{owner ? "Your payout goes ahead." : "Your deposit is not charged for this claim."}</Text>
-      ) : null}
-      {claim.decision_note ? <Text style={ui.muted}>{claim.decision_note}</Text> : null}
-      {owner ? null : (
+      <Text style={ui.h3}>{claim ? "Damage claim" : "Report damage"}</Text>
+      {claim ? (
         <>
-          <Button label="Message the owner" variant="secondary" onPress={onMessage} />
-          <Button label="Contact support" variant="ghost" onPress={() => openWeb("/contact")} />
+          {answering ? (
+            <Notice tone="warning">
+              The owner reported damage. Your answer goes to VRC Rides, who decide. Up to {money(claim.deposit_takeable, claim.currency)} can be taken from your deposit.
+            </Notice>
+          ) : null}
+          <ClaimView claim={claim} role={role} />
+          {answering ? <AnswerForm claim={claim} onDone={onDone} /> : null}
+          {role === "renter" ? (
+            <>
+              <Button label="Message the owner" variant="secondary" onPress={onMessage} />
+              <Button label="Contact support" variant="ghost" onPress={() => openWeb("/contact")} />
+            </>
+          ) : null}
+        </>
+      ) : form ? (
+        <OpenForm
+          b={b}
+          onCancel={() => setForm(false)}
+          onDone={() => {
+            setForm(false);
+            onDone();
+          }}
+        />
+      ) : (
+        <>
+          <Text style={ui.muted}>
+            Report damage within 48 hours of the return. VRC Rides reviews it, asks the renter to answer, and may take part of the deposit. One claim can be open at a time.
+          </Text>
+          <Button label="Report damage" variant="secondary" onPress={() => setForm(true)} />
         </>
       )}
     </Card>
   );
 }
-
-function ClaimForm({ b, onSent, onCancel }: { b: Booking; onSent: () => void; onCancel: () => void }): React.JSX.Element {
-  const ui = useUi();
-  const styles = useStyles();
-  const form = useForm({ amount_requested: "amount" });
-  const action = useAction(form);
-  const [amount, setAmount] = useState("");
-  const [what, setWhat] = useState("");
-  const [photos, setPhotos] = useState<PickedFile[]>([]);
-  const [photoError, setPhotoError] = useState<string | null>(null);
-
-  async function add(source: "camera" | "library"): Promise<void> {
-    setPhotoError(null);
-    if (photos.length >= MAX_PHOTOS) {
-      setPhotoError(`Up to ${MAX_PHOTOS} photos.`);
-      return;
-    }
-    try {
-      const p = await pickPhoto(source);
-      if (p) setPhotos((all) => [...all, p]);
-    } catch (err) {
-      setPhotoError(err instanceof Error ? err.message : "Could not add the photo.");
-    }
-  }
-
-  async function send(): Promise<void> {
-    const e: Record<string, string> = {};
-    const n = Number(amount.replace(",", "."));
-    if (!amount.trim() || !(n > 0)) e.amount = "Enter the amount you are claiming.";
-    if (!what.trim()) e.description = "Tell us what happened.";
-    if (!form.check(e)) return;
-    const fd = new FormData();
-    fd.append("amount_requested", amount.trim());
-    fd.append("description", what.trim());
-    photos.forEach((p) => appendFile(fd, "photos", p));
-    if (await action.run(() => bookings.damageClaim(b.id, fd))) onSent();
-  }
-
-  return (
-    <Card>
-      <Text style={ui.h3}>Report damage</Text>
-      <Text style={ui.muted}>
-        Open a claim within 48 hours of the return. An admin reviews it and may take part of the deposit. Your payout is
-        paused until then.
-      </Text>
-      <TextField
-        form={form}
-        name="amount"
-        label={`Amount claimed (${b.currency})`}
-        value={amount}
-        onChangeText={setAmount}
-        keyboardType="decimal-pad"
-      />
-      <TextField form={form} name="description" label="What happened" value={what} onChangeText={setWhat} multiline maxLength={4000} />
-      <View ref={(v) => form.register("photos", v)} collapsable={false} style={styles.group}>
-        <Text style={ui.muted}>Photos of the damage</Text>
-        {photos.map((p, i) => (
-          <View key={`${p.uri}-${i}`} style={styles.photoRow}>
-            <Text style={[ui.body, styles.photoName]}>{p.name}</Text>
-            <Button
-              label="Remove"
-              variant="ghost"
-              accessibilityLabel={`Remove ${p.name}`}
-              onPress={() => setPhotos((all) => all.filter((_, j) => j !== i))}
-            />
-          </View>
-        ))}
-        <View style={styles.row}>
-          <View style={styles.flex}>
-            <Button label="Camera" variant="secondary" onPress={() => add("camera")} />
-          </View>
-          <View style={styles.flex}>
-            <Button label="Photos" variant="secondary" onPress={() => add("library")} />
-          </View>
-        </View>
-        <ErrorText message={photoError ?? form.errors.photos} />
-      </View>
-      <ErrorText message={form.formError} />
-      <Button label="Send damage claim" variant="danger" loading={action.busy} onPress={send} />
-      <Button label="Cancel" variant="ghost" onPress={onCancel} />
-    </Card>
-  );
-}
-
-/** Damage claim on a trip: the owner reports it, both sides see it. Loads its own claims. */
-export function DamageClaimSection({ b, onMessage }: { b: Booking; onMessage: () => void }): React.JSX.Element | null {
-  const { data, reload } = useLoad<DamageClaim[]>(async () => {
-    try {
-      return rows(await damageClaims.list()).filter((c) => c.booking === b.id);
-    } catch {
-      return [];
-    }
-  }, [b.id, b.status]);
-  const [open, setOpen] = useState(false);
-  const [sent, setSent] = useState(false);
-  const claims = data ?? [];
-  const hasOpen = claims.some((c) => c.status === "open");
-  const owner = b.viewer_role === "owner";
-  const canReport =
-    owner && ["in_progress", "completed"].includes(b.status) && withinWindow(b) && !hasOpen && !sent;
-
-  return (
-    <>
-      {sent && !claims.length ? <Notice tone="success">Claim sent. An admin will review it.</Notice> : null}
-      {claims.map((c) => (
-        <ClaimCard key={c.id} claim={c} b={b} onMessage={onMessage} />
-      ))}
-      {canReport && !open ? <Button label="Report damage" variant="secondary" onPress={() => setOpen(true)} /> : null}
-      {canReport && open ? (
-        <ClaimForm
-          b={b}
-          onCancel={() => setOpen(false)}
-          onSent={() => {
-            setOpen(false);
-            setSent(true);
-            void reload();
-          }}
-        />
-      ) : null}
-    </>
-  );
-}
-
-const useStyles = makeStyles((t) => ({
-  group: { gap: t.spacing.sm },
-  row: { flexDirection: "row", gap: t.spacing.sm },
-  flex: { flex: 1 },
-  photoRow: { flexDirection: "row", alignItems: "center", gap: t.spacing.sm },
-  photoName: { flex: 1 },
-  photos: { flexDirection: "row", flexWrap: "wrap", gap: t.spacing.sm },
-  photo: { width: t.px(5), height: t.px(5), borderRadius: t.radius.sm, backgroundColor: palette.surfaceAlt },
-}));

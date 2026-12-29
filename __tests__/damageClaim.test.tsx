@@ -2,15 +2,16 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 
 import { ApiError } from "@/api/client";
 import { DamageClaimSection } from "@/components/DamageClaim";
+import { claimResult, claimWord } from "@/lib/claimWords";
 import { resetRouter } from "../test-utils/routerMock";
 
 const mockOpen = jest.fn();
-const mockClaims = jest.fn();
+const mockAnswer = jest.fn();
 const mockPick = jest.fn();
 jest.mock("@/api/vrc", () => ({
   ...jest.requireActual("@/api/vrc"),
   bookings: { damageClaim: (...a: unknown[]) => mockOpen(...a) },
-  damageClaims: { ...jest.requireActual("@/api/vrc").damageClaims, list: (...a: unknown[]) => mockClaims(...a) },
+  damageClaims: { ...jest.requireActual("@/api/vrc").damageClaims, answer: (...a: unknown[]) => mockAnswer(...a) },
 }));
 jest.mock("@/lib/upload", () => ({
   ...jest.requireActual("@/lib/upload"),
@@ -20,152 +21,160 @@ jest.mock("@/auth/storage", () => ({ getAccessToken: jest.fn(async () => "tok") 
 const mockOpenWeb = jest.fn();
 jest.mock("@/lib/links", () => ({ openWeb: (...a: unknown[]) => mockOpenWeb(...a) }));
 
-const soon = (hours: number): string => new Date(Date.now() + hours * 3600_000).toISOString();
-const booking = (over: Record<string, unknown> = {}) =>
-  ({ id: 12, status: "completed", viewer_role: "owner", currency: "USD", end_at: soon(-5), deposit_amount: "300.00", ...over }) as never;
 const claim = (over: Record<string, unknown> = {}) => ({
   id: 7, booking: 12, description: "Dent in the left door.", amount_requested: "250.00", currency: "USD",
-  status: "open", capture_amount: "0.00", decision_note: "", photo_ids: [31, 32], created_at: soon(-1), ...over,
+  status: "open", status_text: "Waiting for review", capture_amount: "0.00", decision_note: "", decided_at: null,
+  created_at: "2031-03-12T16:00:00Z", photo_ids: [31, 32], photos: [{ id: 31, by: "owner" }, { id: 32, by: "owner" }],
+  answer_due_at: "2031-03-15T16:00:00Z", answer_due_text: "Mar 15, 2031, 10:00 AM, Mountain time", renter_answer: "",
+  renter_answered_at: null, deposit_takeable: "250.00", ...over,
 });
+const booking = (over: Record<string, unknown> = {}) =>
+  ({ id: 12, status: "completed", viewer_role: "owner", currency: "USD", deposit_amount: "300.00", claim: null, can_open_claim: true, ...over }) as never;
 
 beforeEach(() => {
   resetRouter();
-  [mockOpen, mockClaims, mockPick, mockOpenWeb].forEach((m) => m.mockReset());
-  mockClaims.mockResolvedValue([]);
+  [mockOpen, mockAnswer, mockPick, mockOpenWeb].forEach((m) => m.mockReset());
 });
 
-describe("owner", () => {
-  test("shows Report damage within the claim window and opens the form", async () => {
-    render(<DamageClaimSection b={booking()} onMessage={jest.fn()} />);
-    fireEvent.press(await screen.findByRole("button", { name: "Report damage" }));
-    expect(screen.getByLabelText("Amount claimed (USD)")).toBeTruthy();
-    expect(screen.getByLabelText("What happened")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Camera" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Photos" })).toBeTruthy();
-  });
-
-  test("no Report damage after the 48 hour window, before the trip ends, or for a renter", async () => {
-    const { rerender } = render(<DamageClaimSection b={booking({ end_at: soon(-60) })} onMessage={jest.fn()} />);
-    await waitFor(() => expect(mockClaims).toHaveBeenCalled());
+describe("owner reports damage", () => {
+  test("the button shows only when the API says the claim can be opened", () => {
+    const { rerender } = render(<DamageClaimSection b={booking()} onMessage={jest.fn()} onDone={jest.fn()} />);
+    expect(screen.getByRole("button", { name: "Report damage" })).toBeTruthy();
+    rerender(<DamageClaimSection b={booking({ can_open_claim: false })} onMessage={jest.fn()} onDone={jest.fn()} />);
     expect(screen.queryByRole("button", { name: "Report damage" })).toBeNull();
-    rerender(<DamageClaimSection b={booking({ status: "confirmed" })} onMessage={jest.fn()} />);
-    expect(screen.queryByRole("button", { name: "Report damage" })).toBeNull();
-    rerender(<DamageClaimSection b={booking({ viewer_role: "renter" })} onMessage={jest.fn()} />);
+    rerender(<DamageClaimSection b={booking({ viewer_role: "renter" })} onMessage={jest.fn()} onDone={jest.fn()} />);
     expect(screen.queryByRole("button", { name: "Report damage" })).toBeNull();
   });
 
-  test("empty fields are stopped with a message on each field and nothing is sent", async () => {
-    render(<DamageClaimSection b={booking()} onMessage={jest.fn()} />);
-    fireEvent.press(await screen.findByRole("button", { name: "Report damage" }));
-    fireEvent.press(screen.getByRole("button", { name: "Send damage claim" }));
-    expect(await screen.findByText("Enter the amount you are claiming.")).toBeTruthy();
-    expect(screen.getByText("Tell us what happened.")).toBeTruthy();
+  test("a claim needs a description, an amount and at least one photo", async () => {
+    render(<DamageClaimSection b={booking()} onMessage={jest.fn()} onDone={jest.fn()} />);
+    fireEvent.press(screen.getByRole("button", { name: "Report damage" }));
+    fireEvent.press(screen.getByRole("button", { name: "Send the claim" }));
+    expect(await screen.findByText("Say what happened.")).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText("What happened"), "Dent in the left door.");
+    fireEvent.press(screen.getByRole("button", { name: "Send the claim" }));
+    expect(await screen.findByText("Enter the amount you ask for.")).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText("Amount asked (USD)"), "250");
+    fireEvent.press(screen.getByRole("button", { name: "Send the claim" }));
+    expect(await screen.findByText("Add at least one photo of the damage.")).toBeTruthy();
     expect(mockOpen).not.toHaveBeenCalled();
   });
 
-  test("sends amount, description and photos as one form, then shows the waiting claim", async () => {
+  test("sends description, amount and photos as one form", async () => {
     mockPick.mockResolvedValue({ uri: "file:///a.jpg", name: "a.jpg", type: "image/jpeg" });
     mockOpen.mockResolvedValue(claim());
-    render(<DamageClaimSection b={booking()} onMessage={jest.fn()} />);
-    fireEvent.press(await screen.findByRole("button", { name: "Report damage" }));
-    fireEvent.changeText(screen.getByLabelText("Amount claimed (USD)"), "250");
+    const done = jest.fn();
+    render(<DamageClaimSection b={booking()} onMessage={jest.fn()} onDone={done} />);
+    fireEvent.press(screen.getByRole("button", { name: "Report damage" }));
     fireEvent.changeText(screen.getByLabelText("What happened"), "Dent in the left door.");
-    fireEvent.press(screen.getByRole("button", { name: "Photos" }));
+    fireEvent.changeText(screen.getByLabelText("Amount asked (USD)"), "250");
+    fireEvent.press(screen.getByLabelText("Photos of the damage: library"));
     expect(await screen.findByText("a.jpg")).toBeTruthy();
-    mockClaims.mockResolvedValue([claim()]);
-    fireEvent.press(screen.getByRole("button", { name: "Send damage claim" }));
+    fireEvent.press(screen.getByRole("button", { name: "Send the claim" }));
     await waitFor(() => expect(mockOpen).toHaveBeenCalled());
     const [id, fd] = mockOpen.mock.calls[0] as [number, FormData];
     expect(id).toBe(12);
     expect(fd.get("amount_requested")).toBe("250");
     expect(fd.get("description")).toBe("Dent in the left door.");
     expect(fd.getAll("photos")).toHaveLength(1);
-    expect(await screen.findByText("Damage claim: waiting for review")).toBeTruthy();
-    expect(screen.getByText("Amount claimed: $250")).toBeTruthy();
-    expect(screen.getByText("Dent in the left door.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Report damage" })).toBeNull();
+    await waitFor(() => expect(done).toHaveBeenCalled());
   });
 
-  test("a server error lands on its own field", async () => {
-    mockOpen.mockRejectedValue(new ApiError(400, "bad", { amount_requested: ["Ensure this value is greater than or equal to 0."] }));
-    render(<DamageClaimSection b={booking()} onMessage={jest.fn()} />);
-    fireEvent.press(await screen.findByRole("button", { name: "Report damage" }));
-    fireEvent.changeText(screen.getByLabelText("Amount claimed (USD)"), "5");
-    fireEvent.changeText(screen.getByLabelText("What happened"), "Scratch");
-    fireEvent.press(screen.getByRole("button", { name: "Send damage claim" }));
-    expect(await screen.findByText("Ensure this value is greater than or equal to 0.")).toBeTruthy();
-  });
-
-  test("a general server message (window closed) is shown and the form stays", async () => {
-    mockOpen.mockRejectedValue(new ApiError(400, "Damage claims must be opened within 48 hours of return.", ["Damage claims must be opened within 48 hours of return."]));
-    render(<DamageClaimSection b={booking()} onMessage={jest.fn()} />);
-    fireEvent.press(await screen.findByRole("button", { name: "Report damage" }));
-    fireEvent.changeText(screen.getByLabelText("Amount claimed (USD)"), "5");
-    fireEvent.changeText(screen.getByLabelText("What happened"), "Scratch");
-    fireEvent.press(screen.getByRole("button", { name: "Send damage claim" }));
-    expect(await screen.findByText("Damage claims must be opened within 48 hours of return.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Send damage claim" })).toBeTruthy();
-  });
-
-  test("a photo can be removed before sending", async () => {
+  test("a server message is shown and the form stays", async () => {
     mockPick.mockResolvedValue({ uri: "file:///a.jpg", name: "a.jpg", type: "image/jpeg" });
-    render(<DamageClaimSection b={booking()} onMessage={jest.fn()} />);
-    fireEvent.press(await screen.findByRole("button", { name: "Report damage" }));
-    fireEvent.press(screen.getByRole("button", { name: "Camera" }));
-    fireEvent.press(await screen.findByRole("button", { name: "Remove a.jpg" }));
-    expect(screen.queryByText("a.jpg")).toBeNull();
+    mockOpen.mockRejectedValue(new ApiError(400, "x", ["Damage claims must be opened within 48 hours of return."]));
+    render(<DamageClaimSection b={booking()} onMessage={jest.fn()} onDone={jest.fn()} />);
+    fireEvent.press(screen.getByRole("button", { name: "Report damage" }));
+    fireEvent.changeText(screen.getByLabelText("What happened"), "Scratch");
+    fireEvent.changeText(screen.getByLabelText("Amount asked (USD)"), "5");
+    fireEvent.press(screen.getByLabelText("Photos of the damage: camera"));
+    await screen.findByText("a.jpg");
+    fireEvent.press(screen.getByRole("button", { name: "Send the claim" }));
+    expect(await screen.findByText("Damage claims must be opened within 48 hours of return.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send the claim" })).toBeTruthy();
   });
 });
 
-describe("claim shown on the trip", () => {
-  test("owner sees an approved claim with what was taken from the deposit", async () => {
-    mockClaims.mockResolvedValue([claim({ status: "approved", capture_amount: "200.00", decision_note: "Photos match." })]);
-    render(<DamageClaimSection b={booking()} onMessage={jest.fn()} />);
-    expect(await screen.findByText("Damage claim: approved")).toBeTruthy();
-    expect(screen.getByText("Taken from the renter's deposit: $200")).toBeTruthy();
-    expect(screen.getByText("Photos match.")).toBeTruthy();
+describe("both sides see the claim", () => {
+  test("amount, what can be taken, the answer date and the photos with the token", async () => {
+    render(<DamageClaimSection b={booking({ claim: claim(), can_open_claim: false })} onMessage={jest.fn()} onDone={jest.fn()} />);
+    expect(screen.getByText("Damage claim, $250 asked (Waiting for review)")).toBeTruthy();
+    expect(screen.getByText("Dent in the left door.")).toBeTruthy();
+    expect(screen.getByText("Up to $250 can be taken from the deposit.")).toBeTruthy();
+    expect(screen.getByText("The renter can answer until Mar 15, 2031, 10:00 AM, Mountain time.")).toBeTruthy();
+    const photo = await screen.findByLabelText("Claim photo 1");
+    await waitFor(() => expect(photo.props.source.headers).toEqual(expect.objectContaining({ Authorization: "Bearer tok" })));
+    expect(photo.props.source.uri).toMatch(/\/api\/trip-photos\/claim\/31\/$/);
   });
 
-  test("renter sees the claim, what it means for the deposit, and can answer", async () => {
+  test("the renter answers with text and photos", async () => {
+    mockPick.mockResolvedValue({ uri: "file:///b.jpg", name: "b.jpg", type: "image/jpeg" });
+    mockAnswer.mockResolvedValue(claim());
+    const done = jest.fn();
+    render(<DamageClaimSection b={booking({ viewer_role: "renter", claim: claim(), can_open_claim: false })} onMessage={jest.fn()} onDone={done} />);
+    expect(screen.getByText(/Up to \$250 can be taken from your deposit/)).toBeTruthy();
+    expect(screen.getByText("Answer by Mar 15, 2031, 10:00 AM, Mountain time.")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Send my answer" }));
+    expect(await screen.findByText("Write your answer.")).toBeTruthy();
+    expect(mockAnswer).not.toHaveBeenCalled();
+    fireEvent.changeText(screen.getByLabelText("Your answer"), "It was there when I picked it up.");
+    fireEvent.press(screen.getByLabelText("Photos (optional): library"));
+    await screen.findByText("b.jpg");
+    fireEvent.press(screen.getByRole("button", { name: "Send my answer" }));
+    await waitFor(() => expect(mockAnswer).toHaveBeenCalled());
+    const [id, fd] = mockAnswer.mock.calls[0] as [number, FormData];
+    expect(id).toBe(7);
+    expect(fd.get("text")).toBe("It was there when I picked it up.");
+    expect(fd.getAll("photos")).toHaveLength(1);
+    await waitFor(() => expect(done).toHaveBeenCalled());
+  });
+
+  test("an answered claim shows the answer to both sides and no answer form", () => {
+    const answered = claim({ renter_answer: "Already there at pickup.", renter_answered_at: "2031-03-13T16:00:00Z", photos: [{ id: 31, by: "owner" }, { id: 40, by: "renter" }] });
+    const { rerender } = render(<DamageClaimSection b={booking({ viewer_role: "renter", claim: answered, can_open_claim: false })} onMessage={jest.fn()} onDone={jest.fn()} />);
+    expect(screen.getByText("Already there at pickup.")).toBeTruthy();
+    expect(screen.getByText(/^Your answer/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Send my answer" })).toBeNull();
+    rerender(<DamageClaimSection b={booking({ claim: answered, can_open_claim: false })} onMessage={jest.fn()} onDone={jest.fn()} />);
+    expect(screen.getByText(/^The renter's answer/)).toBeTruthy();
+  });
+
+  test("the renter can message the owner or contact support", () => {
     const onMessage = jest.fn();
-    mockClaims.mockResolvedValue([claim()]);
-    render(<DamageClaimSection b={booking({ viewer_role: "renter" })} onMessage={onMessage} />);
-    expect(await screen.findByText("Damage claim: waiting for review")).toBeTruthy();
-    expect(screen.getByText("Amount claimed: $250")).toBeTruthy();
-    expect(screen.getByText("Dent in the left door.")).toBeTruthy();
-    expect(screen.getByText(/Your deposit of \$300 is held until an admin decides/)).toBeTruthy();
+    render(<DamageClaimSection b={booking({ viewer_role: "renter", claim: claim(), can_open_claim: false })} onMessage={onMessage} onDone={jest.fn()} />);
     fireEvent.press(screen.getByRole("button", { name: "Message the owner" }));
     expect(onMessage).toHaveBeenCalled();
     fireEvent.press(screen.getByRole("button", { name: "Contact support" }));
     expect(mockOpenWeb).toHaveBeenCalledWith("/contact");
-    expect(screen.queryByRole("button", { name: "Report damage" })).toBeNull();
   });
 
-  test("renter of a rejected claim is told the deposit is released", async () => {
-    mockClaims.mockResolvedValue([claim({ status: "rejected" })]);
-    render(<DamageClaimSection b={booking({ viewer_role: "renter" })} onMessage={jest.fn()} />);
-    expect(await screen.findByText("Damage claim: not approved")).toBeTruthy();
-    expect(screen.getByText("Your deposit is not charged for this claim.")).toBeTruthy();
+  test("no claim and none to open: nothing is shown", () => {
+    render(<DamageClaimSection b={booking({ viewer_role: "renter", can_open_claim: false })} onMessage={jest.fn()} onDone={jest.fn()} />);
+    expect(screen.queryByText(/damage/i)).toBeNull();
+  });
+});
+
+describe("the decision in words", () => {
+  const decided = (status: string, taken: string) => ({ status, capture_amount: taken, amount_requested: "250.00", currency: "USD", status_text: "" }) as never;
+
+  test("a $0 result is never called approved", () => {
+    expect(claimWord(decided("approved", "0.00"))).toBe("Rejected");
+    expect(claimResult(decided("approved", "0.00"))).toBe("Rejected. Nothing is taken from the deposit.");
+    expect(claimResult(decided("rejected", "0.00"))).toBe("Rejected. Nothing is taken from the deposit.");
   });
 
-  test("renter of an approved claim sees the amount taken", async () => {
-    mockClaims.mockResolvedValue([claim({ status: "approved", capture_amount: "120.00" })]);
-    render(<DamageClaimSection b={booking({ viewer_role: "renter" })} onMessage={jest.fn()} />);
-    expect(await screen.findByText("Taken from your deposit: $120")).toBeTruthy();
+  test("approved in full and in part say how much is taken", () => {
+    expect(claimWord(decided("approved", "250.00"))).toBe("Approved in full");
+    expect(claimResult(decided("approved", "250.00"))).toBe("Approved in full. $250 is taken from the deposit.");
+    expect(claimWord(decided("approved", "100.00"))).toBe("Approved in part");
+    expect(claimResult(decided("approved", "100.00"))).toBe("Approved in part. $100 of $250 is taken from the deposit.");
   });
 
-  test("claims on other trips are not shown, and a trip with none shows nothing for a renter", async () => {
-    mockClaims.mockResolvedValue([claim({ booking: 99 })]);
-    render(<DamageClaimSection b={booking({ viewer_role: "renter" })} onMessage={jest.fn()} />);
-    await waitFor(() => expect(mockClaims).toHaveBeenCalled());
-    expect(screen.queryByText(/Damage claim/)).toBeNull();
-  });
-
-  test("photos are fetched with the signed-in token", async () => {
-    mockClaims.mockResolvedValue([claim()]);
-    render(<DamageClaimSection b={booking({ viewer_role: "renter" })} onMessage={jest.fn()} />);
-    const photo = await screen.findByLabelText("Claim photo 1");
-    await waitFor(() => expect(photo.props.source.headers).toEqual(expect.objectContaining({ Authorization: "Bearer tok" })));
-    expect(photo.props.source.uri).toMatch(/\/api\/trip-photos\/claim\/31\/$/);
+  test("a decided claim shows the result, the reason and no $0 approval", () => {
+    const c = claim({ status: "approved", capture_amount: "0.00", decision_note: "No proof of damage.", decided_at: "2031-03-16T16:00:00Z" });
+    render(<DamageClaimSection b={booking({ claim: c, can_open_claim: true })} onMessage={jest.fn()} onDone={jest.fn()} />);
+    expect(screen.getByText(/Rejected\. Nothing is taken from the deposit\./)).toBeTruthy();
+    expect(screen.getByText(/Reason: No proof of damage\./)).toBeTruthy();
+    expect(screen.queryByText(/Approved/)).toBeNull();
   });
 });

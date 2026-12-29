@@ -1,11 +1,12 @@
 import { useRouter } from "expo-router";
+import { TradeBlockGate } from "@/components/TradeBlock";
 
 import { CarForm, EMPTY_CAR } from "@/components/CarForm";
 import { Screen } from "@/components/Screen";
 import { Notice } from "@/components/UI";
 
 /** Step 1: save the car. Photos, calendar and the listing checklist follow on its edit screen. */
-export default function NewCarScreen(): React.JSX.Element {
+function NewCarScreenInner(): React.JSX.Element {
   const router = useRouter();
   return (
     <Screen scroll>
@@ -18,5 +19,14 @@ export default function NewCarScreen(): React.JSX.Element {
         onSaved={(car) => router.replace({ pathname: "/car/[id]", params: { id: String(car.id), tab: "photos" } })}
       />
     </Screen>
+  );
+}
+
+/** Admins and suspended members do not rent, list, offer or sell. */
+export default function NewCarScreen(): React.JSX.Element {
+  return (
+    <TradeBlockGate>
+      <NewCarScreenInner />
+    </TradeBlockGate>
   );
 }

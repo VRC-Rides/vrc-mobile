@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { RefreshControl, SectionList, Text, View } from "react-native";
 
@@ -19,9 +19,9 @@ type Side = "renter" | "owner";
 let lastSide: Side = "renter";
 
 /** Todo kinds about trips; the rest show on the Account and Sell tabs. Each side shows only its own work. */
-const BOTH_KINDS = ["trip_starting", "trip_ending", "check_in_needed", "check_out_needed", "claim_to_answer", "review_to_write"];
+const BOTH_KINDS = ["trip_starting", "trip_ending", "check_in_needed", "check_out_needed", "difference_to_accept", "claim_to_answer", "review_to_write"];
 const KINDS: Record<Side, string[]> = {
-  renter: ["payment_due", "license_needed", ...BOTH_KINDS],
+  renter: ["payment_due", "license_needed", "deposit_card_needed", ...BOTH_KINDS],
   owner: ["booking_request", ...BOTH_KINDS],
 };
 
@@ -89,7 +89,12 @@ function TripsList(): React.JSX.Element {
   const router = useRouter();
   const todo = useTodo();
   // Opens on the side that needs action; otherwise on the side used last (Renting at first).
-  const [chosen, setChosen] = useState<Side | null>(null);
+  const { as } = useLocalSearchParams<{ as?: string }>();
+  const [chosen, setChosen] = useState<Side | null>(as === "owner" ? "owner" : null);
+  // "Requests and bookings" in the menu opens the owner side, even when this tab is already open.
+  useEffect(() => {
+    if (as === "owner") setChosen("owner");
+  }, [as]);
   const side: Side = chosen ?? (todo.loaded ? sideNeedingAction(todo.items) ?? lastSide : lastSide);
   const setSide = (s: Side): void => {
     lastSide = s;

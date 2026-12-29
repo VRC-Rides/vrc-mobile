@@ -8,6 +8,8 @@ import { Button } from "@/components/Button";
 import { PageHeader } from "@/components/Chrome";
 import { OfferCard, foldOffers } from "@/components/OfferCard";
 import { TodoList, useTodo } from "@/components/TodoList";
+import { AdminWork, TradeBlockNotice } from "@/components/TradeBlock";
+import { useTradeBlock } from "@/lib/tradeBlock";
 import { Badge, ListRow, Loading } from "@/components/UI";
 import { useLoad, useReloadOnFocus } from "@/hooks/useLoad";
 import { money } from "@/lib/format";
@@ -49,6 +51,7 @@ export default function SellScreen(): React.JSX.Element {
   const t = useTokens();
   const router = useRouter();
   const { user } = useAuth();
+  const block = useTradeBlock();
   const { data, loading, reload } = useLoad<Mine | null>(async () => {
     if (!user) return null;
     const [mine, listings, offers] = await Promise.all([
@@ -86,16 +89,23 @@ export default function SellScreen(): React.JSX.Element {
         refreshControl={user ? <RefreshControl refreshing={loading && !!data} onRefresh={reload} /> : undefined}
       >
         {user && loading && !data ? <Loading /> : null}
+        {block ? (
+          <View style={styles.pad}>{block.kind === "admin" ? <AdminWork /> : <TradeBlockNotice block={block} />}</View>
+        ) : null}
 
         {user && hasAny && data ? (
           <>
             <View style={[styles.pad, styles.addRow]}>
-              <View style={styles.addButton}>
-                <Button label="List another car for rent" variant="secondary" onPress={toRent} />
-              </View>
-              <View style={styles.addButton}>
-                <Button label="List another car for sale" variant="secondary" onPress={toSell} />
-              </View>
+              {block ? null : (
+                <View style={styles.addButton}>
+                  <Button label="List another car for rent" variant="secondary" onPress={toRent} />
+                </View>
+              )}
+              {block ? null : (
+                <View style={styles.addButton}>
+                  <Button label="List another car for sale" variant="secondary" onPress={toSell} />
+                </View>
+              )}
               <View style={styles.addButton}>
                 <Button label="Calendar of your cars" variant="secondary" onPress={() => router.push("/calendar" as never)} />
               </View>
@@ -158,7 +168,7 @@ export default function SellScreen(): React.JSX.Element {
           </>
         ) : null}
 
-        {!(user && loading && !data) && !hasAny ? (
+        {!(user && loading && !data) && !hasAny && !block ? (
           <>
             {!hasAny ? <Image source={require("../../assets/sell-car.webp")} style={[styles.hero, { height: Math.min(t.width, t.px(46)) / HERO_RATIO }]} resizeMode="cover" accessibilityLabel="A cream 1962 Lincoln Continental sedan" /> : null}
             <View style={[styles.pad, styles.choices]}>

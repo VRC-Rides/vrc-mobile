@@ -6,6 +6,8 @@ import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { cars, checkout, type Checkout, type FreeWindow, type Vehicle } from "@/api/vrc";
 import { AreaMap } from "@/components/AreaMap";
 import { BottomBar, StackHeader } from "@/components/Chrome";
+import { TradeBlockNotice } from "@/components/TradeBlock";
+import { useTradeBlock } from "@/lib/tradeBlock";
 import { DetailShell, DetailSkeleton } from "@/components/DetailShell";
 import { ErrorState } from "@/components/ErrorState";
 import { UnavailableOptions } from "@/components/UnavailableOptions";
@@ -72,6 +74,7 @@ export default function VehicleScreen(): React.JSX.Element {
   const router = useRouter();
   const { data: car, loading, error, reload } = useLoad<Vehicle>(async () => cars.get(id, (await loadMyPlace()) || undefined), [id]);
   const fav = useSaved({ vehicle: Number(id) });
+  const block = useTradeBlock();
   // With dates chosen, ask whether they are free; if not, the closest free dates and other cars free then are shown here.
   const dated = !!(start && end);
   const { data: co } = useLoad<Checkout | null>(
@@ -107,6 +110,9 @@ export default function VehicleScreen(): React.JSX.Element {
       saveMessage={fav.message}
       priceText={car.daily_rate ? `${money(car.daily_rate, car.currency)} a day` : undefined}
       footer={
+        block ? (
+          <TradeBlockNotice block={block} />
+        ) : (
         <BottomBar
           lead={
             co && !taken ? (
@@ -129,6 +135,7 @@ export default function VehicleScreen(): React.JSX.Element {
           label={co && !taken ? (car.instant_book ? "Book now" : "Request to book") : taken ? "Choose other dates" : "Choose dates"}
           onPress={() => router.push({ pathname: "/booking/new", params: { vehicle: String(car.id), ...(start && end ? { start, end, ...(startTime && endTime ? { startTime, endTime } : {}) } : {}) } })}
         />
+        )
       }
     >
       <Text style={styles.title} accessibilityRole="header">
