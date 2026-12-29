@@ -130,7 +130,7 @@ test("the car, the dates and the total are on every step, and the step button is
   for (let i = 0; i < 2; i += 1) {
     expect(screen.getByText("1965 Ford Mustang")).toBeTruthy();
     expect(screen.getByText("$690")).toBeTruthy();
-    expect(screen.getByText(/Mar 10, 2031, 9:00 AM, Mountain time to Mar 12, 2031/)).toBeTruthy();
+    expect(screen.getByText(/Mar 10, 2031, 9:00 AM to Mar 12, 2031, [0-9:]+ [AP]M, Mountain time/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
     if (i === 0) {
       fillDetails();

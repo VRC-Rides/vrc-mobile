@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { searchApi, type SearchFacets, type SearchSummary } from "@/api/vrc";
+import { searchApi, type SearchFacets } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { Chip } from "@/components/UI";
 import { ERAS } from "@/lib/format";
@@ -213,7 +213,6 @@ export function FilterSheet({ visible, filters, unit, onApply, onClose }: {
   const styles = useStyles();
   const [draft, setDraft] = useState<Filters>(filters);
   const [total, setTotal] = useState<number | null>(null);
-  const [makes, setMakes] = useState<SearchSummary["makes"]>([]);
   const [facets, setFacets] = useState<SearchFacets | null>(null);
   const set = (patch: Partial<Filters>): void => setDraft((d) => ({ ...d, ...patch }));
   const rent = draft.mode === "rent";
@@ -234,7 +233,6 @@ export function FilterSheet({ visible, filters, unit, onApply, onClose }: {
         .then((r) => {
           if (!alive) return;
           setTotal(r.total);
-          setMakes(r.makes);
           setFacets(r.facets ?? null);
         })
         .catch(() => alive && setTotal(null));
@@ -283,15 +281,7 @@ export function FilterSheet({ visible, filters, unit, onApply, onClose }: {
         </View>
       }
     >
-      <Text style={styles.group}>Make</Text>
-      <View style={styles.chips}>
-        <Chip label="Any" selected={!draft.make} onPress={() => set({ make: "" })} />
-        {total !== null && !makes.length ? <Text style={styles.small}>No make matches these choices.</Text> : null}
-        {makes.map((m) => (
-          <Chip key={m.make} label={`${m.make} (${m.count})`} selected={draft.make === m.make} onPress={() => set({ make: m.make })} />
-        ))}
-      </View>
-
+      {/* Make is chosen once, in the search panel; it is not repeated here. */}
       <Text style={styles.group}>Year</Text>
       {pair(
         { label: "From", value: draft.yearMin, on: (v) => set({ yearMin: v }) },

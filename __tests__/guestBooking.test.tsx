@@ -148,7 +148,7 @@ describe("guest checkout", () => {
     expect(screen.queryByLabelText("Insurer")).toBeNull();
     expect(screen.queryByRole("button", { name: "Use sample documents" })).toBeNull();
     // The car, the dates and the total stay on every step.
-    expect(screen.getByText(/Mar 10, 2031, 10:00 AM, Mountain time/)).toBeTruthy();
+    expect(screen.getByText(/Mar 10, 2031, 10:00 AM to Mar 12, 2031, 10:00 AM, Mountain time/)).toBeTruthy();
     expect(screen.getByText("$690")).toBeTruthy();
     fillDetails();
     fireEvent.press(screen.getByRole("button", { name: "Continue" }));

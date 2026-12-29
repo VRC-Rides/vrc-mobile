@@ -2,6 +2,13 @@ import type { EraFacet } from "@/api/vrc";
 
 /** Money, date and status formatting. Currency always comes from the API (USD or CAD). */
 
+/** "Jan 1, 2027, 10:00 AM to Jan 3, 2027, 10:00 AM, Mountain time": the time zone said once when both share it. */
+export function dateRangeText(pickup: string, ret: string): string {
+  const zone = /, ([^,]+ time)$/.exec(ret)?.[1];
+  const from = zone && pickup.endsWith(`, ${zone}`) ? pickup.slice(0, -`, ${zone}`.length) : pickup;
+  return `${from} to ${ret}`;
+}
+
 export function money(amount: string | number | null | undefined, currency = "USD"): string {
   const value = Number(amount ?? 0);
   const formatted = new Intl.NumberFormat(currency === "CAD" ? "en-CA" : "en-US", {
