@@ -6,6 +6,8 @@ import { inbox, market, type Offer, type SaleListing } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { useAuth } from "@/auth/AuthContext";
 import { BottomBar, StackHeader } from "@/components/Chrome";
+import { TradeBlockNotice } from "@/components/TradeBlock";
+import { useTradeBlock } from "@/lib/tradeBlock";
 import { DetailShell, DetailSkeleton } from "@/components/DetailShell";
 import { ErrorState } from "@/components/ErrorState";
 import { Badge, ErrorText, Notice } from "@/components/UI";
@@ -75,6 +77,7 @@ export default function ListingScreen(): React.JSX.Element {
   const { user } = useAuth();
   const { data: listing, loading, error, reload } = useLoad<SaleListing>(() => market.get(id), [id]);
   const fav = useSaved({ sale_listing: Number(id) });
+  const block = useTradeBlock();
   const action = useAction();
   // The buyer's open offer on this car, if any, so the page shows it instead of "Make an offer".
   const { data: offers, reload: reloadOffers } = useLoad<Offer[]>(async () => {
@@ -122,6 +125,9 @@ export default function ListingScreen(): React.JSX.Element {
       saveMessage={fav.message}
       priceText={money(listing.asking_price, listing.currency)}
       footer={
+        block && !listing.is_seller ? (
+          <TradeBlockNotice block={block} />
+        ) : (
         <BottomBar
           lead={
             <>
@@ -139,6 +145,7 @@ export default function ListingScreen(): React.JSX.Element {
                 : router.push({ pathname: "/offer/new", params: { listing: String(listing.id) } })
           }
         />
+        )
       }
     >
       <Text style={styles.title} accessibilityRole="header">

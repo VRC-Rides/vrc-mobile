@@ -2,15 +2,18 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { cars, identity, type ReviewRecord } from "@/api/vrc";
+import { bookings, cars, identity, market, rows, type ReviewRecord } from "@/api/vrc";
 import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
 import { PageHeader } from "@/components/Chrome";
+import { NextTrips } from "@/components/NextTrips";
 import { TodoList, useTodo, visibleTodo } from "@/components/TodoList";
+import { AdminWork } from "@/components/TradeBlock";
 import { VerifyBanner } from "@/components/VerifyBanner";
 import { ListRow } from "@/components/UI";
 import { useLoad } from "@/hooks/useLoad";
 import { openWeb } from "@/lib/links";
+import { MENU_PATH, memberMenu } from "@/lib/memberMenu";
 import { makeStyles, palette } from "@/theme/tokens";
 
 const useStyles = makeStyles((t) => ({
@@ -26,6 +29,9 @@ const useStyles = makeStyles((t) => ({
   listAfterTodo: { marginTop: 0, borderTopWidth: 0 },
   nothing: { ...t.typography.body, color: palette.textMuted, paddingTop: t.spacing.sm },
   out: { marginTop: t.px(1) },
+  groupHead: { ...t.typography.h3, color: palette.text, paddingTop: t.spacing.md },
+  cta: { marginTop: t.px(1) },
+  admin: { gap: t.spacing.md, paddingTop: t.spacing.md },
 }));
 
 function statusText(r: ReviewRecord | null | undefined, none: string): string {
@@ -72,55 +78,66 @@ function SignedIn(): React.JSX.Element {
   const router = useRouter();
   const { user, logout } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
-  const { data, error: dataError } = useLoad<{ licence: ReviewRecord | null; owner: ReviewRecord | null; hasCars: boolean }>(async () => {
-    const [licence, owner, mine] = await Promise.all([
-      identity.myLicence(),
-      identity.myVerification(),
+  const { data, error: dataError } = useLoad<{ licence: ReviewRecord | null; hasCars: boolean; hasTrips: boolean; hasListings: boolean }>(async () => {
+    if (user?.is_admin) return { licence: null, hasCars: false, hasTrips: false, hasListings: false };
+    const [licence, mine, trips, listings] = await Promise.all([
+      identity.myLicence().catch(() => null),
       cars.mine().catch(() => []),
+      bookings.list({ as: "renter" }).catch(() => []),
+      market.mine().catch(() => []),
     ]);
-    return { licence, owner, hasCars: mine.length > 0 };
+    return { licence, hasCars: mine.length > 0, hasTrips: rows(trips).length > 0, hasListings: listings.length > 0 };
   }, [user?.id]);
   const todo = useTodo();
   if (!user) return <View />;
   const hasTodo = visibleTodo(todo.items).length > 0;
   const none = todo.loaded && (!!data || !!dataError) && !hasTodo;
-  const nothing = user.is_admin
-    ? "Nothing needs you right now."
-    : data?.hasCars
-      ? "Nothing needs you right now. Find a car to rent."
-      : "Nothing needs you right now. Find a car to rent, or list yours.";
   const name = `${user.first_name} ${user.last_name}`.trim() || "Your account";
+  const menu = memberMenu({
+    isAdmin: user.is_admin,
+    isOwner: !!user.is_owner || !!data?.hasCars,
+    hasTrips: !!data?.hasTrips,
+    hasListings: !!data?.hasListings,
+  });
+  const open = (key: keyof typeof MENU_PATH): void => router.push(MENU_PATH[key] as never);
+  const subtitle = (key: string): string | undefined =>
+    key === "license" ? statusText(data?.licence, "Not added") : key === "saved" ? "Searches you saved, and their alerts" : undefined;
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.who}>
         <Text style={styles.name}>{name}</Text>
         <Text style={styles.email}>{user.email}</Text>
       </View>
-      <VerifyBanner />
-      <TodoList items={todo.items} />
-      {none ? <Text style={styles.nothing}>{nothing}</Text> : null}
+      {user.is_admin ? (
+        <View style={styles.admin}>
+          <AdminWork />
+        </View>
+      ) : (
+        <>
+          <VerifyBanner />
+          <TodoList items={todo.items} />
+          {none ? <Text style={styles.nothing}>Nothing needs you right now.</Text> : null}
+          <NextTrips />
+        </>
+      )}
       <View style={[styles.list, hasTodo ? styles.listAfterTodo : null]} testID="account-list">
-        <ListRow title="Renting" subtitle="Your trips" onPress={() => router.push("/(tabs)/trips")} />
-        <ListRow title="Buying" subtitle="Offers you made" onPress={() => router.push("/offers")} />
-        <ListRow title="Saved searches" subtitle="Searches you saved, and their alerts" onPress={() => router.push("/saved-searches" as never)} />
-        {data?.hasCars ? (
-          <>
-            <ListRow title="My cars" subtitle="Cars to rent or sell, and offers received" onPress={() => router.push("/(tabs)/sell")} />
-            <ListRow title="Calendar" subtitle="Bookings and blocked days of your cars" onPress={() => router.push("/calendar" as never)} />
-            <ListRow title="Payouts" subtitle="Set up in your browser" onPress={() => openWeb("/dashboard/payouts")} />
-          </>
-        ) : data ? (
-          <ListRow title="List your car" subtitle="To rent out or to sell" onPress={() => router.push("/(tabs)/sell")} />
+        {menu.groups.map((g) => (
+          <View key={g.title}>
+            {menu.groups.length > 1 ? (
+              <Text style={styles.groupHead} accessibilityRole="header">
+                {g.title}
+              </Text>
+            ) : null}
+            {g.items.map((i) => (
+              <ListRow key={i.key} title={i.label} subtitle={subtitle(i.key)} onPress={() => open(i.key)} />
+            ))}
+          </View>
+        ))}
+        {menu.cta ? (
+          <View style={styles.cta}>
+            <Button label={menu.cta.label} variant="secondary" onPress={() => open(menu.cta!.key)} />
+          </View>
         ) : null}
-        <ListRow
-          title="Identity"
-          subtitle={`License: ${statusText(data?.licence, "not added")}. Owner: ${statusText(data?.owner, "not started")}`}
-          onPress={() => router.push("/settings/documents")}
-        />
-        {user.is_admin ? (
-          <ListRow title="Admin work is on the website." subtitle="Open the admin pages in your browser" onPress={() => openWeb("/admin")} />
-        ) : null}
-        <ListRow title="Settings" subtitle="Notifications, password, your data" onPress={() => router.push("/settings")} />
         <ListRow title="Help" onPress={() => openWeb("/help")} />
         <ListRow title="Terms and privacy" onPress={() => openWeb("/terms")} />
         <ListRow title="About and credits" subtitle="Place names and locations from GeoNames, CC BY 4.0" onPress={() => openWeb("/about")} />

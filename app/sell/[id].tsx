@@ -42,6 +42,7 @@ export default function EditSaleScreen(): React.JSX.Element {
   const act = useAction();
   const docForm = useForm();
   const docAction = useAction(docForm);
+  const [reason, setReason] = useState("");
   const [kind, setKind] = useState<(typeof KINDS)[number]["value"]>("title");
   const [label, setLabel] = useState("");
   const [file, setFile] = useState<PickedFile | null>(null);
@@ -49,7 +50,7 @@ export default function EditSaleScreen(): React.JSX.Element {
   if (loading && !l) return <Screen><Loading /></Screen>;
   if (error || !l) return <ErrorState message={error ?? undefined} onRetry={reload} />;
 
-  const run = async (name: "publish" | "withdraw" | "reopen" | "mark_sold"): Promise<void> => {
+  const run = async (name: "publish" | "withdraw" | "mark_sold"): Promise<void> => {
     if (await act.run(() => market.action(l.id, name))) await reload();
   };
   const confirm = (name: "withdraw" | "mark_sold", title: string): void =>
@@ -83,7 +84,27 @@ export default function EditSaleScreen(): React.JSX.Element {
             <Button label="Withdraw listing" variant="ghost" onPress={() => confirm("withdraw", "Withdraw this listing?")} />
           </>
         ) : null}
-        {l.status === "withdrawn" ? <Button label="Reopen as draft" variant="secondary" onPress={() => run("reopen")} /> : null}
+        {l.status === "under_offer" ? (
+          <>
+            <Text style={ui.muted}>An offer was accepted. If the deal falls through, reopen the listing; the buyer is told why.</Text>
+            <TextField label="Why the deal is not going ahead" value={reason} onChangeText={setReason} multiline maxLength={2000} />
+            <Button
+              label="Deal fell through: reopen"
+              variant="secondary"
+              loading={act.busy}
+              onPress={async () => {
+                if (!reason.trim()) {
+                  act.setError("Tell the buyer why the deal is not going ahead.");
+                  return;
+                }
+                if (await act.run(async () => (await market.reopen(l.id, reason.trim()), true))) {
+                  setReason("");
+                  await reload();
+                }
+              }}
+            />
+          </>
+        ) : null}
         <ErrorText message={act.error} />
       </Card>
       {offers.data?.length ? (

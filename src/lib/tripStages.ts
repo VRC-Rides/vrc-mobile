@@ -11,8 +11,13 @@ const FULL = ["Requested", "Accepted", "Payment", "Pickup", "On trip", "Returned
 const HELD = ["Card", "Approval", "Pickup", "On trip", "Returned", "Closed"];
 
 /** Where the trip is, from request to return. Instant bookings skip the two request steps. */
-export function tripStages(b: Pick<Booking, "status" | "instant_book"> & { approved_by?: Booking["approved_by"] }): Stage[] {
-  if (b.status === "held") return HELD.map((label, i) => ({ label, state: i === 0 ? "done" : i === 1 ? "current" : "todo" }));
+export function tripStages(b: Pick<Booking, "status" | "instant_book"> & { approved_by?: Booking["approved_by"]; viewer_role?: Booking["viewer_role"]; awaiting?: string[] }): Stage[] {
+  // While the owner has not answered, the step says so: "Waiting for owner" (the owner reads "Your answer").
+  const waiting = b.viewer_role === "owner" ? "Your answer" : "Waiting for owner";
+  if (b.status === "held") {
+    const owner = !b.awaiting || b.awaiting.includes("owner");
+    return HELD.map((label, i) => ({ label: i === 1 && owner ? waiting : label, state: i === 0 ? "done" : i === 1 ? "current" : "todo" }));
+  }
   // An instant booking is not approved by an owner, so it has no Requested and Accepted steps.
   const skip = b.instant_book || b.approved_by === "instant" ? 2 : 0;
   const labels = FULL.slice(skip);
@@ -41,7 +46,7 @@ export function tripStages(b: Pick<Booking, "status" | "instant_book"> & { appro
   }
   const cur = Math.max(0, at - skip);
   return labels.map((label, i) => ({
-    label,
+    label: b.status === "requested" && i === 0 ? waiting : label,
     state: b.status === "completed" || i < cur ? "done" : i === cur ? "current" : "todo",
   }));
 }
@@ -109,7 +114,7 @@ export function nextStep(b: Booking, otherFirst: string, now: Date = new Date())
     case "in_progress":
       return { text: `On trip. Return is ${ret}. Check out when the car is back.`, kind: "none" };
     case "completed":
-      return { text: "The trip is done. Leave a review below.", kind: "none" };
+      return { text: "", kind: "none" };
     default:
       return { text: "", kind: "none" };
   }
@@ -120,6 +125,14 @@ const ENDED = new Set(["cancelled", "declined", "expired", "completed"]);
 /** Trips still going (waiting, to pay, booked, on the road) first; ended ones after. Otherwise the order given. */
 export function liveFirst<T extends Pick<Booking, "status">>(list: T[]): T[] {
   return [...list.filter((b) => !ENDED.has(b.status)), ...list.filter((b) => ENDED.has(b.status))];
+}
+
+/** The next trips for the home screen: still going or coming, soonest first. Finished, canceled, declined and expired ones never show. */
+export function nextTrips<T extends Pick<Booking, "status" | "start_at">>(list: T[], limit = 3): T[] {
+  return list
+    .filter((b) => !ENDED.has(b.status))
+    .sort((a, b) => new Date(a.start_at).getTime() - new Date(b.start_at).getTime())
+    .slice(0, limit);
 }
 
 export type TripGroup = "action" | "upcoming" | "past";

@@ -380,6 +380,58 @@ export interface Booking {
   return_text?: string;
   timezone_label?: string;
   is_guest?: boolean;
+  /** The API's own words for a booking that ended (declined, canceled, expired), worded for the viewer. */
+  outcome_text?: string;
+  /** "ended": show what happened, never "You pay" or "Your payout" as due. */
+  money_state?: "due" | "ended";
+  /** The answer or payment deadline with the car's time zone. Empty when there is none. */
+  expires_text?: string;
+  /** Owner and admin only: what may be known about the renter before answering. */
+  renter_profile?: RenterProfile | null;
+  /** The signed-in side only: true when the app takes test cards (no Stripe keys on the server). */
+  test_payments?: boolean;
+  trip_steps?: TripSteps | null;
+  claim?: DamageClaim | null;
+  can_open_claim?: boolean;
+  /** Owner and admin: pickup time came and the deposit hold is still not in place. */
+  deposit_missing_at_pickup?: boolean;
+}
+export interface RenterProfile {
+  first_name: string;
+  is_guest?: boolean;
+  license_approved: boolean;
+  past_trips: number;
+  rating: number | null;
+  reviews: number;
+  member_since: number;
+}
+export interface TripPhotoRef {
+  id: number;
+  kind: "car" | "odometer" | string;
+}
+export interface StepRecord {
+  id: number;
+  odometer: number;
+  fuel_level: number;
+  confirms_other: boolean;
+  original_odometer: number | null;
+  correction_note: string;
+  difference_accepted: boolean;
+  created_at: string;
+  photos: TripPhotoRef[];
+}
+export interface TripStep {
+  renter: StepRecord | null;
+  owner: StepRecord | null;
+  differ: boolean;
+  /** "renter", "owner", "renter_accepts_difference", "owner_accepts_difference", "deposit". */
+  missing: string[];
+  open: boolean;
+}
+export interface TripSteps {
+  pickup: TripStep & { opens_at: string; opens_text: string };
+  return: TripStep & { early: boolean };
+  photos_needed: { car: number; odometer: number };
 }
 export interface CancelPreview {
   refund_percent: string;
@@ -448,6 +500,13 @@ export const bookings = {
       method: "POST",
       formData: fd,
     }),
+  acceptDifference: (id: number, kind: "check_in" | "check_out") =>
+    apiPost<TripCheck>(`/api/bookings/${id}/accept_difference/`, { kind }),
+  correctReading: (id: number, checkId: number, odometer: number, note: string) =>
+    apiPost<TripCheck>(`/api/bookings/${id}/checks/${checkId}/correct`, { odometer, note }),
+  /** After a failed deposit hold: another card. `test_outcome` stands in for a card where the server has no Stripe keys. */
+  depositCard: (id: number, body: { test_outcome?: "approve" | "decline"; payment_method_id?: string }) =>
+    apiPost<{ deposit_status: string | null; booking: Booking }>(`/api/bookings/${id}/deposit_card/`, body),
   reviews: (id: number) => apiGet<Review[]>(`/api/bookings/${id}/reviews/`),
   review: (id: number, rating: number, comment: string) =>
     apiPost<Review>(`/api/bookings/${id}/reviews/`, { rating, comment }),
@@ -466,24 +525,55 @@ export interface DamageClaim {
   amount_requested: string;
   currency: string;
   status: "open" | "approved" | "rejected";
+  status_text: string;
   capture_amount: string;
   decision_note: string;
   decided_at: string | null;
   created_at: string;
   photo_ids: number[];
+  photos: { id: number; by: "owner" | "renter" }[];
+  answer_due_at: string | null;
+  answer_due_text: string;
+  renter_answer: string;
+  renter_answered_at: string | null;
+  /** The most that can be taken from the deposit for this claim. */
+  deposit_takeable: string;
 }
 export const damageClaims = {
   list: () => apiGet<Paged<DamageClaim>>("/api/damage-claims/"),
+  answer: (id: number, fd: FormData) =>
+    apiRequest<DamageClaim>(`/api/damage-claims/${id}/answer/`, { method: "POST", formData: fd }),
   /** A claim photo is private: load it with the signed-in token. */
   photoUrl: (photoId: number) =>
     `${API_BASE_URL}/api/trip-photos/claim/${photoId}/`,
 };
+/** A pickup or return photo is private: load it with the signed-in token. */
+export const checkPhotoUrl = (photoId: number): string => `${API_BASE_URL}/api/trip-photos/check/${photoId}/`;
 
 /* ---------- Payments ---------- */
 export type PaymentStatus =
   "pending" | "authorized" | "succeeded" | "failed" | "canceled" | "refunded";
+export type PayoutState = "upcoming" | "on_hold" | "paid" | "none";
+/** What the owner gets for one payment, after refunds. `charged` is what the renter's card was charged. */
+export interface PayoutView {
+  state: PayoutState;
+  amount: string;
+  text: string;
+  charged: string;
+  due_at?: string | null;
+}
+export interface PayoutTotals {
+  upcoming: string;
+  on_hold: string;
+  paid: string;
+}
 export interface Payment {
   id: number;
+  vehicle_name?: string;
+  trip_start?: string;
+  trip_end?: string;
+  /** Owners only. */
+  payout?: PayoutView;
   booking: number;
   amount: string;
   currency: string;
@@ -497,6 +587,11 @@ export interface Payment {
   } | null;
 }
 export const payments = {
+  /** The owner's payments with their payout state and totals. `payout` filters by state. */
+  earnings: (payout?: PayoutState) =>
+    apiGet<{ results: Payment[]; totals: PayoutTotals; next?: string | null }>(
+      `/api/payments/${qs({ totals: 1, payout })}`,
+    ),
   create: (booking: number, idempotencyKey: string, trip?: string) =>
     apiPost<Payment>(
       "/api/payments/",
@@ -756,6 +851,10 @@ export interface Offer {
   can_respond: boolean;
   contacts: { buyer: Contact; seller: Contact } | null;
   buyer_name: string;
+  /** The listing's asking price, to read beside the offer. */
+  asking_price?: string;
+  /** Why an accepted deal was reopened (the buyer reads it). */
+  closed_reason?: string;
 }
 export const market = {
   search: (p: SearchParams) =>
@@ -767,7 +866,7 @@ export const market = {
     apiPost<OwnerSaleListing>("/api/sale-listings/", body),
   update: (id: number, body: SalePayload) =>
     apiPatch<OwnerSaleListing>(`/api/sale-listings/${id}/`, body),
-  action: (id: number, name: "publish" | "withdraw" | "reopen" | "mark_sold") =>
+  action: (id: number, name: "publish" | "withdraw" | "mark_sold") =>
     apiPost<OwnerSaleListing>(`/api/sale-listings/${id}/${name}/`),
   addImage: (id: number, fd: FormData) =>
     upload(`/api/sale-listings/${id}/add_image/`, fd),
@@ -791,6 +890,9 @@ export const market = {
     apiGet<Offer[]>(`/api/sale-listings/${id}/offers/`),
   myOffers: (as: "buyer" | "seller") =>
     apiGet<Paged<Offer>>(`/api/offers/${qs({ as })}`),
+  /** The seller reopens a listing after an accepted deal fell through; the reason goes to the buyer. */
+  reopen: (id: number, reason: string) =>
+    apiPost<OwnerSaleListing>(`/api/sale-listings/${id}/reopen/`, { reason }),
   respond: (id: number, name: "accept" | "decline" | "withdraw") =>
     apiPost<Offer>(`/api/offers/${id}/${name}/`),
   counter: (id: number, amount: string, message: string) =>

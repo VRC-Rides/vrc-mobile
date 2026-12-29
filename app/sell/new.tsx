@@ -1,11 +1,12 @@
 import { useRouter } from "expo-router";
+import { TradeBlockGate } from "@/components/TradeBlock";
 
 import { Screen } from "@/components/Screen";
 import { EMPTY_SALE, SaleForm } from "@/components/SaleForm";
 import { Notice } from "@/components/UI";
 
 /** Saved as a draft first; photos, paperwork and publishing are on the next screen. */
-export default function NewSaleScreen(): React.JSX.Element {
+function NewSaleScreenInner(): React.JSX.Element {
   const router = useRouter();
   return (
     <Screen scroll>
@@ -16,5 +17,14 @@ export default function NewSaleScreen(): React.JSX.Element {
         onSaved={(l) => router.replace({ pathname: "/sell/[id]", params: { id: String(l.id), tab: "photos" } })}
       />
     </Screen>
+  );
+}
+
+/** Admins and suspended members do not rent, list, offer or sell. */
+export default function NewSaleScreen(): React.JSX.Element {
+  return (
+    <TradeBlockGate>
+      <NewSaleScreenInner />
+    </TradeBlockGate>
   );
 }

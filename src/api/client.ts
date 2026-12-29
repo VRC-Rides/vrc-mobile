@@ -1,6 +1,7 @@
 import Constants from "expo-constants";
 
 import { clearTokens, getAccessToken, getRefreshToken, setTokens } from "@/auth/storage";
+import { isSuspendedRefusal, setSuspendedText } from "@/lib/suspension";
 
 /**
  * Resolve the API base URL with the standard Expo precedence:
@@ -195,6 +196,8 @@ export async function apiRequest<T>(
       (typeof payload === "string" && payload) ||
       "Request failed.";
     const error = new ApiError(response.status, message as string, payload);
+    // A suspended member is told once, in the API's own words; Book, List and Offer then stay hidden.
+    if (isSuspendedRefusal(response.status, message)) setSuspendedText(message as string);
     if (response.status === 403 && error.code === "email_not_verified" && onEmailNotVerified) {
       onEmailNotVerified(error.message);
     }

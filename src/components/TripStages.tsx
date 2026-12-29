@@ -2,7 +2,8 @@ import { Text, useWindowDimensions, View } from "react-native";
 
 import type { Booking } from "@/api/vrc";
 import { Notice } from "@/components/UI";
-import { endedText, tripStages } from "@/lib/tripStages";
+import { outcomeText } from "@/lib/bookingWords";
+import { tripStages } from "@/lib/tripStages";
 import { fonts, makeStyles, palette } from "@/theme/tokens";
 
 const useStyles = makeStyles((t) => ({
@@ -21,7 +22,7 @@ export function TripStages({ b }: { b: Booking }): React.JSX.Element | null {
   const big = useWindowDimensions().fontScale > 1.4;
   const steps = tripStages(b);
   if (!steps.length) {
-    const text = endedText(b);
+    const text = outcomeText(b);
     return text ? <Notice tone="danger">{text}</Notice> : null;
   }
   // Five steps fit one row; seven make 4 + 3 in even columns, never one word alone on a line.

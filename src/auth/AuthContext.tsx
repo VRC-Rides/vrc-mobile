@@ -19,6 +19,7 @@ import {
 } from "@/api/auth";
 import { setSessionExpiredHandler } from "@/api/client";
 import { getAccessToken } from "@/auth/storage";
+import { setSuspendedText } from "@/lib/suspension";
 import { unregisterPush } from "@/lib/push";
 import { currentPath } from "@/lib/safeNext";
 import type { UserMe } from "@/types/api";
@@ -84,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     if (loading) return;
     const [first, second] = segments as string[];
     const privateRoute =
-      ["booking", "messages", "settings", "car", "sell", "offers", "saved-searches"].includes(first ?? "") &&
+      ["booking", "messages", "settings", "car", "sell", "offers", "saved-searches", "earnings"].includes(first ?? "") &&
       !(first === "booking" && (second === "new" || second === "checkout"));
     if (!user && privateRoute) {
       const reason = ended.current ? { reason: "expired" } : {};
@@ -98,6 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       try {
         const current = await loginRequest(email, password);
         ended.current = false;
+        setSuspendedText(null);
         setUser(current);
         return current;
       } finally {
@@ -121,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
   const logout = useCallback(async () => {
     await unregisterPush(); // needs the session, so before the tokens go
     await logoutRequest();
+    setSuspendedText(null);
     setUser(null);
   }, []);
 

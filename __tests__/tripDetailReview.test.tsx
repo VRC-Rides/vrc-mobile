@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 
 import TripScreen from "../app/booking/[id]";
-import { ChecksPanel } from "@/components/TripActions";
+import { ChecksPanel } from "@/components/TripSteps";
 import { tripStages } from "@/lib/tripStages";
 import { resetRouter, setRoute } from "../test-utils/routerMock";
 
@@ -38,19 +38,24 @@ beforeEach(() => {
   setRoute("/booking/12", { id: "12" });
 });
 
-describe("check-in only when it is open", () => {
-  test("11 days out: no form, no button, and it says when it opens", async () => {
-    render(<ChecksPanel b={booking() as never} onDone={jest.fn()} />);
-    await screen.findByText(/Check-in opens/);
-    expect(screen.getByText(/24 hours before pickup/)).toBeTruthy();
-    expect(screen.queryByLabelText("Odometer reading")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Check in" })).toBeNull();
+describe("pickup only when it is open", () => {
+  const steps = (open: boolean) => ({
+    pickup: { renter: null, owner: null, differ: false, missing: ["renter", "owner"], open, opens_at: "x", opens_text: "Mar 9, 2031, 10:00 AM, Mountain time" },
+    return: { renter: null, owner: null, differ: false, missing: [], open: false, early: false },
+    photos_needed: { car: 2, odometer: 1 },
   });
 
-  test("within 24 hours of pickup the form and button are there", async () => {
-    render(<ChecksPanel b={booking({ start_at: hoursFromNow(5) }) as never} onDone={jest.fn()} />);
-    expect(await screen.findByLabelText("Odometer reading")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Check in" })).toBeTruthy();
+  test("not open yet: no form, no button, and it says when it opens", () => {
+    render(<ChecksPanel b={booking({ trip_steps: steps(false) }) as never} onDone={jest.fn()} />);
+    expect(screen.getByText("Pickup check opens at Mar 9, 2031, 10:00 AM, Mountain time.")).toBeTruthy();
+    expect(screen.queryByLabelText("Mileage")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Record the pickup" })).toBeNull();
+  });
+
+  test("once it is open the form and button are there", () => {
+    render(<ChecksPanel b={booking({ trip_steps: steps(true) }) as never} onDone={jest.fn()} />);
+    expect(screen.getByLabelText("Mileage")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Record the pickup" })).toBeTruthy();
   });
 });
 
@@ -99,7 +104,7 @@ test("pickup instructions from the API (field name instructions) are shown", asy
 test("the steps wrap in even columns, not one word alone on a line", async () => {
   mockBooking = booking({ status: "requested" });
   render(<TripScreen />);
-  const step = await screen.findByText("Requested");
+  const step = await screen.findByText("Accepted");
   const style = StyleSheet.flatten(step.props.style) as { width?: string; flexBasis?: string };
   expect(style.width ?? style.flexBasis).toBe("25%");
 });
