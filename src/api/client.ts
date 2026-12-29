@@ -87,33 +87,37 @@ export function setSessionExpiredHandler(handler: (() => void) | null): void {
 }
 
 /** Single-flight refresh so concurrent 401s don't all hit /api/token/refresh/. */
-let inflightRefresh: Promise<boolean> | null = null;
+/** "ok": new access token; "refused": the server ended the session; "offline": it could not be asked. */
+type RefreshResult = "ok" | "refused" | "offline";
+let inflight: Promise<RefreshResult> | null = null;
 
-async function refreshAccessToken(): Promise<boolean> {
-  if (inflightRefresh) return inflightRefresh;
-  inflightRefresh = (async (): Promise<boolean> => {
+async function refreshAccessToken(): Promise<RefreshResult> {
+  if (inflight) return inflight;
+  inflight = (async (): Promise<RefreshResult> => {
     const refresh = await getRefreshToken();
-    if (!refresh) return false;
+    if (!refresh) return "refused";
     try {
       const r = await fetch(`${API_BASE_URL}/api/token/refresh/`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...baseHeaders() },
         body: JSON.stringify({ refresh }),
       });
-      if (!r.ok) return false;
+      // Only the server saying no ends the session; a server error is treated like no connection.
+      if (r.status === 400 || r.status === 401 || r.status === 403) return "refused";
+      if (!r.ok) return "offline";
       const data = (await r.json()) as { access?: string; refresh?: string };
-      if (!data.access) return false;
+      if (!data.access) return "refused";
       // SimpleJWT returns a new access token; refresh rotation depends on settings.
       await setTokens(data.access, data.refresh ?? refresh);
-      return true;
+      return "ok";
     } catch {
-      return false;
+      return "offline";
     }
   })();
   try {
-    return await inflightRefresh;
+    return await inflight;
   } finally {
-    inflightRefresh = null;
+    inflight = null;
   }
 }
 
@@ -176,10 +180,14 @@ export async function apiRequest<T>(
     !NO_REFRESH_PATHS.has(path)
   ) {
     const refreshed = await refreshAccessToken();
-    if (refreshed) {
+    if (refreshed === "ok") {
       return apiRequest<T>(path, options, true);
     }
-    // Refresh failed, wipe tokens and tell the auth layer to drop the user.
+    if (refreshed === "offline") {
+      // Never log out over a lost connection: keep the saved login and try again later.
+      throw new ApiError(0, "No connection. Check your internet and try again.");
+    }
+    // The server ended the session: wipe tokens and tell the auth layer to drop the user.
     await clearTokens();
     if (onSessionExpired) onSessionExpired();
   }
