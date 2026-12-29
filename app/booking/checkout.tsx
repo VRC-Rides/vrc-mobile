@@ -55,6 +55,15 @@ function liveUnpaid(key: string): Started | null {
   const until = s.booking.expires_at ? new Date(s.booking.expires_at).getTime() : null;
   return until !== null && until <= Date.now() ? null : s;
 }
+const EXPIRED_NOTE = "Your time to pay ran out, so these dates were released. Check them and continue.";
+/** Release every unpaid booking of this person except the one for these dates (dates, times or car changed, or time ran out). Best effort. */
+async function releaseOthers(keep: string): Promise<void> {
+  const old = Object.entries(unpaid).filter(([k]) => k !== keep);
+  for (const [k] of old) delete unpaid[k];
+  await Promise.all(
+    old.map(([, s]) => bookings.cancel(s.booking.id, "Dates changed before paying", s.token).catch(() => undefined)),
+  );
+}
 /** Forget what is kept (after a booking, and in tests). */
 export function forgetKept(): void {
   kept = {};
@@ -103,8 +112,8 @@ export default function CheckoutScreen(): React.JSX.Element {
   const [insuranceDoc, setInsuranceDoc] = useState<PickedFile | null>(null);
   const [sample, setSample] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
   const tripKey = `${params.vehicle}|${params.start}|${params.end}|${params.startTime ?? ""}|${params.endTime ?? ""}|${params.package ?? ""}|${user?.id ?? "guest"}`;
+  const [problem, setProblem] = useState<string | null>(() => (unpaid[tripKey] && !liveUnpaid(tripKey) ? EXPIRED_NOTE : null));
   const [started, setStarted] = useState<Started | null>(() => liveUnpaid(tripKey));
   const [done, setDone] = useState<Booking | null>(null);
   const [at, setAt] = useState<Place>(() => (liveUnpaid(tripKey) ? { group: "card", sub: 0 } : { group: "", sub: 0 }));
@@ -112,7 +121,7 @@ export default function CheckoutScreen(): React.JSX.Element {
   // One key for this visit, so a repeated send of the same form cannot make a second booking.
   const [visitKey] = useState(() => `visit-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   // A signed-in renter's booking, once made, is kept so a retry after a failed document does not book twice.
-  const made = useRef<Booking | null>(liveUnpaid(tripKey)?.booking ?? null);
+  const made = useRef<{ key: string; booking: Booking } | null>(liveUnpaid(tripKey) ? { key: tripKey, booking: liveUnpaid(tripKey)!.booking } : null);
 
   const t = useTokens();
   const { fontScale } = useWindowDimensions();
@@ -123,6 +132,10 @@ export default function CheckoutScreen(): React.JSX.Element {
   }, [params.vehicle, first, last, email, phone, message, accept]);
 
   const needs = co?.needs;
+  useEffect(() => {
+    setStarted(liveUnpaid(tripKey));
+    setProblem(unpaid[tripKey] && !liveUnpaid(tripKey) ? EXPIRED_NOTE : null);
+  }, [tripKey]);
   const useSample = sample && !!co?.qa_tools;
   const signedIn = !!user;
   const askName = !signedIn || !!needs?.name;
@@ -276,6 +289,9 @@ export default function CheckoutScreen(): React.JSX.Element {
     setBusy(true);
     setProblem(null);
     try {
+      // Another set of dates, times or car: let go of the old unpaid booking first, so it never blocks the new one.
+      if (made.current && (made.current.key !== tripKey || (unpaid[tripKey] && !liveUnpaid(tripKey)))) made.current = null;
+      await releaseOthers(tripKey);
       if (!signedIn) {
         const fd = buildForm(guestFields(), {
           ...(!useSample && needs.license ? licenseParts(license).files : {}),
@@ -301,7 +317,7 @@ export default function CheckoutScreen(): React.JSX.Element {
         else await identity.submitLicence(licenseForm(license, { legal_name: `${user?.first_name ?? first} ${user?.last_name ?? last}`.trim() }));
       }
       const booking =
-        made.current ??
+        made.current?.booking ??
         (await bookings.create({
           vehicle: co.vehicle.id,
           start_date: params.start,
@@ -311,7 +327,7 @@ export default function CheckoutScreen(): React.JSX.Element {
           message: message.trim() || undefined,
           package: params.package ? Number(params.package) : undefined,
         }));
-      made.current = booking;
+      made.current = { key: tripKey, booking };
       if (needs.insurance) {
         if (useSample) await bookings.sampleInsurance(booking.id);
         else if (insuranceDoc) {
@@ -356,7 +372,7 @@ export default function CheckoutScreen(): React.JSX.Element {
     router.replace({ pathname: "/booking/checkout", params: { vehicle: params.vehicle, start: params.start, end: params.end, startTime: params.startTime, endTime: params.endTime, package: params.package, ...extra } } as never);
 
   // The time is taken: say so here, with the closest free dates and other cars free then.
-  if (!co.available) {
+  if (!co.available && !started) {
     return (
       <StepShell summary={summary} title={title}>
         <UnavailableOptions
