@@ -1,3 +1,4 @@
+import { ownerClaimRow } from "@/lib/claimWords";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";
@@ -178,6 +179,7 @@ export default function BookingScreen(): React.JSX.Element {
         {owner && b.owner_payout_amount && dueMoney ? (
           <Line label="Your payout (after commission)" value={money(b.owner_payout_amount, b.currency)} strong />
         ) : null}
+        {owner && ownerClaimRow(b.money?.claim) ? <Line label={ownerClaimRow(b.money?.claim)!.label} value={ownerClaimRow(b.money?.claim)!.value} /> : null}
         {Number(b.refund_amount) > 0 ? <Line label="Refunded" value={money(b.refund_amount, b.currency)} /> : null}
       </Card>
 

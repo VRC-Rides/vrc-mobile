@@ -1,4 +1,4 @@
-import type { Payment, PayoutState } from "@/api/vrc";
+import type { CurrencyTotals, Payment, PayoutState, PayoutTotals } from "@/api/vrc";
 import { money } from "@/lib/format";
 
 export const PAYOUT_FILTERS: { value: PayoutState | ""; label: string }[] = [
@@ -27,4 +27,21 @@ export function payoutWords(p: Pick<Payment, "status" | "currency" | "payout">):
     detail: v.text,
     charged: wasCharged ? `Renter charged ${money(v.charged, p.currency)}` : "",
   };
+}
+
+/** A card hold is "Held", never "Paid". The server's words win when present. */
+export function paymentStatusWord(p: Pick<Payment, "status" | "status_text">): string {
+  if (p.status_text) return p.status_text;
+  const s = String(p.status);
+  if (s === "authorized") return "Held";
+  if (s === "succeeded") return "Paid";
+  if (s === "refunded") return "Refunded";
+  if (s === "canceled") return "Hold released";
+  if (s === "failed") return "Failed";
+  return "Not paid yet";
+}
+
+/** One set of totals per currency; USD and CAD are never added together. */
+export function totalsSets(d: { totals: PayoutTotals; totals_by_currency?: CurrencyTotals[] }, fallbackCurrency: string): CurrencyTotals[] {
+  return d.totals_by_currency?.length ? d.totals_by_currency : [{ currency: fallbackCurrency, ...d.totals }];
 }
