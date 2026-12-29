@@ -20,7 +20,7 @@ import { UnavailableOptions } from "@/components/UnavailableOptions";
 import { Notice, Title, useUi, Loading } from "@/components/UI";
 import { useForm } from "@/hooks/useForm";
 import { useLoad } from "@/hooks/useLoad";
-import { depositLine, heldText, money } from "@/lib/format";
+import { dateRangeText, depositLine, heldText, money } from "@/lib/format";
 import { openWeb } from "@/lib/links";
 import { useStepBack } from "@/lib/stepBack";
 import { pageIndex, pagesFor, placeOf, roomForBlocks, type Block, type Metrics, type Page, type Place, type StepGroup } from "@/lib/steps";
@@ -196,7 +196,7 @@ export default function CheckoutScreen(): React.JSX.Element {
   if (error || !co || !needs) return <ErrorState message={error ?? "This booking could not be loaded."} onRetry={reload} />;
 
   const title = co.vehicle.name;
-  const dates = `${co.pickup_text} to ${co.return_text}`;
+  const dates = dateRangeText(co.pickup_text, co.return_text);
   const total = money(co.quote.total, co.quote.currency);
   const summary = <StepSummary name={title} dates={dates} total={total} />;
   const cardSummary = <StepSummary name={title} dates={dates} total={total} deposit={depositLine(co.quote.deposit, co.quote.currency)} />;
@@ -338,7 +338,7 @@ export default function CheckoutScreen(): React.JSX.Element {
     return (
       <Screen scroll>
         <Title>{done.status === "confirmed" ? "You are booked" : "Card held"}</Title>
-        {text ? <Text style={ui.body}>{text}</Text> : <Text style={ui.body}>Status: {done.status}.</Text>}
+        {text ? <Text style={ui.body}>{text}</Text> : <Text style={ui.body}>{done.status === "confirmed" ? "Your booking is confirmed." : `Your booking is ${done.status.replace(/_/g, " ")}.`}</Text>}
         {started?.tripLink ? <QaTripLink link={started.tripLink} /> : null}
         <Button
           label="View my trip"

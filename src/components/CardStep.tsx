@@ -117,7 +117,7 @@ export function CardStep({
   }
 
   const declined = (): void => {
-    setError("Your card was declined. Try another card.");
+    setError("Your card was declined, so nothing was charged. Your dates are kept while the time lasts: try another card.");
     setAttempt((a) => a + 1);
   };
 

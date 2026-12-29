@@ -163,6 +163,17 @@ describe("filter sheet", () => {
   });
 });
 
+describe("filters", () => {
+  test("Make is chosen once, in the search panel, never again under Filters", async () => {
+    mockRun.mockReset();
+    mockRun.mockResolvedValue(base({ total: 9, makes: [{ make: "Ford", count: 2 }], facets: { era: [], year: [], price: [], transmission: [] } }));
+    render(<FilterSheet visible filters={NO_FILTERS} unit="mi" onApply={jest.fn()} onClose={jest.fn()} />);
+    await waitFor(() => expect(screen.getByText("Show 9 cars")).toBeTruthy());
+    expect(screen.queryByText("Make")).toBeNull();
+    expect(screen.queryByText("Ford (2)")).toBeNull();
+  });
+});
+
 describe("calendar", () => {
   const today = "2031-03-10";
   const busy = [{ start_date: "2031-03-20", end_date: "2031-03-21", kind: "booked" as const }];

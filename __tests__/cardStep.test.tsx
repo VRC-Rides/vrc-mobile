@@ -91,7 +91,7 @@ test("a declined test card says so and gets a new payment with a new Idempotency
   const decline = await screen.findByRole("button", { name: "Decline (test)" });
   await waitFor(() => expect(decline.props.accessibilityState.disabled).toBe(false));
   fireEvent.press(decline);
-  expect(await screen.findByText("Your card was declined. Try another card.")).toBeTruthy();
+  expect(await screen.findByText("Your card was declined, so nothing was charged. Your dates are kept while the time lasts: try another card.")).toBeTruthy();
   expect(mockTestPay).toHaveBeenCalledWith(1, "decline", undefined);
   await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(2));
   expect(mockCreate.mock.calls[0][1]).toBe("pay-5-0");

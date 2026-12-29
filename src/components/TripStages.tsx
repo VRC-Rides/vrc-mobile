@@ -24,11 +24,13 @@ export function TripStages({ b }: { b: Booking }): React.JSX.Element | null {
     const text = endedText(b);
     return text ? <Notice tone="danger">{text}</Notice> : null;
   }
+  // Five steps fit one row; seven make 4 + 3 in even columns, never one word alone on a line.
+  const cols = steps.length <= 5 ? steps.length : 4;
   const at = steps.find((s) => s.state === "current")?.label ?? steps[steps.length - 1]?.label;
   return (
     <View style={styles.wrap} accessible accessibilityLabel={`Trip steps. Now: ${at}.`}>
       {steps.map((s) => (
-        <Text key={s.label} style={[styles.step, big ? styles.stepBig : null, s.state === "done" ? styles.done : null, s.state === "current" ? styles.current : null]}>
+        <Text key={s.label} style={[styles.step, { width: `${100 / cols}%` }, big ? styles.stepBig : null, s.state === "done" ? styles.done : null, s.state === "current" ? styles.current : null]}>
           {s.state === "done" ? `${s.label} (done)` : s.label}
         </Text>
       ))}

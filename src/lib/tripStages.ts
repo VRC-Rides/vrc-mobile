@@ -1,5 +1,5 @@
 import type { Booking } from "@/api/vrc";
-import { pickupLabel, returnLabel } from "@/lib/format";
+import { money, pickupLabel, returnLabel } from "@/lib/format";
 
 export interface Stage {
   label: string;
@@ -47,14 +47,24 @@ export function tripStages(b: Pick<Booking, "status" | "instant_book"> & { appro
 }
 
 /** Plain words for a trip that did not go ahead. Empty when it is still going. */
-export function endedText(b: Pick<Booking, "status" | "cancelled_by" | "viewer_role">): string {
+export function endedText(
+  b: Pick<Booking, "status" | "cancelled_by" | "viewer_role"> & { refund_amount?: string | null; currency?: string },
+): string {
   if (b.status === "declined") return b.viewer_role === "owner" ? "You declined this request." : "The owner declined this request.";
   if (b.status === "expired") return "This request ran out of time and was closed.";
   if (b.status === "cancelled") {
     const by = b.cancelled_by;
-    if (by === "owner") return b.viewer_role === "owner" ? "You canceled this trip." : "The owner canceled this trip.";
-    if (by === "renter") return b.viewer_role === "renter" ? "You canceled this trip." : "The renter canceled this trip.";
-    return "This trip was canceled.";
+    const who =
+      by === "owner"
+        ? b.viewer_role === "owner" ? "You canceled this trip." : "The owner canceled this trip."
+        : by === "renter"
+          ? b.viewer_role === "renter" ? "You canceled this trip." : "The renter canceled this trip."
+          : "This trip was canceled.";
+    // The renter sees what comes back, in the cancellation email's words.
+    if (b.viewer_role === "owner" || b.refund_amount == null) return who;
+    return Number(b.refund_amount) > 0
+      ? `${who} Refund: ${money(b.refund_amount, b.currency)} to your original payment method. It may take a few business days to appear on your statement.`
+      : `${who} No refund applies under the cancellation policy for this booking.`;
   }
   return "";
 }

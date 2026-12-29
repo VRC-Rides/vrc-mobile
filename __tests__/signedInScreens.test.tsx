@@ -186,7 +186,7 @@ describe("trip stages", () => {
     setRoute("/booking/12", { id: "12" });
     mockBooking = booking({ status: "cancelled", cancelled_by: "owner" });
     render(<TripScreen />);
-    await waitFor(() => expect(screen.getByText("The owner canceled this trip.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/^The owner canceled this trip\./)).toBeTruthy());
     expect(text()).not.toContain("Requested");
   });
 });
