@@ -171,7 +171,7 @@ export default function BookingScreen(): React.JSX.Element {
             service_fee: b.service_fee,
             tax: b.tax_amount,
             total: b.total_amount,
-            deposit: b.deposit_amount,
+            deposit: dueMoney ? b.deposit_amount : "0",
           }}
         />
         {owner && b.owner_payout_amount && dueMoney ? (

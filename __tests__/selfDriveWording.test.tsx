@@ -12,6 +12,7 @@ jest.mock("@/api/vrc", () => ({
     }),
   },
 }));
+jest.mock("@/auth/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
 jest.mock("@/hooks/useSaved", () => ({ useSaved: () => ({ isSaved: () => false, toggle: jest.fn() }) }));
 
 beforeEach(resetRouter);
