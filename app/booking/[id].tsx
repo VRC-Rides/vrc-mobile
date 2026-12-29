@@ -154,10 +154,11 @@ export default function BookingScreen(): React.JSX.Element {
         <Line label="Pickup" value={pickupLabel(b)} />
         <Line label="Return" value={returnLabel(b)} />
         <Line label="City" value={b.city} />
-        {otherFirst ? <Line label={owner ? "Renter" : "Owner"} value={otherFirst} /> : null}
+        {otherFirst ? <Line label={owner ? "Renter" : "Owner"} value={(!owner && b.pickup?.owner_name) || otherFirst} /> : null}
         {deadline && !held && !answering ? <Text style={ui.muted}>{deadline}</Text> : null}
         {b.renter_message ? <Text style={ui.body}>“{b.renter_message}”</Text> : null}
         {b.deposit_text ? <Text style={ui.muted}>{b.deposit_text}</Text> : null}
+        {b.late_pickup_text ? <Text style={ui.muted} testID="late-pickup">{b.late_pickup_text}</Text> : null}
       </Card>
 
       <Card>
@@ -198,7 +199,7 @@ export default function BookingScreen(): React.JSX.Element {
         </Card>
       ) : null}
 
-      {b.pickup ? <PickupCard pickup={b.pickup} role={b.viewer_role} /> : null}
+      {b.pickup ? <PickupCard pickup={b.pickup} role={b.viewer_role} showOwnerName={!otherFirst} /> : null}
 
       <DepositActions b={b} onDone={reload} />
       <ChecksPanel b={b} onDone={reload} />

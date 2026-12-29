@@ -91,7 +91,8 @@ describe("trip steps use the badge and website words", () => {
     mockBooking = booking();
     render(<TripScreen />);
     await screen.findByText("Confirmed");
-    expect(screen.getByLabelText(/Now: Pickup/)).toBeTruthy();
+    // Pickup is what comes next while the pickup check has not opened (it used to say "Now").
+    expect(screen.getByLabelText(/Next: Pickup/)).toBeTruthy();
   });
 });
 

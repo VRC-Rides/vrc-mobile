@@ -12,7 +12,7 @@ const mapLink = (address: string): string => `https://www.google.com/maps/search
  * Where to collect the car: address, a link that opens the maps app, the owner's notes and how to reach the owner.
  * Shown only when the booking carries `pickup` (the server sends it while the trip is confirmed or on the road).
  */
-export function PickupCard({ pickup, role }: { pickup: NonNullable<Booking["pickup"]>; role?: Booking["viewer_role"] }): React.JSX.Element {
+export function PickupCard({ pickup, role, showOwnerName = true }: { pickup: NonNullable<Booking["pickup"]>; role?: Booking["viewer_role"]; showOwnerName?: boolean }): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const address = pickupAddress(pickup);
@@ -36,7 +36,7 @@ export function PickupCard({ pickup, role }: { pickup: NonNullable<Booking["pick
       {notes ? <Text style={ui.muted}>{notes}</Text> : null}
       {pickup.owner_name || pickup.owner_phone ? (
         <View style={styles.contact}>
-          {pickup.owner_name ? <Text style={ui.body}>Owner: {pickup.owner_name}</Text> : null}
+          {pickup.owner_name && showOwnerName ? <Text style={ui.body}>Owner: {pickup.owner_name}</Text> : null}
           {pickup.owner_phone ? (
             <Button label={`Call ${pickup.owner_phone}`} variant="ghost" onPress={() => void Linking.openURL(`tel:${pickup.owner_phone}`)} />
           ) : null}

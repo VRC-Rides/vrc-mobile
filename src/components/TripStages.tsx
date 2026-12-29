@@ -3,7 +3,7 @@ import { Text, useWindowDimensions, View } from "react-native";
 import type { Booking } from "@/api/vrc";
 import { Notice } from "@/components/UI";
 import { outcomeText } from "@/lib/bookingWords";
-import { tripStages } from "@/lib/tripStages";
+import { nextNotNow, tripStages } from "@/lib/tripStages";
 import { fonts, makeStyles, palette } from "@/theme/tokens";
 
 const useStyles = makeStyles((t) => ({
@@ -29,7 +29,7 @@ export function TripStages({ b }: { b: Booking }): React.JSX.Element | null {
   const cols = steps.length <= 5 ? steps.length : 4;
   const at = steps.find((s) => s.state === "current")?.label ?? steps[steps.length - 1]?.label;
   return (
-    <View style={styles.wrap} accessible accessibilityLabel={`Trip steps. Now: ${at}.`}>
+    <View style={styles.wrap} accessible accessibilityLabel={`Trip steps. ${nextNotNow(b) ? "Next" : "Now"}: ${at}.`}>
       {steps.map((s) => (
         <Text key={s.label} style={[styles.step, { width: `${100 / cols}%` }, big ? styles.stepBig : null, s.state === "done" ? styles.done : null, s.state === "current" ? styles.current : null]}>
           {s.state === "done" ? `${s.label} (done)` : s.label}

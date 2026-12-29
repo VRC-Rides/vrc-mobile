@@ -51,6 +51,11 @@ export function tripStages(b: Pick<Booking, "status" | "instant_book"> & { appro
   }));
 }
 
+/** A confirmed trip whose pickup check has not opened: Pickup is what comes next, not what is happening now. */
+export function nextNotNow(b: Pick<Booking, "status" | "trip_steps">): boolean {
+  return b.status === "confirmed" && !b.trip_steps?.pickup?.open;
+}
+
 /** Plain words for a trip that did not go ahead. Empty when it is still going. */
 export function endedText(
   b: Pick<Booking, "status" | "cancelled_by" | "viewer_role"> & { refund_amount?: string | null; currency?: string },

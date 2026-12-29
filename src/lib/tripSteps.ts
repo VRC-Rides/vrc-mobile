@@ -19,9 +19,9 @@ export function otherParty(p: Party): Party {
 }
 
 /** What is still missing, in plain words, for the person looking. */
-export function missingText(item: string, role: Party | null, key: StepKey, step: Pick<TripStep, "renter" | "owner">): string | null {
+export function missingText(item: string, role: Party | null, key: StepKey, step: Pick<TripStep, "renter" | "owner" | "deposit_note">): string | null {
   const name = STEP_NAME[key];
-  if (item === "deposit") return "Deposit not held yet. The trip cannot start.";
+  if (item === "deposit") return step.deposit_note || "Deposit not held yet. The trip cannot start.";
   if (item === "renter" || item === "owner") {
     const who = item as Party;
     if (who === role) return `Waiting for you to record the ${name}.`;
