@@ -1,11 +1,11 @@
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { useState } from "react";
 
-import { payments, type Payment, type PayoutState, type PayoutTotals } from "@/api/vrc";
+import { payments, type Payment, type PayoutState, type CurrencyTotals, type PayoutTotals } from "@/api/vrc";
 import { ErrorState } from "@/components/ErrorState";
 import { Card, Chip, Empty, Line, Loading, useUi } from "@/components/UI";
 import { useLoad, useReloadOnFocus } from "@/hooks/useLoad";
-import { PAYOUT_FILTERS, payoutWords } from "@/lib/earnings";
+import { PAYOUT_FILTERS, paymentStatusWord, payoutWords, totalsSets } from "@/lib/earnings";
 import { localDate, money } from "@/lib/format";
 import { makeStyles, palette } from "@/theme/tokens";
 
@@ -21,7 +21,7 @@ export default function EarningsScreen(): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   const [filter, setFilter] = useState<PayoutState | "">("");
-  const { data, loading, error, reload } = useLoad<{ results: Payment[]; totals: PayoutTotals }>(
+  const { data, loading, error, reload } = useLoad<{ results: Payment[]; totals: PayoutTotals; totals_by_currency?: CurrencyTotals[] }>(
     () => payments.earnings(filter || undefined),
     [filter],
   );
@@ -30,14 +30,16 @@ export default function EarningsScreen(): React.JSX.Element {
   const currency = data?.results[0]?.currency ?? "USD";
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={reload} />}>
-      {data ? (
-        <Card>
-          <Text style={ui.h3}>Totals</Text>
-          <Line label="Upcoming" value={money(data.totals.upcoming, currency)} />
-          <Line label="On hold" value={money(data.totals.on_hold, currency)} />
-          <Line label="Paid" value={money(data.totals.paid, currency)} strong />
-        </Card>
-      ) : null}
+      {data
+        ? totalsSets(data, currency).map((t, i, all) => (
+            <Card key={t.currency}>
+              <Text style={ui.h3}>{all.length > 1 ? `Totals, ${t.currency}` : "Totals"}</Text>
+              <Line label="Upcoming" value={money(t.upcoming, t.currency)} />
+              <Line label="On hold" value={money(t.on_hold, t.currency)} />
+              <Line label="Paid" value={money(t.paid, t.currency)} strong />
+            </Card>
+          ))
+        : null}
       <View style={styles.chips}>
         {PAYOUT_FILTERS.map((f) => (
           <Chip key={f.label} label={f.label} selected={filter === f.value} onPress={() => setFilter(f.value)} />
@@ -52,6 +54,8 @@ export default function EarningsScreen(): React.JSX.Element {
             {p.trip_start ? <Text style={ui.muted}>{`${localDate(p.trip_start)} to ${localDate(p.trip_end)}`}</Text> : null}
             <Line label={w.state} value={w.amount} strong />
             <Text style={ui.body}>{w.detail}</Text>
+            {p.payout?.claim_text ? <Text style={ui.body}>{p.payout.claim_text}</Text> : null}
+            <Text style={ui.muted}>{`Payment: ${paymentStatusWord(p)}`}</Text>
             {w.charged ? <Text style={ui.muted}>{w.charged}</Text> : null}
           </Card>
         );

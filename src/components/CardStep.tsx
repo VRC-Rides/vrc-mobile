@@ -157,6 +157,7 @@ export function CardStep({
     <Card>
       {left !== null ? <Text style={ui.muted}>Time left to give your card: {clock(left)}</Text> : null}
       <Text style={ui.body}>{holdLine(booking.instant_book, booking.hold_text)}</Text>
+      {booking.late_pickup_text ? <Text style={ui.body} testID="late-pickup">{booking.late_pickup_text}</Text> : null}
       <ErrorText message={error} />
       {testMode ? (
         <View style={styles.test}>

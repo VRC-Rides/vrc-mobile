@@ -137,6 +137,8 @@ export interface OwnerVehicle extends Vehicle {
   checklist: ChecklistItem[];
 }
 export interface Quote {
+  /** Pickup under the deposit lead time: the deposit is held now and what canceling returns. Empty otherwise. */
+  late_pickup_text?: string;
   currency: string;
   days: number;
   daily_rate: string;
@@ -331,6 +333,27 @@ export interface Pickup {
   postal_code?: string;
   instructions?: string;
 }
+export interface BookingMoney {
+  currency: string;
+  charged: string;
+  held: string;
+  refunded: string;
+  kept: string;
+  commission: string;
+  owner_share: string;
+  expected: string;
+  claim_taken: string;
+  claim: {
+    claim_id: number;
+    status: string;
+    requested: string;
+    taken: string;
+    currency: string;
+    transfer_status: ClaimTransferStatus;
+    transfer_text: string;
+  } | null;
+}
+export type ClaimTransferStatus = "" | "pending" | "processing" | "sent" | "failed";
 export interface Booking {
   id: number;
   vehicle: number;
@@ -351,6 +374,8 @@ export interface Booking {
   total_amount: string;
   deposit_amount: string;
   owner_payout_amount?: string;
+  /** Owner and admin only: the money after refunds. Renters never get it. */
+  money?: BookingMoney;
   cancellation_policy: CancellationPolicy;
   instant_book: boolean;
   expires_at: string | null;
@@ -365,6 +390,8 @@ export interface Booking {
   deposit_state?:
     "none" | "will_hold" | "held" | "released" | "captured" | "failed";
   deposit_text?: string;
+  /** Renter only: a close pickup, so the deposit is held now and what canceling returns. Empty otherwise. */
+  late_pickup_text?: string;
   start_time_text?: string;
   end_time_text?: string;
   can_pay: boolean;
@@ -427,6 +454,8 @@ export interface TripStep {
   /** "renter", "owner", "renter_accepts_difference", "owner_accepts_difference", "deposit". */
   missing: string[];
   open: boolean;
+  /** Pickup only: when the deposit is held ("We hold the deposit on ..."), empty once held or when the hold failed. */
+  deposit_note?: string;
 }
 export interface TripSteps {
   pickup: TripStep & { opens_at: string; opens_text: string };
@@ -538,6 +567,9 @@ export interface DamageClaim {
   renter_answered_at: string | null;
   /** The most that can be taken from the deposit for this claim. */
   deposit_takeable: string;
+  outcomes?: unknown;
+  transfer_status?: ClaimTransferStatus;
+  transfer_text?: string;
 }
 export const damageClaims = {
   list: () => apiGet<Paged<DamageClaim>>("/api/damage-claims/"),
@@ -561,14 +593,22 @@ export interface PayoutView {
   text: string;
   charged: string;
   due_at?: string | null;
+  /** Like "Damage claim: $120, sent". */
+  claim_text?: string;
 }
 export interface PayoutTotals {
   upcoming: string;
   on_hold: string;
   paid: string;
 }
+export interface CurrencyTotals extends PayoutTotals {
+  currency: string;
+}
 export interface Payment {
   id: number;
+  /** Plain words: Held, Paid, Paid, part refunded, Refunded, Hold released, Not paid yet, Failed. */
+  status_text?: string;
+  split?: unknown;
   vehicle_name?: string;
   trip_start?: string;
   trip_end?: string;
@@ -589,7 +629,7 @@ export interface Payment {
 export const payments = {
   /** The owner's payments with their payout state and totals. `payout` filters by state. */
   earnings: (payout?: PayoutState) =>
-    apiGet<{ results: Payment[]; totals: PayoutTotals; next?: string | null }>(
+    apiGet<{ results: Payment[]; totals: PayoutTotals; totals_by_currency?: CurrencyTotals[]; next?: string | null }>(
       `/api/payments/${qs({ totals: 1, payout })}`,
     ),
   create: (booking: number, idempotencyKey: string, trip?: string) =>

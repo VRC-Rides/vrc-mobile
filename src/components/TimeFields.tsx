@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { PickupHours } from "@/api/vrc";
-import { busyKeys, DEFAULT_HOURS, momentTaken, pickupChoices, returnChoices, timeLabel, timeSlots, tripTaken } from "@/lib/times";
+import { busyKeys, DEFAULT_HOURS, momentTaken, notPast, nowIn, pickupChoices, returnChoices, timeLabel, timeSlots, tripTaken } from "@/lib/times";
 import type { Availability } from "@/api/vrc";
 import { makeStyles, palette } from "@/theme/tokens";
 
@@ -14,17 +14,20 @@ interface Props {
   endTime: string;
   hours?: PickupHours;
   busy?: Availability["busy"];
+  /** The car's time zone: today's list drops the times that have passed there. */
+  timezone?: string;
   onChange: (startTime: string, endTime: string) => void;
 }
 
 /** Pickup time and return time: two boxes that open a list of times inside the owner's hours. Taken times are shown but cannot be chosen. */
-export function TimeFields({ startDay, endDay, startTime, endTime, hours = DEFAULT_HOURS, busy = [], onChange }: Props): React.JSX.Element {
+export function TimeFields({ startDay, endDay, startTime, endTime, hours = DEFAULT_HOURS, busy = [], timezone, onChange }: Props): React.JSX.Element {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState<"start" | "end" | null>(null);
   const keys = busyKeys(busy);
   const free = (kind: "start" | "end"): Set<string> =>
     new Set(kind === "start" ? pickupChoices(startDay, hours, keys) : returnChoices(startDay, startTime, endDay, hours, keys));
+  const now = nowIn(timezone);
   const choices = open ? free(open) : new Set<string>();
   const day = open === "start" ? startDay : endDay;
 
@@ -69,7 +72,7 @@ export function TimeFields({ startDay, endDay, startTime, endTime, hours = DEFAU
             {open === "start" ? "Pickup time" : "Return time"}
           </Text>
           <ScrollView>
-            {timeSlots(hours).map((time) => {
+            {notPast(timeSlots(hours), day, now).map((time) => {
               const ok = choices.has(time) && !momentTaken(day, time, keys);
               const on = time === (open === "start" ? startTime : endTime);
               return (

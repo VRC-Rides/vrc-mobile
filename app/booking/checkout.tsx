@@ -144,6 +144,7 @@ export default function CheckoutScreen(): React.JSX.Element {
   const metrics: Metrics = useMemo(() => ({ rem: t.rem, fontScale, width: t.width - 2 * t.gutter, control: t.controlTall }), [t, fontScale]);
   const room = roomForBlocks(t.height, metrics, insets);
 
+  const holdFull = co ? [co.hold_text, co.quote?.late_pickup_text].filter(Boolean).join(" ") : "";
   const pages: Page[] = useMemo(() => {
     if (!co || !needs) return [];
     const sampleBlock: Block[] = co.qa_tools && !useSample ? [{ id: "sample", kind: "choice" }] : [];
@@ -184,10 +185,10 @@ export default function CheckoutScreen(): React.JSX.Element {
     if (co.approval_text) last.push({ id: "approval", kind: "note", chars: co.approval_text.length });
     last.push({ id: "message", kind: "multiline", fields: ["message"] });
     if (!signedIn) last.push({ id: "terms", kind: "switch", fields: ["accept_terms"] });
-    if (co.hold_text) last.push({ id: "hold", kind: "note", chars: co.hold_text.length });
+    if (holdFull) last.push({ id: "hold", kind: "note", chars: holdFull.length });
     groups.push({ id: "message", title: "Message and terms", blocks: last });
     return pagesFor(groups, room, metrics);
-  }, [co, needs, askName, askPhone, signedIn, useSample, room, metrics]);
+  }, [co, needs, askName, askPhone, signedIn, useSample, room, metrics, holdFull]);
 
   const allCount = pages.length + 1;
   const onCard = !!started && at.group === "card";
@@ -510,7 +511,7 @@ export default function CheckoutScreen(): React.JSX.Element {
       case "hold":
         return (
           <Text key={b.id} style={ui.body}>
-            {co.hold_text}
+            {holdFull}
           </Text>
         );
       default:

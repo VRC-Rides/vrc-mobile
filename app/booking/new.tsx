@@ -19,7 +19,7 @@ import { useForm } from "@/hooks/useForm";
 import { useLoad } from "@/hooks/useLoad";
 import { POLICY_TEXT, addDays, dayLabel, holdLine, isoDay, localityText, money, zoneName } from "@/lib/format";
 import { useStepBack } from "@/lib/stepBack";
-import { busyKeys, DAY_RULE, DEFAULT_HOURS, takenDays, timeLabel, tripTaken } from "@/lib/times";
+import { busyKeys, DAY_RULE, DEFAULT_HOURS, notPast, nowIn, takenDays, timeLabel, timeSlots, tripTaken } from "@/lib/times";
 import { makeStyles, palette } from "@/theme/tokens";
 
 const useStyles = makeStyles((t) => ({
@@ -49,7 +49,10 @@ function BookingDatesScreenInner(): React.JSX.Element {
   const [avail, setAvail] = useState<Availability | null>(null);
   const [options, setOptions] = useState<{ key: string; co: Checkout } | null>(null);
   const hours = car?.pickup_hours ?? avail?.pickup_hours ?? DEFAULT_HOURS;
-  const startTime = pickTime || hours.start;
+  // A pickup time that has already passed today (in the car's zone) is replaced by the first one still ahead.
+  const ahead = notPast(timeSlots(hours), start, nowIn(car?.timezone));
+  const wanted = pickTime || hours.start;
+  const startTime = ahead.length && !ahead.includes(wanted) ? (ahead[0] ?? wanted) : wanted;
   const endTime = returnTime || hours.start;
   const datesKey = `${start}|${end}|${startTime}|${endTime}`;
   useStepBack(() => {
@@ -208,6 +211,7 @@ function BookingDatesScreenInner(): React.JSX.Element {
         endTime={endTime}
         hours={hours}
         busy={avail?.busy}
+        timezone={car.timezone}
         onChange={(s, e) => {
           setPickTime(s);
           setReturnTime(e);
@@ -234,7 +238,7 @@ function BookingDatesScreenInner(): React.JSX.Element {
       <ErrorText message={quoteError} />
       <Notice>{car.instant_book ? holdLine(true) : `The owner reviews requests within 24 hours. ${holdLine(false)}`}</Notice>
       <ErrorText message={form.formError} />
-      <Text style={ui.muted}>{POLICY_TEXT[car.cancellation_policy]}</Text>
+      <Text style={ui.muted}>{quote?.late_pickup_text || POLICY_TEXT[car.cancellation_policy]}</Text>
     </Screen>
   );
 }

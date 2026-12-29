@@ -9,7 +9,7 @@ import { TextField } from "@/components/TextField";
 import { Card, ErrorText, Notice, useUi } from "@/components/UI";
 import { useAction } from "@/hooks/useLoad";
 import { localDate, money } from "@/lib/format";
-import { claimResult, claimWord } from "@/lib/claimWords";
+import { claimMoneyLine, claimResult, claimWord } from "@/lib/claimWords";
 import { openWeb } from "@/lib/links";
 import { appendFile, type PickedFile } from "@/lib/upload";
 import { makeStyles, palette } from "@/theme/tokens";
@@ -62,6 +62,7 @@ export function ClaimView({ claim, role }: { claim: DamageClaim; role: Booking["
       {!open ? (
         <Notice tone={Number(claim.capture_amount ?? 0) > 0 ? "warning" : "default"}>
           {claimResult(claim)}
+          {claimMoneyLine(claim, role) ? `\n${claimMoneyLine(claim, role)}` : ""}
           {claim.decision_note ? `\nReason: ${claim.decision_note}` : ""}
           {claim.decided_at ? `\n${localDate(claim.decided_at, undefined, true)}` : ""}
         </Notice>

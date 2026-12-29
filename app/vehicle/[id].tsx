@@ -13,7 +13,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { UnavailableOptions } from "@/components/UnavailableOptions";
 import { useLoad } from "@/hooks/useLoad";
 import { useSaved } from "@/hooks/useSaved";
-import { POLICY_TEXT, holdLine, localityText, money, reviewsLine, zoneName } from "@/lib/format";
+import { POLICY_TEXT, carDistance, holdLine, localityText, money, reviewsLine, zoneName } from "@/lib/format";
 import { loadMyPlace } from "@/lib/myPlace";
 import { DAY_RULE, DEFAULT_HOURS, timeLabel } from "@/lib/times";
 import { fullPhotos, sizedPhotos } from "@/lib/photos";
@@ -163,7 +163,7 @@ export default function VehicleScreen(): React.JSX.Element {
       <View style={styles.facts}>
         {car.transmission ? <Fact label="Transmission" value={cap(car.transmission)} /> : null}
         <Fact label="Seats" value={String(car.seats)} />
-        {car.mileage != null ? <Fact label="Mileage" value={`${car.mileage.toLocaleString()} ${car.distance_unit}`} /> : null}
+        {car.mileage != null ? <Fact label="Mileage" value={carDistance(car, car.mileage)} /> : null}
       </View>
 
       {car.description ? <Text style={styles.body}>{car.description}</Text> : null}
@@ -202,7 +202,7 @@ export default function VehicleScreen(): React.JSX.Element {
           <Text style={styles.rule}>Minimum {car.min_days} {car.min_days === 1 ? "day" : "days"}.</Text>
           {car.daily_distance_limit ? (
             <Text style={styles.rule}>
-              Included per day: {car.daily_distance_limit} {car.distance_unit}.
+              Included per day: {carDistance(car, car.daily_distance_limit)}.
             </Text>
           ) : null}
           <Text style={styles.rule}>
