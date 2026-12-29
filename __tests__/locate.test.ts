@@ -29,3 +29,16 @@ describe("locateMe", () => {
     expect((await locateMe()).ok).toBe(false);
   });
 });
+
+describe("locateMe without a fix", () => {
+  it("gives up after a while instead of waiting for ever", async () => {
+    jest.useFakeTimers();
+    L.requestForegroundPermissionsAsync.mockResolvedValue({ granted: true } as never);
+    L.getLastKnownPositionAsync.mockResolvedValue(null);
+    L.getCurrentPositionAsync.mockReturnValue(new Promise(() => undefined) as never);
+    const result = locateMe();
+    await jest.advanceTimersByTimeAsync(11000);
+    expect((await result).ok).toBe(false);
+    jest.useRealTimers();
+  });
+});

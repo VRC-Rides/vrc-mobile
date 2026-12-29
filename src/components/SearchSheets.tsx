@@ -83,6 +83,7 @@ export function PickerSheet({ visible, title, placeholder, options, selected, an
   async function locate(): Promise<void> {
     if (!onLocate || locating) return;
     setLocating(true);
+    setLocateMessage(null);
     setLocateMessage(await onLocate());
     setLocating(false);
   }
