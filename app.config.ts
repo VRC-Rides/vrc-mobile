@@ -46,7 +46,7 @@ const config: ExpoConfig = {
         category: ["BROWSABLE", "DEFAULT"],
       },
     ],
-    permissions: ["CAMERA", "READ_MEDIA_IMAGES", "POST_NOTIFICATIONS"],
+    permissions: ["CAMERA", "READ_MEDIA_IMAGES", "POST_NOTIFICATIONS", "ACCESS_COARSE_LOCATION"],
     blockedPermissions: ["RECORD_AUDIO"],
   },
   web: { bundler: "metro", favicon: "./assets/favicon.png" },
@@ -68,6 +68,7 @@ const config: ExpoConfig = {
       { image: "./assets/splash-icon.png", resizeMode: "contain", backgroundColor: "#5A1217", imageWidth: 200 },
     ],
     "expo-document-picker",
+    ["expo-location", { locationWhenInUsePermission: "VRC Rides uses your location to show cars near you and how far they are." }],
     [
       "@stripe/stripe-react-native",
       { merchantIdentifier: "merchant.com.vrcrides.app", enableGooglePay: true },

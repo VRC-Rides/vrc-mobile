@@ -3,14 +3,15 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
-import { cars, type Vehicle } from "@/api/vrc";
+import { cars, checkout, type Checkout, type FreeWindow, type Vehicle } from "@/api/vrc";
 import { AreaMap } from "@/components/AreaMap";
 import { BottomBar, StackHeader } from "@/components/Chrome";
 import { DetailShell, DetailSkeleton } from "@/components/DetailShell";
 import { ErrorState } from "@/components/ErrorState";
+import { UnavailableOptions } from "@/components/UnavailableOptions";
 import { useLoad } from "@/hooks/useLoad";
 import { useSaved } from "@/hooks/useSaved";
-import { POLICY_TEXT, cityRegion, money, reviewsLine, zoneName } from "@/lib/format";
+import { POLICY_TEXT, holdLine, localityText, money, reviewsLine, zoneName } from "@/lib/format";
 import { loadMyPlace } from "@/lib/myPlace";
 import { DAY_RULE, DEFAULT_HOURS, timeLabel } from "@/lib/times";
 import { fullPhotos, sizedPhotos } from "@/lib/photos";
@@ -71,6 +72,14 @@ export default function VehicleScreen(): React.JSX.Element {
   const router = useRouter();
   const { data: car, loading, error, reload } = useLoad<Vehicle>(async () => cars.get(id, (await loadMyPlace()) || undefined), [id]);
   const fav = useSaved({ vehicle: Number(id) });
+  // With dates chosen, ask whether they are free; if not, the closest free dates and other cars free then are shown here.
+  const dated = !!(start && end);
+  const { data: co } = useLoad<Checkout | null>(
+    () => (dated ? checkout.get({ vehicle: id, start_date: start!, end_date: end!, start_time: startTime || undefined, end_time: endTime || undefined }).catch(() => null) : Promise.resolve(null)),
+    [id, start, end, startTime, endTime],
+  );
+  const taken = !!co && co.available === false;
+  const chosen = { start, end, startTime, endTime };
   const [rulesOpen, setRulesOpen] = useState(false);
 
   if (loading && !car) return <DetailSkeleton />;
@@ -100,15 +109,24 @@ export default function VehicleScreen(): React.JSX.Element {
       footer={
         <BottomBar
           lead={
-            <>
-              <Text style={styles.barPrice}>
-                {car.daily_rate ? money(car.daily_rate, car.currency) : "On request"}
-                {car.daily_rate ? <Text style={styles.barUnit}> a day</Text> : null}
-              </Text>
-              {car.weekend_rate ? <Text style={styles.barSub}>{money(car.weekend_rate, car.currency)} on weekends</Text> : null}
-            </>
+            co && !taken ? (
+              <>
+                <Text style={styles.barPrice}>{money(co.quote.total, co.quote.currency)}</Text>
+                <Text style={styles.barSub}>
+                  {co.quote.days} {co.quote.days === 1 ? "day" : "days"} in total
+                </Text>
+              </>
+            ) : (
+              <>
+                <Text style={styles.barPrice}>
+                  {car.daily_rate ? money(car.daily_rate, car.currency) : "On request"}
+                  {car.daily_rate ? <Text style={styles.barUnit}> a day</Text> : null}
+                </Text>
+                {car.weekend_rate ? <Text style={styles.barSub}>{money(car.weekend_rate, car.currency)} on weekends</Text> : null}
+              </>
+            )
           }
-          label="Choose dates"
+          label={co && !taken ? (car.instant_book ? "Book now" : "Request to book") : taken ? "Choose other dates" : "Choose dates"}
           onPress={() => router.push({ pathname: "/booking/new", params: { vehicle: String(car.id), ...(start && end ? { start, end, ...(startTime && endTime ? { startTime, endTime } : {}) } : {}) } })}
         />
       }
@@ -116,13 +134,24 @@ export default function VehicleScreen(): React.JSX.Element {
       <Text style={styles.title} accessibilityRole="header">
         {title}
       </Text>
-      <Text style={styles.soft}>{[car.neighborhood, cityRegion(car.city, car.state, car.country)].filter(Boolean).join(", ")}</Text>
+      <Text style={styles.soft}>{localityText(car)}</Text>
       {car.distance_text ? <Text style={styles.soft}>{car.distance_text}</Text> : null}
       <Text style={styles.price}>
         {car.daily_rate ? money(car.daily_rate, car.currency) : "On request"}
         {car.daily_rate ? <Text style={styles.priceUnit}> a day</Text> : null}
       </Text>
       {car.daily_rate ? <Text style={styles.soft}>{DAY_RULE}</Text> : null}
+      {taken && co ? (
+        <UnavailableOptions
+          message={co.problems.join(" ") || "This car is taken at that time."}
+          nearest={co.nearest}
+          alternatives={co.alternatives}
+          onWindow={(w: FreeWindow) =>
+            router.setParams({ start: w.start_date, end: w.end_date, startTime: w.start_time, endTime: w.end_time })
+          }
+          onCar={(c) => router.push({ pathname: "/vehicle/[id]", params: { id: String(c.id), ...chosen } })}
+        />
+      ) : null}
 
       <View style={styles.facts}>
         {car.transmission ? <Fact label="Transmission" value={cap(car.transmission)} /> : null}
@@ -173,7 +202,7 @@ export default function VehicleScreen(): React.JSX.Element {
             {car.drive_mode === "chauffeur_only" ? "Comes with the owner's driver." : "Self-drive."} Renters must be {car.min_renter_age} or older.
           </Text>
           <Text style={styles.rule}>
-            {car.instant_book ? "Instant booking." : "The owner reviews requests within 24 hours. Your card is held, not charged, until they approve."}
+            {car.instant_book ? holdLine(true) : `The owner reviews requests within 24 hours. ${holdLine(false)}`}
           </Text>
           <Text style={styles.rule}>
             Pickup and return between {timeLabel((car.pickup_hours ?? DEFAULT_HOURS).start)} and {timeLabel((car.pickup_hours ?? DEFAULT_HOURS).end)}, in the car&apos;s local time ({zoneName(car.timezone)}).

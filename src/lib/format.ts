@@ -237,3 +237,22 @@ export function pickupAddress(p: {
   if (p.address) return p.address;
   return [p.address_line, p.city, [regionName(p.state), p.postal_code].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 }
+
+/** "Hillcrest, San Diego" when the car has a neighborhood (no state), else "San Diego, California". */
+export function localityText(c: { neighborhood?: string | null; city: string; state: string; country?: string | null }): string {
+  const hood = (c.neighborhood ?? "").trim();
+  return hood ? [hood, c.city].filter(Boolean).join(", ") : cityRegion(c.city, c.state, c.country);
+}
+
+export const INSTANT_BOOK_TEXT = "Instant booking: no owner approval. Your card is charged when you book, or once your driver's license is checked.";
+export const REQUEST_BOOK_TEXT = "We hold the total on your card when you book. You are charged only when the owner approves.";
+
+/** What happens to the card. The API's own words (`hold_text`) win; otherwise the fixed words for the car's booking kind. */
+export function holdLine(instant: boolean, holdText?: string | null): string {
+  return holdText?.trim() || (instant ? INSTANT_BOOK_TEXT : REQUEST_BOOK_TEXT);
+}
+
+/** "$300.00 deposit held on your card", or empty when there is none. */
+export function depositLine(amount: string | number | null | undefined, currency: string): string {
+  return Number(amount) > 0 ? `${money(amount as string, currency)} deposit held on your card` : "";
+}

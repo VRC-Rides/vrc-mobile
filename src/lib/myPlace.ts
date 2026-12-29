@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { getItem, setItem } from "@/auth/storage";
+import { encodePosition } from "@/lib/position";
 
 /**
  * The place the person searched near (a ZIP, postal code or town), remembered on the device so cards and car pages can say
@@ -44,4 +45,9 @@ export function useMyPlace(): { place: string; loaded: boolean; set: (p: string)
     void saveMyPlace(p);
   }, []);
   return { place, loaded, set };
+}
+
+/** Remember where the person is (rounded), after they tapped "Use my location". */
+export async function saveMyPosition(lat: number, lng: number): Promise<void> {
+  await saveMyPlace(encodePosition(lat, lng));
 }

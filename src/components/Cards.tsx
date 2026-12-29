@@ -8,7 +8,7 @@ import { PhotoViewer } from "@/components/PhotoViewer";
 import { Badge } from "@/components/UI";
 import { useSaved } from "@/hooks/useSaved";
 import { distanceText } from "@/lib/filters";
-import { cityRegion, money, seatsLabel } from "@/lib/format";
+import { cityRegion, localityText, money, seatsLabel } from "@/lib/format";
 import { fullPhotos, sizedPhotos } from "@/lib/photos";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
@@ -98,7 +98,7 @@ export function CarCard({ car, place, unit, onPress }: { car: Vehicle; onPress: 
   const title = `${car.year} ${car.make} ${car.model}`.trim() || car.name;
   // The API's own words win: neighborhood and city, then "12 miles from you". Without them, the older search wording.
   const near = car.distance_text ? null : distanceText(car.distance_km, car.city, place, unit ?? "mi");
-  const locality = [car.neighborhood, cityRegion(car.city, car.state, car.country)].filter(Boolean).join(", ");
+  const locality = localityText(car);
   const seats = seatsLabel(car.seats);
   return (
     <Card

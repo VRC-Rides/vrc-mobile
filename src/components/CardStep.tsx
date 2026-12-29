@@ -5,7 +5,7 @@ import { Text, View } from "react-native";
 import { bookings, errorMessage, payments, type Booking, type Payment } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { Card, ErrorText, Loading, Notice, useUi } from "@/components/UI";
-import { clock } from "@/lib/format";
+import { clock, holdLine } from "@/lib/format";
 import { resolveStripeKey } from "@/lib/stripeKey";
 import { makeStyles } from "@/theme/tokens";
 
@@ -156,7 +156,7 @@ export function CardStep({
   return (
     <Card>
       {left !== null ? <Text style={ui.muted}>Time left to give your card: {clock(left)}</Text> : null}
-      {booking.hold_text ? <Text style={ui.body}>{booking.hold_text}</Text> : null}
+      <Text style={ui.body}>{holdLine(booking.instant_book, booking.hold_text)}</Text>
       <ErrorText message={error} />
       {testMode ? (
         <View style={styles.test}>

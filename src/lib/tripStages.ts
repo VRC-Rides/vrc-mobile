@@ -79,7 +79,12 @@ export function nextStep(b: Booking, otherFirst: string, now: Date = new Date())
           ? { text: `Answer this request. ${who} is waiting. Their card is held, not charged.`, kind: "answer" }
           : { text: `${who}'s card is held. Waiting for their license or insurance to be checked.`, kind: "none" };
       }
-      return { text: "Your card is held, not charged. It is charged only once everything is approved.", kind: "none" };
+      return {
+        text: b.instant_book || b.approved_by === "instant"
+          ? "Your card is held until your driver's license is checked, then it is charged."
+          : "Your card is held, not charged. It is charged only when the owner approves and everything is checked.",
+        kind: "none",
+      };
     case "awaiting_payment":
     case "created":
       return owner

@@ -3,7 +3,7 @@ import { Image, Pressable, Text, View } from "react-native";
 import type { FreeWindow, Vehicle } from "@/api/vrc";
 import { Button } from "@/components/Button";
 import { Notice, useUi } from "@/components/UI";
-import { dayLabel, money } from "@/lib/format";
+import { dayLabel, localityText, money } from "@/lib/format";
 import { sizedPhotos } from "@/lib/photos";
 import { timeLabel } from "@/lib/times";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
@@ -46,13 +46,14 @@ export function UnavailableOptions({
           ))}
         </View>
       ) : null}
+      {!alternatives.length ? <Text style={ui.muted}>No other cars are free at these times close by.</Text> : null}
       {alternatives.length ? (
         <View style={styles.group}>
           <Text style={ui.h3}>Other cars free at these times</Text>
-          {alternatives.map((c) => {
+          {[...alternatives].sort((a, b) => (a.distance_km ?? Infinity) - (b.distance_km ?? Infinity)).map((c) => {
             const name = `${c.year} ${c.make} ${c.model}`.trim() || c.name;
             const photo = sizedPhotos(c.images, t.px(6))[0];
-            const where = [c.distance_text, [c.neighborhood, c.city].filter(Boolean).join(", ")].filter(Boolean).join(", ");
+            const where = [c.distance_text, localityText(c)].filter(Boolean).join(", ");
             return (
               <Pressable key={c.id} onPress={() => onCar(c)} accessibilityRole="button" accessibilityLabel={`${name}, ${where}`} style={styles.car}>
                 {photo ? <Image source={{ uri: photo }} style={styles.photo} accessibilityLabel={name} /> : <View style={styles.photo} />}
