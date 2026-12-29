@@ -10,7 +10,7 @@ import { DetailShell, DetailSkeleton } from "@/components/DetailShell";
 import { ErrorState } from "@/components/ErrorState";
 import { useLoad } from "@/hooks/useLoad";
 import { useSaved } from "@/hooks/useSaved";
-import { POLICY_TEXT, cityRegion, money, reviewsLine, zoneName } from "@/lib/format";
+import { POLICY_TEXT, holdLine, localityText, money, reviewsLine, zoneName } from "@/lib/format";
 import { loadMyPlace } from "@/lib/myPlace";
 import { DAY_RULE, DEFAULT_HOURS, timeLabel } from "@/lib/times";
 import { fullPhotos, sizedPhotos } from "@/lib/photos";
@@ -116,7 +116,7 @@ export default function VehicleScreen(): React.JSX.Element {
       <Text style={styles.title} accessibilityRole="header">
         {title}
       </Text>
-      <Text style={styles.soft}>{[car.neighborhood, cityRegion(car.city, car.state, car.country)].filter(Boolean).join(", ")}</Text>
+      <Text style={styles.soft}>{localityText(car)}</Text>
       {car.distance_text ? <Text style={styles.soft}>{car.distance_text}</Text> : null}
       <Text style={styles.price}>
         {car.daily_rate ? money(car.daily_rate, car.currency) : "On request"}
@@ -173,7 +173,7 @@ export default function VehicleScreen(): React.JSX.Element {
             {car.drive_mode === "chauffeur_only" ? "Comes with the owner's driver." : "Self-drive."} Renters must be {car.min_renter_age} or older.
           </Text>
           <Text style={styles.rule}>
-            {car.instant_book ? "Instant booking." : "The owner reviews requests within 24 hours. Your card is held, not charged, until they approve."}
+            {car.instant_book ? holdLine(true) : `The owner reviews requests within 24 hours. ${holdLine(false)}`}
           </Text>
           <Text style={styles.rule}>
             Pickup and return between {timeLabel((car.pickup_hours ?? DEFAULT_HOURS).start)} and {timeLabel((car.pickup_hours ?? DEFAULT_HOURS).end)}, in the car&apos;s local time ({zoneName(car.timezone)}).

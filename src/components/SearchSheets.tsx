@@ -53,7 +53,7 @@ export interface PickOption {
 }
 
 /** A list that filters as you type: cities for Where, makes for Make. Typed words can be used as they are. */
-export function PickerSheet({ visible, title, placeholder, options, selected, anyLabel, allowTyped, suggest, onPick, onClose }: {
+export function PickerSheet({ visible, title, placeholder, options, selected, anyLabel, allowTyped, suggest, onLocate, onPick, onClose }: {
   visible: boolean;
   title: string;
   placeholder: string;
@@ -64,6 +64,8 @@ export function PickerSheet({ visible, title, placeholder, options, selected, an
   allowTyped?: boolean;
   /** Asked (after a short pause) for more choices as you type, such as real towns; its answer replaces the list. */
   suggest?: (typed: string) => Promise<PickOption[]>;
+  /** Adds "Use my location". Returns a plain message when it did not work (the sheet stays open), or null when done. */
+  onLocate?: () => Promise<string | null>;
   onPick: (value: string) => void;
   onClose: () => void;
 }): React.JSX.Element {
@@ -73,6 +75,17 @@ export function PickerSheet({ visible, title, placeholder, options, selected, an
     if (visible) setText("");
   }, [visible]);
   const [remote, setRemote] = useState<PickOption[] | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locateMessage, setLocateMessage] = useState<string | null>(null);
+  useEffect(() => {
+    if (visible) setLocateMessage(null);
+  }, [visible]);
+  async function locate(): Promise<void> {
+    if (!onLocate || locating) return;
+    setLocating(true);
+    setLocateMessage(await onLocate());
+    setLocating(false);
+  }
   // The lookup itself failed (network or server): say so, which is not the same as "nothing matches".
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -121,6 +134,12 @@ export function PickerSheet({ visible, title, placeholder, options, selected, an
         />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.listContent}>
+        {onLocate && !typed ? (
+          <Pressable onPress={() => void locate()} accessibilityRole="button" style={styles.rowItem}>
+            <Text style={styles.rowText}>{locating ? "Finding where you are" : "Use my location"}</Text>
+          </Pressable>
+        ) : null}
+        {locateMessage ? <Text style={styles.none}>{locateMessage}</Text> : null}
         {!typed ? (
           <Pressable onPress={() => onPick("")} accessibilityRole="button" style={styles.rowItem}>
             <Text style={[styles.rowText, !selected ? styles.rowOn : null]}>{anyLabel}</Text>

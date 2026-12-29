@@ -20,7 +20,7 @@ import { UnavailableOptions } from "@/components/UnavailableOptions";
 import { Notice, Title, useUi, Loading } from "@/components/UI";
 import { useForm } from "@/hooks/useForm";
 import { useLoad } from "@/hooks/useLoad";
-import { heldText, money } from "@/lib/format";
+import { depositLine, heldText, money } from "@/lib/format";
 import { openWeb } from "@/lib/links";
 import { useStepBack } from "@/lib/stepBack";
 import { pageIndex, pagesFor, placeOf, roomForBlocks, type Block, type Metrics, type Page, type Place, type StepGroup } from "@/lib/steps";
@@ -46,9 +46,19 @@ interface Kept {
   accept: boolean;
 }
 let kept: Record<string, Kept> = {};
+/** The unpaid booking made for one set of dates, so going back and returning shows the same booking, never a second one. */
+let unpaid: Record<string, Started> = {};
+/** The unpaid booking for these dates, unless its time to pay has run out. */
+function liveUnpaid(key: string): Started | null {
+  const s = unpaid[key];
+  if (!s) return null;
+  const until = s.booking.expires_at ? new Date(s.booking.expires_at).getTime() : null;
+  return until !== null && until <= Date.now() ? null : s;
+}
 /** Forget what is kept (after a booking, and in tests). */
 export function forgetKept(): void {
   kept = {};
+  unpaid = {};
 }
 
 const LICENSE_NOTE = (age: number): string => `Needed to drive this car (age ${age} or older). Reviewed by our team; stored privately.`;
@@ -94,14 +104,15 @@ export default function CheckoutScreen(): React.JSX.Element {
   const [sample, setSample] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [started, setStarted] = useState<Started | null>(null);
+  const tripKey = `${params.vehicle}|${params.start}|${params.end}|${params.startTime ?? ""}|${params.endTime ?? ""}|${params.package ?? ""}|${user?.id ?? "guest"}`;
+  const [started, setStarted] = useState<Started | null>(() => liveUnpaid(tripKey));
   const [done, setDone] = useState<Booking | null>(null);
-  const [at, setAt] = useState<Place>({ group: "", sub: 0 });
+  const [at, setAt] = useState<Place>(() => (liveUnpaid(tripKey) ? { group: "card", sub: 0 } : { group: "", sub: 0 }));
   const sending = useRef(false);
   // One key for this visit, so a repeated send of the same form cannot make a second booking.
   const [visitKey] = useState(() => `visit-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   // A signed-in renter's booking, once made, is kept so a retry after a failed document does not book twice.
-  const made = useRef<Booking | null>(null);
+  const made = useRef<Booking | null>(liveUnpaid(tripKey)?.booking ?? null);
 
   const t = useTokens();
   const { fontScale } = useWindowDimensions();
@@ -186,7 +197,9 @@ export default function CheckoutScreen(): React.JSX.Element {
 
   const title = co.vehicle.name;
   const dates = `${co.pickup_text} to ${co.return_text}`;
-  const summary = <StepSummary name={title} dates={dates} total={money(co.quote.total, co.quote.currency)} />;
+  const total = money(co.quote.total, co.quote.currency);
+  const summary = <StepSummary name={title} dates={dates} total={total} />;
+  const cardSummary = <StepSummary name={title} dates={dates} total={total} deposit={depositLine(co.quote.deposit, co.quote.currency)} />;
 
   const guestFields = (): Record<string, string | undefined> => {
     const base: Record<string, string | undefined> = {
@@ -270,7 +283,9 @@ export default function CheckoutScreen(): React.JSX.Element {
         });
         const reply = await guest.book(fd, visitKey);
         await saveTripToken(reply.booking.id, reply.trip_token, reply.booking.vehicle_name);
-        setStarted({ booking: reply.booking, token: reply.trip_token, tripLink: reply.trip_link });
+        const s: Started = { booking: reply.booking, token: reply.trip_token, tripLink: reply.trip_link };
+        unpaid[tripKey] = s;
+        setStarted(s);
         setAt({ group: "card", sub: 0 });
         return;
       }
@@ -306,6 +321,7 @@ export default function CheckoutScreen(): React.JSX.Element {
           );
         }
       }
+      unpaid[tripKey] = { booking };
       setStarted({ booking });
       setAt({ group: "card", sub: 0 });
     } catch (err) {
@@ -358,7 +374,7 @@ export default function CheckoutScreen(): React.JSX.Element {
 
   if (onCard && started) {
     return (
-      <StepShell step={allCount} steps={allCount} title="Your card" summary={summary}>
+      <StepShell step={allCount} steps={allCount} title="Your card" summary={cardSummary}>
         {started.tripLink ? <QaTripLink link={started.tripLink} /> : null}
         <CardStep
           booking={started.booking}

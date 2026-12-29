@@ -16,7 +16,7 @@ import { UnavailableOptions } from "@/components/UnavailableOptions";
 import { ErrorText, Loading, Notice, Title, useUi } from "@/components/UI";
 import { useForm } from "@/hooks/useForm";
 import { useLoad } from "@/hooks/useLoad";
-import { POLICY_TEXT, addDays, dayLabel, isoDay, money, zoneName } from "@/lib/format";
+import { POLICY_TEXT, addDays, dayLabel, holdLine, isoDay, localityText, money, zoneName } from "@/lib/format";
 import { useStepBack } from "@/lib/stepBack";
 import { busyKeys, DAY_RULE, DEFAULT_HOURS, takenDays, timeLabel, tripTaken } from "@/lib/times";
 import { makeStyles, palette } from "@/theme/tokens";
@@ -185,7 +185,7 @@ export default function BookingDatesScreen(): React.JSX.Element {
     >
       <Title>{title}</Title>
       <Text style={ui.muted}>
-        {car.city}, {car.state}. Pickup and return between {timeLabel(hours.start)} and {timeLabel(hours.end)}, the car&apos;s local time ({zoneName(car.timezone)}).
+        {localityText(car)}. Pickup and return between {timeLabel(hours.start)} and {timeLabel(hours.end)}, the car&apos;s local time ({zoneName(car.timezone)}).
       </Text>
       <Field form={form} name="dates">
         <DateRangeFields
@@ -231,9 +231,7 @@ export default function BookingDatesScreen(): React.JSX.Element {
         </>
       ) : null}
       <ErrorText message={quoteError} />
-      {!car.instant_book ? (
-        <Notice>The owner reviews requests within 24 hours. Your card is held, not charged, until they approve.</Notice>
-      ) : null}
+      <Notice>{car.instant_book ? holdLine(true) : `The owner reviews requests within 24 hours. ${holdLine(false)}`}</Notice>
       <ErrorText message={form.formError} />
       <Text style={ui.muted}>{POLICY_TEXT[car.cancellation_policy]}</Text>
     </Screen>

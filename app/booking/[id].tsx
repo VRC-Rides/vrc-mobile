@@ -60,7 +60,7 @@ export default function BookingScreen(): React.JSX.Element {
     Alert.alert(
       "Accept this request?",
       b.status === "held"
-        ? `${b.renter_name}'s card is held for ${money(b.total_amount, b.currency)}. It is charged once everything is approved.`
+        ? `${b.renter_name}'s card is held for ${money(b.total_amount, b.currency)}. It is charged once you accept and everything is checked.`
         : `${b.renter_name} will be asked to pay ${money(b.total_amount, b.currency)}.`,
       [
       { text: "Not yet", style: "cancel" },

@@ -32,10 +32,10 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /** The car, the dates and the total, small enough to stay on every step. */
-export function StepSummary({ name, dates, total }: { name: string; dates: string; total: string }): React.JSX.Element {
+export function StepSummary({ name, dates, total, deposit }: { name: string; dates: string; total: string; deposit?: string }): React.JSX.Element {
   const styles = useStyles();
   return (
-    <View style={styles.summary} accessibilityLabel={`${name}. ${dates}. Total ${total}.`}>
+    <View style={styles.summary} accessibilityLabel={`${name}. ${dates}. Total ${total}.${deposit ? ` ${deposit}.` : ""}`}>
       <View style={styles.summaryTop}>
         <Text style={styles.summaryName}>
           {name}
@@ -45,6 +45,7 @@ export function StepSummary({ name, dates, total }: { name: string; dates: strin
       <Text style={styles.summaryDates}>
         {dates}
       </Text>
+      {deposit ? <Text style={styles.summaryDates}>{deposit}</Text> : null}
     </View>
   );
 }

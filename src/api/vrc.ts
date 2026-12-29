@@ -3,6 +3,7 @@
  * vrc-web/src/lib/vrc.ts. Keep the two in step when the API changes.
  */
 import { API_BASE_URL, ApiError, apiDelete, apiGet, apiPatch, apiPost, apiRequest } from "@/api/client";
+import { fromParams } from "@/lib/position";
 import type { Country } from "@/types/api";
 
 export type Paged<T> = { results: T[]; count?: number; next?: string | null } | T[];
@@ -209,7 +210,7 @@ export const cars = {
   /** `fromNear` (the person's remembered ZIP or town) adds distance_km and distance_text; sent as `from_near`,
    * which only measures (the API's `near` is a search filter). */
   get: (id: number | string, fromNear?: string) =>
-    apiGet<Vehicle>(`/api/vehicles/${id}/${qs({ from_near: fromNear })}`),
+    apiGet<Vehicle>(`/api/vehicles/${id}/${qs(fromParams(fromNear))}`),
   mine: () => apiGet<OwnerVehicle[]>("/api/vehicles/mine/"),
   mineOne: (id: number | string) => apiGet<OwnerVehicle>(`/api/vehicles/${id}/`),
   create: (body: CarPayload) => apiPost<OwnerVehicle>("/api/vehicles/", body),
@@ -313,7 +314,7 @@ export interface Booking {
   owner_approved_at?: string | null;
   /** True for the car's owner while a held booking waits for the owner. */
   can_accept?: boolean;
-  /** "We hold $690.00 now. You are charged only when your booking is approved." */
+  /** The API's own words for what is held and when it is charged. */
   hold_text?: string;
   /** "Mar 8, 2026, 10:00 AM, Mountain time": the car's own time zone, in plain words. */
   pickup_text?: string;

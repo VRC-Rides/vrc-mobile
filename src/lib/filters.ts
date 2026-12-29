@@ -1,8 +1,13 @@
+import { fromParams } from "@/lib/position";
+
 /** The search choices shared by Explore, the Search screen and the filter sheet (passed as one JSON route param). */
 export interface Filters {
   mode: "rent" | "buy";
   /** The place searched ("Where"). */
   city: string;
+  /** The person's own position (from "Use my location"), used when no place is typed. */
+  lat?: string;
+  lng?: string;
   /** Distance from the place, always in kilometers (what the API takes). Empty means the default. */
   radius: string;
   /** Buy search: a make or a model, typed by the person. */
@@ -64,12 +69,15 @@ export function filterQuery(f: Filters, myPlace = ""): Record<string, string | u
   const dated = f.mode === "rent" && f.start && f.end;
   const city = f.city.trim();
   // With no place searched, the remembered one only adds distances (and the Nearest sort); it never narrows the list.
-  const distancesOnly = !city && f.mode === "rent" ? myPlace.trim() : "";
+  const here = !city && f.mode === "rent" && f.lat && f.lng ? { lat: f.lat, lng: f.lng } : null;
+  const distancesOnly = !city && !here && f.mode === "rent" ? myPlace.trim() : "";
   const nearest = f.mode === "rent" && f.sort === "nearest";
   return {
     near: city || undefined,
-    from_near: distancesOnly || undefined,
-    radius_km: city ? f.radius || String(DEFAULT_RADIUS_KM) : undefined,
+    ...fromParams(distancesOnly),
+    lat: here?.lat,
+    lng: here?.lng,
+    radius_km: city || here ? f.radius || String(DEFAULT_RADIUS_KM) : undefined,
     q: f.mode === "buy" ? f.q.trim() || undefined : undefined,
     make: f.make || undefined,
     year_min: f.yearMin || undefined,
@@ -108,7 +116,7 @@ export function shortRange(start: string, end: string): string {
 
 /** One line for the search box on Explore: "Boise, Mar 4 – Mar 7, Any make". `makeLabel` is the make's proper name. */
 export function filterSummary(f: Filters, makeLabel?: string | null, qLabel?: string | null): string {
-  const parts: string[] = [f.city.trim() || "Anywhere"];
+  const parts: string[] = [f.city.trim() || (f.lat && f.lng ? "Near me" : "Anywhere")];
   if (f.mode === "rent") {
     parts.push(f.start && f.end ? shortRange(f.start, f.end) : "Any dates");
     parts.push(makeLabel || f.make || "Any make");
@@ -148,7 +156,7 @@ export function activeTags(f: Filters, unit: "mi" | "km" = "mi", makeLabel?: str
   if (f.transmission) tags.push({ key: "transmission", label: cap(f.transmission), clear: { transmission: "" } });
   if (f.era) tags.push({ key: "era", label: cap(f.era), clear: { era: "" } });
   if (f.mode === "rent" && f.instant) tags.push({ key: "instant", label: "Instant book", clear: { instant: false } });
-  if (f.city.trim() && f.radius) {
+  if ((f.city.trim() || (f.lat && f.lng)) && f.radius) {
     tags.push({ key: "radius", label: `Within ${formatRadius(Number(f.radius), unit)}`, clear: { radius: "" } });
   }
   return tags;
@@ -161,7 +169,8 @@ export function filterCount(f: Filters): number {
 
 /** Which Filters fields each API query key belongs to, for "Remove the ... filter" buttons. */
 const KEY_TO_FIELDS: Record<string, (keyof Filters)[]> = {
-  near: ["city", "radius"],
+  near: ["city", "lat", "lng", "radius"],
+  lat: ["lat", "lng", "radius"],
   radius_km: ["radius"],
   city: ["city", "radius"],
   q: ["q"],
@@ -181,7 +190,7 @@ export function removeKeys(f: Filters, keys: string[]): Filters {
   const next: Filters = { ...f };
   for (const k of keys) {
     for (const field of KEY_TO_FIELDS[k] ?? []) {
-      (next as unknown as Record<string, unknown>)[field] = NO_FILTERS[field];
+      (next as unknown as Record<string, unknown>)[field] = (NO_FILTERS as unknown as Record<string, unknown>)[field];
     }
   }
   return next;
@@ -208,7 +217,7 @@ export function dropLabel(filter: string, f: Filters): string {
     case "dates":
       return "Dates";
     case "where":
-      return f.city.trim() || "Place";
+      return f.city.trim() || "Near me";
     default:
       return cap(filter);
   }

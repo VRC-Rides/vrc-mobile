@@ -10,6 +10,8 @@ import { DateRangeFields } from "@/components/DateRangeFields";
 import { PickerSheet } from "@/components/SearchSheets";
 import { NO_FILTERS, parseFilters, type Filters } from "@/lib/filters";
 import { addDays } from "@/lib/format";
+import { locateMe } from "@/lib/locate";
+import { saveMyPosition } from "@/lib/myPlace";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
 const useStyles = makeStyles((t) => ({
@@ -154,6 +156,16 @@ export default function SearchScreen(): React.JSX.Element {
     };
   }, [f.q, f.mode]);
 
+  /** Asks for the phone's permission now (the person tapped it), then searches near that position. */
+  async function locate(): Promise<string | null> {
+    const r = await locateMe();
+    if (!r.ok) return r.message;
+    await saveMyPosition(r.lat, r.lng);
+    set({ city: "", radius: "", lat: r.lat.toFixed(2), lng: r.lng.toFixed(2) });
+    setOpen(null);
+    return null;
+  }
+
   function show(): void {
     router.dismissTo({ pathname: "/(tabs)/explore", params: { f: JSON.stringify(f) } });
   }
@@ -187,7 +199,7 @@ export default function SearchScreen(): React.JSX.Element {
           {rent ? null : (
             <SelectField label="Make or model" value={qName || f.q} placeholder="Any make or model" onPress={() => setOpen("make")} />
           )}
-          <SelectField label="Where" value={f.city} placeholder="Anywhere" onPress={() => setOpen("where")} />
+          <SelectField label="Where" value={f.city || (f.lat && f.lng ? "Near me" : "")} placeholder="Anywhere" onPress={() => setOpen("where")} />
           {rent ? (
             <>
               <DateRangeFields
@@ -229,13 +241,14 @@ export default function SearchScreen(): React.JSX.Element {
         title="Where"
         placeholder="Type a city"
         anyLabel="Anywhere"
-        selected={f.city}
+        selected={f.city || (f.lat && f.lng ? "Near me" : "")}
         options={lists.cities.map((c) => ({ value: c.city, label: `${c.city}, ${c.state}`, count: c.count }))}
         allowTyped
         suggest={suggestPlaces}
+        onLocate={rent ? locate : undefined}
         onClose={() => setOpen(null)}
         onPick={(city) => {
-          set({ city, radius: "" });
+          set({ city, radius: "", lat: undefined, lng: undefined });
           setOpen(null);
         }}
       />
