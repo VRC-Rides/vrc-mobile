@@ -625,6 +625,8 @@ export interface Checkout {
   quote: Quote;
   available: boolean;
   problems: string[];
+  /** True when the reason is that the car is already booked then (newer servers send it). */
+  taken?: boolean;
   needs: {
     license: boolean;
     insurance: boolean;
