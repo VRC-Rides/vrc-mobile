@@ -18,12 +18,15 @@ export function UnavailableOptions({
   message,
   nearest = [],
   alternatives = [],
+  taken = true,
   onWindow,
   onCar,
 }: {
   message?: string;
   nearest?: FreeWindow[];
   alternatives?: Vehicle[];
+  /** False when the reason is not a taken time (for example a pickup time already past). */
+  taken?: boolean;
   onWindow: (w: FreeWindow) => void;
   onCar: (car: Vehicle) => void;
 }): React.JSX.Element {
@@ -46,7 +49,7 @@ export function UnavailableOptions({
           ))}
         </View>
       ) : null}
-      {!alternatives.length ? <Text style={ui.muted}>No other cars are free at these times close by.</Text> : null}
+      {taken && !alternatives.length ? <Text style={ui.muted}>No other cars are free at these times close by.</Text> : null}
       {alternatives.length ? (
         <View style={styles.group}>
           <Text style={ui.h3}>Other cars free at these times</Text>

@@ -379,6 +379,7 @@ export default function CheckoutScreen(): React.JSX.Element {
           message={co.problems.join(" ") || "These dates are not available."}
           nearest={co.nearest}
           alternatives={co.alternatives}
+          taken={co.taken !== false}
           onWindow={(w: FreeWindow) => here({ start: w.start_date, end: w.end_date, startTime: w.start_time, endTime: w.end_time })}
           onCar={(c) =>
             router.push({ pathname: "/vehicle/[id]", params: { id: String(c.id), start: params.start, end: params.end, startTime: params.startTime ?? "", endTime: params.endTime ?? "" } })
