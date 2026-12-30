@@ -14,24 +14,36 @@ function nameFor(uri: string, fallback: string): string {
   return last && last.includes(".") ? last : fallback;
 }
 
+/**
+ * The picked photo as a part. The picker re-encodes to JPEG, so a name or type that still says HEIC is corrected to what
+ * the bytes are; a plain HEIC the picker left alone keeps its own type (the server accepts it).
+ */
+export function photoPart(asset: { uri: string; fileName?: string | null; mimeType?: string | null }): PickedFile {
+  const name = asset.fileName ?? nameFor(asset.uri, "photo.jpg");
+  const reencoded = /\.jpe?g$/i.test(asset.uri);
+  const type = reencoded ? "image/jpeg" : (asset.mimeType ?? "image/jpeg");
+  return { uri: asset.uri, name: reencoded ? name.replace(/\.(heic|heif)$/i, ".jpg") : name, type };
+}
+
 export async function pickPhoto(source: "camera" | "library"): Promise<PickedFile | null> {
   const permission =
     source === "camera"
       ? await ImagePicker.requestCameraPermissionsAsync()
       : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permission.granted) throw new Error("Permission was not granted. You can allow it in Settings.");
-  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.8 };
+  // Re-encoding at 0.8 turns an iPhone HEIC photo into a JPEG and shrinks a large one; "Compatible" asks for JPEG too.
+  const options: ImagePicker.ImagePickerOptions = {
+    mediaTypes: ["images"],
+    quality: 0.8,
+    preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+  };
   const result =
     source === "camera"
       ? await ImagePicker.launchCameraAsync(options)
       : await ImagePicker.launchImageLibraryAsync(options);
   const asset = result.canceled ? null : result.assets[0];
   if (!asset) return null;
-  return {
-    uri: asset.uri,
-    name: asset.fileName ?? nameFor(asset.uri, "photo.jpg"),
-    type: asset.mimeType ?? "image/jpeg",
-  };
+  return photoPart(asset);
 }
 
 /** PDF or image from Files. */

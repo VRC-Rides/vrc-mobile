@@ -11,6 +11,7 @@ export type MenuKey =
   | "settings"
   | "listings"
   | "offers"
+  | "offers_made"
   | "rent_out";
 
 export interface MenuLink {
@@ -42,7 +43,7 @@ const SETTINGS = L("settings", "Settings");
  * A renter with no cars sees renting only, with a separate way to rent out or sell. An owner sees hosting.
  * Someone who does several things sees clear groups. An admin has no renting, listing, buying or selling here.
  */
-export function memberMenu(who: { isAdmin?: boolean; isOwner: boolean; hasTrips: boolean; hasListings: boolean }): MemberMenu {
+export function memberMenu(who: { isAdmin?: boolean; isOwner: boolean; hasTrips: boolean; hasListings: boolean; hasOffersMade?: boolean }): MemberMenu {
   if (who.isAdmin) return { groups: [{ title: "My account", items: [SETTINGS] }], cta: null };
   const hosts = who.isOwner;
   const sells = who.hasListings;
@@ -60,6 +61,7 @@ export function memberMenu(who: { isAdmin?: boolean; isOwner: boolean; hasTrips:
   if (rents) groups.push({ title: "Renting", items: [TRIPS, SAVED, LICENSE] });
   if (hosts) groups.push({ title: "Hosting", items: [REQUESTS, CALENDAR, MY_CARS, EARNINGS] });
   if (sells) groups.push({ title: "Selling", items: [L("listings", "My listings"), L("offers", "Offers")] });
+  if (who.hasOffersMade) groups.push({ title: "Buying", items: [L("offers_made", "Offers I made")] });
   groups.push({ title: "Account", items: [MESSAGES, SETTINGS] });
   return { groups, cta: null };
 }
@@ -76,6 +78,7 @@ export const MENU_PATH: Record<MenuKey, { pathname: string; params?: Record<stri
   messages: { pathname: "/(tabs)/inbox" },
   settings: { pathname: "/settings" },
   listings: { pathname: "/(tabs)/sell" },
-  offers: { pathname: "/offers" },
+  offers: { pathname: "/offers-received" },
+  offers_made: { pathname: "/offers" },
   rent_out: { pathname: "/(tabs)/sell" },
 };

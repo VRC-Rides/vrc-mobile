@@ -14,7 +14,7 @@ const useStyles = makeStyles((t) => ({
   content: { paddingHorizontal: t.gutter, paddingVertical: t.spacing.md, gap: t.spacing.md, width: "100%", maxWidth: t.px(42), alignSelf: "center" },
 }));
 
-/** Offers I made on cars for sale. Offers I received are under Sell. */
+/** Offers I made on cars for sale. Offers received on my cars are under Selling > Offers. */
 export default function OffersScreen(): React.JSX.Element {
   const styles = useStyles();
   const router = useRouter();

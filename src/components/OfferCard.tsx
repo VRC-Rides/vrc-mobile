@@ -9,7 +9,7 @@ import { Badge, Card, ErrorText, Notice, useUi } from "@/components/UI";
 import { useForm } from "@/hooks/useForm";
 import { useAction, useLoad } from "@/hooks/useLoad";
 import { cleanAmount, currencyPrefix, exampleAmount, validAmount } from "@/lib/amount";
-import { localDate, money } from "@/lib/format";
+import { deadlineText, money } from "@/lib/format";
 import { photoFor } from "@/lib/photos";
 import { fonts, makeStyles, palette } from "@/theme/tokens";
 
@@ -66,8 +66,16 @@ export function OfferCard({ o, onChange, replaced }: { o: Offer; onChange: () =>
       return;
     }
     form.check({});
-    void act(() => market.counter(o.id, amount, ""));
+    Alert.alert("Send this counter-offer?", `${money(amount, o.currency)} for ${o.listing_title}. The other side answers by the offer deadline.`, [
+      { text: "Not yet", style: "cancel" },
+      { text: "Send counter-offer", onPress: () => void act(() => market.counter(o.id, amount, "")) },
+    ]);
   };
+  const confirmDecline = (): void =>
+    Alert.alert("Decline this offer?", `${money(o.amount, o.currency)} for ${o.listing_title}. The offer is closed and this cannot be undone.`, [
+      { text: "Not yet", style: "cancel" },
+      { text: "Decline offer", style: "destructive", onPress: () => void act(() => market.respond(o.id, "decline")) },
+    ]);
   const confirmAccept = (): void =>
     Alert.alert("Accept this offer?", `${money(o.amount, o.currency)} for ${o.listing_title}. ${acceptNote(o)}`, [
       { text: "Not yet", style: "cancel" },
@@ -100,7 +108,7 @@ export function OfferCard({ o, onChange, replaced }: { o: Offer; onChange: () =>
         <Notice tone="warning">{o.viewer_party === "buyer" ? `The seller reopened the listing: ${o.closed_reason}` : `You reopened the listing: ${o.closed_reason}`}</Notice>
       ) : null}
       {o.message ? <Text style={ui.muted}>“{o.message}”</Text> : null}
-      {o.status === "pending" ? <Text style={ui.muted}>Expires {localDate(o.expires_at, undefined, true)}</Text> : null}
+      {o.status === "pending" ? <Text style={ui.muted}>Answer by {deadlineText(o.expires_at, o.timezone, o.expires_text)}</Text> : null}
       {o.contacts ? (
         <Notice tone="success">
           Offer accepted. Contact {o.viewer_party === "buyer" ? "the seller" : "the buyer"}:{" "}
@@ -128,7 +136,7 @@ export function OfferCard({ o, onChange, replaced }: { o: Offer; onChange: () =>
             <Button label="Counter" variant="secondary" onPress={sendCounter} />
           </View>
           <Text style={ui.muted}>{o.currency === "CAD" ? "In Canadian dollars." : "In US dollars."}</Text>
-          <Button label="Decline" variant="ghost" onPress={() => act(() => market.respond(o.id, "decline"))} />
+          <Button label="Decline" variant="ghost" onPress={confirmDecline} />
         </>
       ) : null}
       {mineToWithdraw ? (

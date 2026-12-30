@@ -13,7 +13,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { UnavailableOptions } from "@/components/UnavailableOptions";
 import { useLoad } from "@/hooks/useLoad";
 import { useSaved } from "@/hooks/useSaved";
-import { POLICY_TEXT, carDistance, holdLine, localityText, money, reviewsLine, zoneName } from "@/lib/format";
+import { POLICY_TEXT, carDistance, distanceFromYou, holdLine, localityText, money, reviewsLine, zoneName } from "@/lib/format";
 import { loadMyPlace } from "@/lib/myPlace";
 import { DAY_RULE, DEFAULT_HOURS, timeLabel } from "@/lib/times";
 import { fullPhotos, sizedPhotos } from "@/lib/photos";
@@ -142,7 +142,7 @@ export default function VehicleScreen(): React.JSX.Element {
         {title}
       </Text>
       <Text style={styles.soft}>{localityText(car)}</Text>
-      {car.distance_text ? <Text style={styles.soft}>{car.distance_text}</Text> : null}
+      {distanceFromYou(car) ? <Text style={styles.soft}>{distanceFromYou(car)}</Text> : null}
       <Text style={styles.price}>
         {car.daily_rate ? money(car.daily_rate, car.currency) : "On request"}
         {car.daily_rate ? <Text style={styles.priceUnit}> a day</Text> : null}

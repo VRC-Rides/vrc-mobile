@@ -8,7 +8,7 @@ import { PhotoViewer } from "@/components/PhotoViewer";
 import { Badge } from "@/components/UI";
 import { useSaved } from "@/hooks/useSaved";
 import { distanceText } from "@/lib/filters";
-import { cityRegion, localityText, money, seatsLabel } from "@/lib/format";
+import { cityRegion, distanceFromYou, localityText, money, seatsLabel } from "@/lib/format";
 import { fullPhotos, sizedPhotos } from "@/lib/photos";
 import { makeStyles, palette, useTokens } from "@/theme/tokens";
 
@@ -97,7 +97,8 @@ export function CarCard({ car, place, unit, onPress }: { car: Vehicle; onPress: 
   const width = useTokens().width;
   const title = `${car.year} ${car.make} ${car.model}`.trim() || car.name;
   // The API's own words win: neighborhood and city, then "12 miles from you". Without them, the older search wording.
-  const near = car.distance_text ? null : distanceText(car.distance_km, car.city, place, unit ?? "mi");
+  const fromYou = car.distance_text ? distanceFromYou(car) : null;
+  const near = fromYou ? null : distanceText(car.distance_km, car.city, place, unit ?? "mi");
   const locality = localityText(car);
   const seats = seatsLabel(car.seats);
   return (
@@ -106,7 +107,7 @@ export function CarCard({ car, place, unit, onPress }: { car: Vehicle; onPress: 
       price={car.daily_rate ? money(car.daily_rate, car.currency) : "On request"}
       priceUnit={car.daily_rate ? "a day" : undefined}
       where={near ?? locality}
-      distance={car.distance_text}
+      distance={fromYou ?? undefined}
       facts={[cap(car.transmission), seats].filter(Boolean).join(", ")}
       photos={sizedPhotos(car.images, width)}
       full={fullPhotos(car.images)}
