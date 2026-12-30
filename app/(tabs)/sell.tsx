@@ -7,6 +7,7 @@ import { useAuth } from "@/auth/AuthContext";
 import { Button } from "@/components/Button";
 import { PageHeader } from "@/components/Chrome";
 import { OfferCard, foldOffers } from "@/components/OfferCard";
+import { offersWaitingFirst } from "@/lib/format";
 import { TodoList, useTodo } from "@/components/TodoList";
 import { AdminWork, TradeBlockNotice } from "@/components/TradeBlock";
 import { useTradeBlock } from "@/lib/tradeBlock";
@@ -117,7 +118,7 @@ export default function SellScreen(): React.JSX.Element {
               <>
                 <Text style={styles.sectionHead}>Offers received</Text>
                 <View style={styles.offers}>
-                  {foldOffers(data.offers).map(({ offer, replaced }) => (
+                  {foldOffers(offersWaitingFirst(data.offers)).map(({ offer, replaced }) => (
                     <OfferCard key={offer.id} o={offer} replaced={replaced} onChange={reloadAll} />
                   ))}
                 </View>

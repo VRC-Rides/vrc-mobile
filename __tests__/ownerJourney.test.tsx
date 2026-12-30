@@ -141,6 +141,9 @@ describe("answering an offer", () => {
     render(<OfferCard o={offer() as never} onChange={onChange} />);
     fireEvent.changeText(screen.getByLabelText("Counter-offer"), "14200");
     fireEvent.press(screen.getByRole("button", { name: "Counter" }));
+    // The counter is confirmed first.
+    const buttons = (Alert.alert as jest.Mock).mock.calls.at(-1)[2] as { text: string; onPress?: () => void }[];
+    buttons.find((b) => b.text === "Send counter-offer")?.onPress?.();
     await waitFor(() => expect(mockCounter).toHaveBeenCalledWith(4, "14200", ""));
     await waitFor(() => expect(onChange).toHaveBeenCalled());
   });

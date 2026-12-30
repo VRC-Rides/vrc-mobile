@@ -19,24 +19,53 @@ type Side = "renter" | "owner";
 let lastSide: Side = "renter";
 
 /** Todo kinds about trips; the rest show on the Account and Sell tabs. Each side shows only its own work. */
-const BOTH_KINDS = ["trip_starting", "trip_ending", "check_in_needed", "check_out_needed", "difference_to_accept", "claim_to_answer", "review_to_write"];
+const BOTH_KINDS = [
+  "trip_starting",
+  "trip_ending",
+  "check_in_needed",
+  "check_out_needed",
+  "difference_to_accept",
+  "claim_to_answer",
+  "review_to_write",
+];
 const KINDS: Record<Side, string[]> = {
-  renter: ["payment_due", "license_needed", "deposit_card_needed", ...BOTH_KINDS],
+  renter: [
+    "payment_due",
+    "license_needed",
+    "deposit_card_needed",
+    ...BOTH_KINDS,
+  ],
   owner: ["booking_request", ...BOTH_KINDS],
 };
 
 /** The owner side when only owner work is waiting; null when both or neither side has work. */
 function sideNeedingAction(items: TodoItem[]): Side | null {
-  const mine = (side: Side): boolean => visibleTodo(items, KINDS[side].filter((k) => !BOTH_KINDS.includes(k))).length > 0;
+  const mine = (side: Side): boolean =>
+    visibleTodo(
+      items,
+      KINDS[side].filter((k) => !BOTH_KINDS.includes(k)),
+    ).length > 0;
   return mine("owner") && !mine("renter") ? "owner" : null;
 }
 
 const useStyles = makeStyles((t) => ({
   root: { flex: 1, backgroundColor: palette.bg },
   list: { backgroundColor: palette.bg },
-  content: { paddingHorizontal: t.gutter, paddingBottom: t.spacing.xl, width: "100%", maxWidth: t.px(46), alignSelf: "center" },
+  content: {
+    paddingHorizontal: t.gutter,
+    paddingBottom: t.spacing.xl,
+    width: "100%",
+    maxWidth: t.px(46),
+    alignSelf: "center",
+  },
   header: { gap: t.spacing.md, marginBottom: t.spacing.sm },
-  sectionHead: { ...t.typography.h3, color: palette.text, backgroundColor: palette.bg, paddingTop: t.spacing.md, paddingBottom: t.spacing.xs },
+  sectionHead: {
+    ...t.typography.h3,
+    color: palette.text,
+    backgroundColor: palette.bg,
+    paddingTop: t.spacing.md,
+    paddingBottom: t.spacing.xs,
+  },
 }));
 
 /** Trips I'm taking, and bookings of my own cars (requests to accept, upcoming trips). */
@@ -48,7 +77,10 @@ export default function TripsScreen(): React.JSX.Element {
       <View style={styles.root}>
         <PageHeader title="Trips" />
         <GuestTrips />
-        <LoginPrompt text="Log in to see your trips and the bookings of your cars." next="/(tabs)/trips" />
+        <LoginPrompt
+          text="Log in to see your trips and the bookings of your cars."
+          next="/(tabs)/trips"
+        />
       </View>
     );
   }
@@ -90,12 +122,26 @@ function TripsList(): React.JSX.Element {
   const todo = useTodo();
   // Opens on the side that needs action; otherwise on the side used last (Renting at first).
   const { as } = useLocalSearchParams<{ as?: string }>();
-  const [chosen, setChosen] = useState<Side | null>(as === "owner" ? "owner" : null);
+  const [chosen, setChosen] = useState<Side | null>(
+    as === "owner" ? "owner" : null,
+  );
   // "Requests and bookings" in the menu opens the owner side, even when this tab is already open.
   useEffect(() => {
     if (as === "owner") setChosen("owner");
   }, [as]);
-  const side: Side = chosen ?? (todo.loaded ? sideNeedingAction(todo.items) ?? lastSide : lastSide);
+  // An owner who has never rented sees hosting only: no renting switch, no renter wording.
+  const { data: ever } = useLoad<{ cars: number; trips: number }>(
+    async () => ({
+      cars: (await cars.mine().catch(() => [])).length,
+      trips: rows(await bookings.list({ as: "renter" }).catch(() => [])).length,
+    }),
+    [],
+  );
+  const hostOnly = !!ever && ever.cars > 0 && ever.trips === 0;
+  const side: Side = hostOnly
+    ? "owner"
+    : (chosen ??
+      (todo.loaded ? (sideNeedingAction(todo.items) ?? lastSide) : lastSide));
   const setSide = (s: Side): void => {
     lastSide = s;
     setChosen(s);
@@ -106,13 +152,22 @@ function TripsList(): React.JSX.Element {
   // Needs action first (an owner's requests lead), then upcoming, then past.
   const sections = tripSections(data ?? []);
   useReloadOnFocus(reload);
-  const { data: mine } = useLoad<number>(async () => (await cars.mine().catch(() => [])).length, []);
-  const requests = side === "owner" ? (data ?? []).filter((b) => b.status === "requested" || (b.status === "held" && b.can_accept)).length : 0;
+  const { data: mine } = useLoad<number>(
+    async () => (await cars.mine().catch(() => [])).length,
+    [],
+  );
+  const requests =
+    side === "owner"
+      ? (data ?? []).filter(
+          (b) =>
+            b.status === "requested" || (b.status === "held" && b.can_accept),
+        ).length
+      : 0;
   const hasTodo = visibleTodo(todo.items, KINDS[side]).length > 0;
 
   return (
     <View style={styles.root}>
-      <PageHeader title="Trips" />
+      <PageHeader title={hostOnly ? "Requests and bookings" : "Trips"} />
       {error && !data ? (
         <ErrorState message={error} onRetry={reload} />
       ) : (
@@ -127,21 +182,26 @@ function TripsList(): React.JSX.Element {
             </Text>
           )}
           keyExtractor={(b) => String(b.id)}
-          refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={reload} />}
+          refreshControl={
+            <RefreshControl refreshing={loading && !!data} onRefresh={reload} />
+          }
           ListHeaderComponent={
             <View style={styles.header}>
-              <Segmented<Side>
-                options={[
-                  { value: "renter", label: "Renting" },
-                  { value: "owner", label: "Bookings of my cars" },
-                ]}
-                value={side}
-                onChange={setSide}
-              />
+              {hostOnly ? null : (
+                <Segmented<Side>
+                  options={[
+                    { value: "renter", label: "Renting" },
+                    { value: "owner", label: "Bookings of my cars" },
+                  ]}
+                  value={side}
+                  onChange={setSide}
+                />
+              )}
               <TodoList items={todo.items} kinds={KINDS[side]} />
               {requests && !hasTodo ? (
                 <Notice tone="warning">
-                  {requests} request{requests === 1 ? "" : "s"} waiting for your answer. Requests expire after 24 hours.
+                  {requests} request{requests === 1 ? "" : "s"} waiting for your
+                  answer. Requests expire after 24 hours.
                 </Notice>
               ) : null}
             </View>
@@ -153,7 +213,12 @@ function TripsList(): React.JSX.Element {
               <Empty
                 title="No trips yet"
                 body="Find a classic to drive this weekend."
-                action={<Button label="Explore cars" onPress={() => router.push("/(tabs)/explore")} />}
+                action={
+                  <Button
+                    label="Explore cars"
+                    onPress={() => router.push("/(tabs)/explore")}
+                  />
+                }
               />
             ) : mine ? (
               <Empty title="No bookings of your cars yet." />
@@ -161,12 +226,25 @@ function TripsList(): React.JSX.Element {
               <Empty
                 title="No bookings of your cars yet"
                 body="List your car at your own price."
-                action={<Button label="List it for rent" onPress={() => router.push("/car/new")} />}
+                action={
+                  <Button
+                    label="List it for rent"
+                    onPress={() => router.push("/car/new")}
+                  />
+                }
               />
             )
           }
           renderItem={({ item }) => (
-            <BookingRow b={item} onPress={() => router.push({ pathname: "/booking/[id]", params: { id: String(item.id) } })} />
+            <BookingRow
+              b={item}
+              onPress={() =>
+                router.push({
+                  pathname: "/booking/[id]",
+                  params: { id: String(item.id) },
+                })
+              }
+            />
           )}
         />
       )}

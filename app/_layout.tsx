@@ -88,7 +88,8 @@ export default function RootLayout(): React.JSX.Element {
               <Stack.Screen name="listing/[id]" options={{ headerShown: false }} />
               <Stack.Screen name="booking/new" options={{ title: "Choose dates" }} />
               <Stack.Screen name="offer/new" options={{ title: "Make an offer" }} />
-              <Stack.Screen name="offers" options={{ title: "Offers you made" }} />
+              <Stack.Screen name="offers" options={{ title: "Offers I made" }} />
+              <Stack.Screen name="offers-received" options={{ title: "Offers" }} />
               <Stack.Screen name="settings/index" options={{ title: "Settings" }} />
               <Stack.Screen name="settings/password" options={{ title: "Change password" }} />
               <Stack.Screen name="settings/notifications" options={{ title: "Notifications" }} />

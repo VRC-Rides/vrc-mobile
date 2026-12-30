@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { Alert } from "react-native";
 
 import SellScreen from "../app/(tabs)/sell";
 import { resetRouter } from "../test-utils/routerMock";
@@ -32,7 +33,9 @@ test("Needs you now is refreshed right after you answer an offer", async () => {
   await screen.findByText("1 offer to answer");
   const before = mockTodo.mock.calls.length;
   mockTodo.mockResolvedValue({ items: [] });
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
   fireEvent.press(await screen.findByRole("button", { name: "Decline" }));
+  (alert.mock.calls[0]?.[2] as { text: string; onPress?: () => void }[]).find((b) => b.text === "Decline offer")?.onPress?.();
   await waitFor(() => expect(mockRespond).toHaveBeenCalled());
   await waitFor(() => expect(mockTodo.mock.calls.length).toBeGreaterThan(before));
   await waitFor(() => expect(screen.queryByText("1 offer to answer")).toBeNull());

@@ -80,7 +80,7 @@ export default function EditSaleScreen(): React.JSX.Element {
         ) : null}
         {l.status === "active" || l.status === "under_offer" ? (
           <>
-            <Button label="Mark as sold" loading={act.busy} onPress={() => confirm("mark_sold", "Mark this car as sold?")} />
+            <Button label="Mark as sold" variant={offers.data?.length ? "secondary" : "primary"} loading={act.busy} onPress={() => confirm("mark_sold", "Mark this car as sold?")} />
             <Button label="Withdraw listing" variant="ghost" onPress={() => confirm("withdraw", "Withdraw this listing?")} />
           </>
         ) : null}

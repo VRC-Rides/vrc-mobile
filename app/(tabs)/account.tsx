@@ -78,15 +78,16 @@ function SignedIn(): React.JSX.Element {
   const router = useRouter();
   const { user, logout } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
-  const { data, error: dataError } = useLoad<{ licence: ReviewRecord | null; hasCars: boolean; hasTrips: boolean; hasListings: boolean }>(async () => {
-    if (user?.is_admin) return { licence: null, hasCars: false, hasTrips: false, hasListings: false };
-    const [licence, mine, trips, listings] = await Promise.all([
+  const { data, error: dataError } = useLoad<{ licence: ReviewRecord | null; hasCars: boolean; hasTrips: boolean; hasListings: boolean; hasOffersMade: boolean }>(async () => {
+    if (user?.is_admin) return { licence: null, hasCars: false, hasTrips: false, hasListings: false, hasOffersMade: false };
+    const [licence, mine, trips, listings, made] = await Promise.all([
       identity.myLicence().catch(() => null),
       cars.mine().catch(() => []),
       bookings.list({ as: "renter" }).catch(() => []),
       market.mine().catch(() => []),
+      Promise.resolve().then(() => market.myOffers("buyer")).catch(() => []),
     ]);
-    return { licence, hasCars: mine.length > 0, hasTrips: rows(trips).length > 0, hasListings: listings.length > 0 };
+    return { licence, hasCars: mine.length > 0, hasTrips: rows(trips).length > 0, hasListings: listings.length > 0, hasOffersMade: rows(made).length > 0 };
   }, [user?.id]);
   const todo = useTodo();
   if (!user) return <View />;
@@ -98,6 +99,7 @@ function SignedIn(): React.JSX.Element {
     isOwner: !!user.is_owner || !!data?.hasCars,
     hasTrips: !!data?.hasTrips,
     hasListings: !!data?.hasListings,
+    hasOffersMade: !!data?.hasOffersMade,
   });
   const open = (key: keyof typeof MENU_PATH): void => router.push(MENU_PATH[key] as never);
   const subtitle = (key: string): string | undefined =>

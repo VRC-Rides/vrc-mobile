@@ -274,3 +274,39 @@ export function carDistance(car: { country?: string | null; distance_unit?: stri
   const n = stored === unit ? value : stored === "mi" ? value * 1.609344 : value / 1.609344;
   return `${Math.round(n).toLocaleString("en-US")} ${unit}`;
 }
+
+/**
+ * The one way every deadline reads: the car's local time with the zone named, "Dec 30, 2026, 9:13 AM, Pacific time".
+ * The server's own wording wins; without a zone the phone's zone is named, never left out.
+ */
+export function deadlineText(iso: string | null | undefined, timeZone?: string | null, serverText?: string | null): string {
+  if (serverText) return serverText;
+  if (!iso) return "";
+  if (timeZone) return localDate(iso, timeZone, true);
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })
+    .format(new Date(iso))
+    .replace(" at ", ", ");
+}
+
+/** Offers waiting for an answer first (soonest deadline first), then the closed ones, newest first. */
+export function offersWaitingFirst<T extends { status: string; expires_at: string; created_at?: string }>(offers: readonly T[]): T[] {
+  return [...offers].sort((a, b) => {
+    const wa = a.status === "pending";
+    const wb = b.status === "pending";
+    if (wa !== wb) return wa ? -1 : 1;
+    return wa ? a.expires_at.localeCompare(b.expires_at) : (b.created_at ?? "").localeCompare(a.created_at ?? "");
+  });
+}
+
+/**
+ * "12 miles from you" or "19 km from you" in the one unit of the car's own country, worked out from the
+ * kilometres the API sends. The API words it for the visitor's country, which would put km beside the car's miles.
+ */
+export function distanceFromYou(car: { country?: string | null; distance_km?: number | null; distance_text?: string | null }): string | null {
+  if (car.distance_km == null || !Number.isFinite(Number(car.distance_km))) return car.distance_text ?? null;
+  const km = Number(car.distance_km);
+  const suffix = /\bfrom this car\b/i.test(car.distance_text ?? "") ? "from this car" : "from you";
+  if (car.country === "CA") return `${Math.max(1, Math.round(km)).toLocaleString("en-US")} km ${suffix}`;
+  const n = Math.max(1, Math.round(km * 0.621371));
+  return `${n.toLocaleString("en-US")} ${n === 1 ? "mile" : "miles"} ${suffix}`;
+}
