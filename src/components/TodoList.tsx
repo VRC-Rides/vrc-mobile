@@ -70,7 +70,7 @@ export function TodoList({ items, kinds, title = "Needs you now" }: { items: Tod
         <View key={i.kind} style={styles.row}>
           <View style={styles.body}>
             <Text style={styles.label}>{i.label}</Text>
-            {i.due_at ? <Text style={styles.due}>By {localDate(i.due_at, undefined, true)}</Text> : null}
+            {i.due_at ? <Text style={styles.due}>By {i.due_text || localDate(i.due_at, undefined, true)}</Text> : null}
           </View>
           <View style={styles.action}>
             <Button
