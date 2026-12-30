@@ -219,6 +219,8 @@ export interface TodoItem {
   web_path?: string;
   app_path: string;
   due_at?: string | null;
+  /** The deadline in the car's own time with the zone named. */
+  due_text?: string;
 }
 export const me = {
   todo: () => apiGet<{ items: TodoItem[] }>("/api/me/todo/"),
