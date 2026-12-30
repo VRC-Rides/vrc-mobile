@@ -53,7 +53,7 @@ export function ClaimView({ claim, role }: { claim: DamageClaim; role: Booking["
         <View style={styles.answer} testID="claim-answer">
           <Text style={ui.h3}>
             {role === "renter" ? "Your answer" : "The renter's answer"}
-            {claim.renter_answered_at ? ` (${localDate(claim.renter_answered_at, undefined, true)})` : ""}
+            {claim.renter_answered_at ? ` (${localDate(claim.renter_answered_at, claim.timezone, true)})` : ""}
           </Text>
           <Text style={ui.body}>{claim.renter_answer}</Text>
           <PrivatePhotos urls={renterIds.map(damageClaims.photoUrl)} label="Answer photo" />
@@ -64,7 +64,7 @@ export function ClaimView({ claim, role }: { claim: DamageClaim; role: Booking["
           {claimResult(claim)}
           {claimMoneyLine(claim, role) ? `\n${claimMoneyLine(claim, role)}` : ""}
           {claim.decision_note ? `\nReason: ${claim.decision_note}` : ""}
-          {claim.decided_at ? `\n${localDate(claim.decided_at, undefined, true)}` : ""}
+          {claim.decided_at ? `\n${localDate(claim.decided_at, claim.timezone, true)}` : ""}
         </Notice>
       ) : null}
     </View>

@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react-native";
 
 import BookingDatesScreen from "../app/booking/new";
 import { boxDay } from "@/lib/filters";
-import { zoneName } from "@/lib/format";
+import { localDate, zoneName } from "@/lib/format";
 import { resetRouter, setRoute } from "../test-utils/routerMock";
 
 jest.mock("@/auth/AuthContext", () => ({ useAuth: () => ({ user: { id: 1 } }) }));
@@ -34,7 +34,7 @@ test("zone names are plain words", () => {
   expect(zoneName("America/Boise")).toBe("Mountain time");
   expect(zoneName("America/New_York")).toBe("Eastern time");
   expect(zoneName("America/Toronto")).toBe("Eastern time");
-  expect(zoneName("America/Phoenix")).toBe("Arizona time");
+  expect(zoneName("America/Phoenix")).toBe("Mountain time");
   expect(zoneName("Europe/Oslo")).toBe("Oslo time");
 });
 
@@ -73,4 +73,23 @@ test("choose dates says the pickup and return time", async () => {
   render(<BookingDatesScreen />);
   await screen.findByRole("button", { name: "Request to book" });
   expect(screen.getByText(/Pickup and return between 9:00 AM and 6:00 PM/)).toBeTruthy();
+});
+
+test("every US and Canadian place reads in its own named zone, never UTC", () => {
+  const at = "2026-12-30T17:13:00Z";
+  const cases: [string, string][] = [
+    ["America/Los_Angeles", "9:13 AM, Pacific time"],
+    ["America/Boise", "10:13 AM, Mountain time"],
+    ["America/Phoenix", "10:13 AM, Mountain time"],
+    ["America/Indiana/Knox", "11:13 AM, Central time"],
+    ["America/Regina", "11:13 AM, Central time"],
+    ["America/Kentucky/Louisville", "12:13 PM, Eastern time"],
+    ["America/Halifax", "1:13 PM, Atlantic time"],
+    ["America/St_Johns", "1:43 PM, Newfoundland time"],
+    ["America/Anchorage", "8:13 AM, Alaska time"],
+    ["America/Adak", "7:13 AM, Hawaii-Aleutian time"],
+    ["Pacific/Honolulu", "7:13 AM, Hawaii time"],
+  ];
+  for (const [zone, text] of cases) expect(localDate(at, zone, true)).toBe(`Dec 30, 2026, ${text}`);
+  expect(localDate("2026-12-31T11:31:00Z", "America/Boise", true)).not.toMatch(/UTC|Eastern/);
 });
