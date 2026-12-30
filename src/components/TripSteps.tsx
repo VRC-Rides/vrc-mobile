@@ -33,7 +33,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /** One side's reading, with its photos. */
-export function Reading({ rec, label, you }: { rec: StepRecord | null; label: string; you?: boolean }): React.JSX.Element {
+export function Reading({ rec, label, you, timeZone }: { rec: StepRecord | null; label: string; you?: boolean; timeZone?: string }): React.JSX.Element {
   const ui = useUi();
   const styles = useStyles();
   return (
@@ -55,7 +55,7 @@ export function Reading({ rec, label, you }: { rec: StepRecord | null; label: st
             </Text>
           ) : null}
           <PrivatePhotos urls={rec.photos.map((p) => checkPhotoUrl(p.id))} label={`${label} photo`} />
-          <Text style={ui.muted}>{localDate(rec.created_at, undefined, true)}</Text>
+          <Text style={ui.muted}>{localDate(rec.created_at, timeZone, true)}</Text>
         </>
       ) : (
         <Text style={ui.muted}>Not recorded yet.</Text>
@@ -273,8 +273,8 @@ function Step({
       {!step.open && !anyRecord && stepKey === "return" ? <Text style={ui.muted}>The return check opens once the trip has started.</Text> : null}
       {anyRecord || step.open ? (
         <View style={styles.sides}>
-          <Reading rec={step.renter} label="Renter" you={role === "renter"} />
-          <Reading rec={step.owner} label="Owner" you={role === "owner"} />
+          <Reading rec={step.renter} label="Renter" you={role === "renter"} timeZone={booking.timezone} />
+          <Reading rec={step.owner} label="Owner" you={role === "owner"} timeZone={booking.timezone} />
         </View>
       ) : null}
       {step.differ && !step.missing.some((m) => m.endsWith("_accepts_difference")) ? <Text style={ui.body}>The readings differ. Both sides accepted them.</Text> : null}

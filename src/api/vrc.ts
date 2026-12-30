@@ -565,6 +565,8 @@ export interface DamageClaim {
   photos: { id: number; by: "owner" | "renter" }[];
   answer_due_at: string | null;
   answer_due_text: string;
+  /** The car's time zone (IANA): every time on a claim reads in it. */
+  timezone?: string;
   renter_answer: string;
   renter_answered_at: string | null;
   /** The most that can be taken from the deposit for this claim. */
